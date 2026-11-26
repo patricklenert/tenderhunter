@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Box, Link as MuiLink, Stack, Typography } from "@mui/material";
 import { BrandLockup } from "@/components/BrandLockup";
 import { BRAND_METADATA } from "@/lib/brand-tokens";
@@ -26,7 +25,6 @@ export function PageFooter() {
             © {new Date().getFullYear()}
           </Typography>
           <MuiLink
-            component={Link}
             href={getSiteUrl()}
             target="_blank"
             rel="noopener noreferrer"
@@ -37,7 +35,6 @@ export function PageFooter() {
           </MuiLink>
         </Stack>
         <MuiLink
-          component={Link}
           href={getSiteUrl()}
           target="_blank"
           rel="noopener noreferrer"

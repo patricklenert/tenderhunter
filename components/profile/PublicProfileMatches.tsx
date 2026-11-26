@@ -1,5 +1,4 @@
 import { and, desc, eq, gt, sql } from "drizzle-orm";
-import NextLink from "next/link";
 import { Box, Link, Stack, Typography } from "@mui/material";
 import { db } from "@/lib/db";
 import { scores, tenders, structuredData } from "@/lib/schema";
@@ -134,9 +133,9 @@ export async function PublicProfileMatches({ company }: { company: PublicProfile
             Für dieses Firmenprofil wurden derzeit keine passenden aktiven Vergaben gefunden. Neue Ausschreibungen werden laufend ergänzt. Nutzen Sie bis dahin unsere aktuellen Vergaben, Tools und Vorlagen.
           </Typography>
           <Stack direction="row" spacing={1} justifyContent="center" flexWrap="wrap" useFlexGap sx={{ mt: 2 }}>
-            <Link component={NextLink} href="/ausschreibungen" color="primary" underline="hover" sx={{ minHeight: 44, display: "inline-flex", alignItems: "center", fontWeight: 700 }}>Alle Ausschreibungen</Link>
-            <Link component={NextLink} href="/tools" color="primary" underline="hover" sx={{ minHeight: 44, display: "inline-flex", alignItems: "center", fontWeight: 700 }}>Vergabe-Tools</Link>
-            <Link component={NextLink} href="/vorlagen" color="primary" underline="hover" sx={{ minHeight: 44, display: "inline-flex", alignItems: "center", fontWeight: 700 }}>Vorlagen &amp; Muster</Link>
+            <Link href="/ausschreibungen" color="primary" underline="hover" sx={{ minHeight: 44, display: "inline-flex", alignItems: "center", fontWeight: 700 }}>Alle Ausschreibungen</Link>
+            <Link href="/tools" color="primary" underline="hover" sx={{ minHeight: 44, display: "inline-flex", alignItems: "center", fontWeight: 700 }}>Vergabe-Tools</Link>
+            <Link href="/vorlagen" color="primary" underline="hover" sx={{ minHeight: 44, display: "inline-flex", alignItems: "center", fontWeight: 700 }}>Vorlagen &amp; Muster</Link>
           </Stack>
         </Box>
       ) : (

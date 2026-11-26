@@ -104,7 +104,7 @@ export function TenderSectionHeader({ count, summary }: TenderSectionHeaderProps
           </Typography>
           <Box role="img" sx={{ display: "flex", height: 7, overflow: "hidden", borderRadius: 99, bgcolor: "background.default", mt: 1.2 }} aria-label={`${summary.fitDistribution.high} hohe, ${summary.fitDistribution.medium} mittlere und ${summary.fitDistribution.low} niedrige Fits`}>
             {fitSegments.map((segment) => (
-              <Box key={segment.key} sx={{ width: total > 0 ? `${(segment.count / total) * 100}%` : 0, bgcolor: segment.color, transition: (theme) => theme.transitions.create("width", { duration: theme.transitions.duration.short }) }} />
+              <Box key={segment.key} sx={{ width: total > 0 ? `${(segment.count / total) * 100}%` : 0, bgcolor: segment.color, transition: "width 250ms ease-in-out" }} />
             ))}
           </Box>
           <Stack direction="row" spacing={1.25} flexWrap="wrap" useFlexGap sx={{ mt: 0.85 }}>
