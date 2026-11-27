@@ -6,6 +6,7 @@ import { decodeHtmlEntities } from "@/lib/text-normalization";
 import {
   isPublicNavigationSummary,
   isPublicDocumentArtifact,
+  isPublicTitleEcho,
   normalizePublicClient,
   normalizePublicDisplayCandidate,
   normalizePublicTextList,
@@ -606,9 +607,6 @@ export function normalizeStructured(raw: unknown, fallbackTitle: string, fallbac
     ) ?? [];
     const scopeIsDocumentArtifact = structuredScope.length === 0
       && Boolean(rawScopeText && isPublicDocumentArtifact(rawScopeText));
-    const normalizedScope = structuredScope.length > 0
-      ? structuredScope
-      : normalizePublicTextList(fallbackFacts.scope);
     const structuredBuyer = firstValidStructuredValue(
       [obj.hard_facts, obj.hardFacts],
       ["buyer", "client", "authority", "contractingAuthority"],
@@ -645,6 +643,11 @@ export function normalizeStructured(raw: unknown, fallbackTitle: string, fallbac
       (structured as unknown as Record<string, unknown>).name,
       safeFallbackTitle,
     );
+    const nonEchoStructuredScope = structuredScope.filter((value) => !isPublicTitleEcho(structuredTitle, value));
+    const normalizedScope = nonEchoStructuredScope.length > 0
+      ? nonEchoStructuredScope
+      : normalizePublicTextList(fallbackFacts.scope)
+        .filter((value) => !isPublicTitleEcho(structuredTitle, value));
     const normalizedSummary = pickValidatedPublicSummaryForTender(
       structuredTitle,
       normalizePublicClient(fallbackFacts.buyer) || structuredBuyer || null,
@@ -765,11 +768,16 @@ export function normalizeStructured(raw: unknown, fallbackTitle: string, fallbac
   ) ?? "";
   const fallbackProcedure = pickValidatedPublicProcedure(fallbackFacts.procedure);
   const fallbackScope = pickValidatedPublicCandidate(fallbackFacts.scope);
-  const scopeWords = scopeStr && scopeStr.toLocaleLowerCase("de-DE") !== titleStr.toLocaleLowerCase("de-DE")
+  const scopeWords = scopeStr && !isPublicTitleEcho(titleStr, scopeStr)
     ? scopeStr.split(/\s+/).filter((word) => word.length > 3)
-    : fallbackScope && fallbackScope.toLocaleLowerCase("de-DE") !== titleStr.toLocaleLowerCase("de-DE")
+    : fallbackScope && !isPublicTitleEcho(titleStr, fallbackScope)
       ? [fallbackScope]
       : [];
+  const scopeForMarkdown = scopeStr && !isPublicTitleEcho(titleStr, scopeStr)
+    ? scopeStr
+    : fallbackScope && !isPublicTitleEcho(titleStr, fallbackScope)
+      ? fallbackScope
+      : "";
 
   const normalized = {
     title: titleStr,
@@ -815,7 +823,7 @@ export function normalizeStructured(raw: unknown, fallbackTitle: string, fallbac
       duration: durationStr,
       reference: referenceStr,
       summary: normalized.summary,
-      scope: scopeStr || fallbackScope,
+      scope: scopeForMarkdown,
       requirements: reqArr,
       awardCriteria: awardArr,
       cpv: firstValidTextList([flat], ["cpvCodes", "cpv_codes"]),

@@ -96,6 +96,13 @@ const CANONICAL_DESCRIPTION_LABELS = new Set([
   "CPV",
   "Hinweis",
 ]);
+const TITLE_ECHO_CONTENT_LABELS = new Set([
+  "Zusammenfassung",
+  "Leistungsgegenstand",
+  "Leistungsumfang",
+  "Anforderungen",
+  "Zuschlagskriterien",
+]);
 
 const foldGerman = (value: string): string => value
   .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss");
@@ -1164,6 +1171,16 @@ const isClientEchoSummary = (summary: string, client: unknown): boolean => {
   return /^(?:hauptsitz|hauptstelle|nebenstelle|aussenstelle|geschaeftsstelle|dienststelle|standort|niederlassung|sitz|filiale)(?:\s+[\p{L}\p{N}-]+){0,2}$/u.test(remainder);
 };
 
+export const isPublicTitleEcho = (title: unknown, candidate: unknown): boolean => {
+  const normalizedTitle = normalizePublicDisplayCandidate(title);
+  const normalizedCandidate = normalizePublicDisplayCandidate(candidate);
+  if (!normalizedTitle || !normalizedCandidate) return false;
+
+  const normalizeKey = (value: string): string =>
+    foldGerman(value.toLocaleLowerCase("de-DE")).replace(/\s+/gu, " ").trim();
+  return normalizeKey(normalizedTitle) === normalizeKey(normalizedCandidate);
+};
+
 /** Select validated public prose while excluding title copies and duplicated client labels. */
 export const pickValidatedPublicSummaryForTender = (
   title: unknown,
@@ -1303,6 +1320,28 @@ export const pickCanonicalPublicDescriptionMarkdown = (...candidates: unknown[])
   projectionCandidates(candidates, "descriptionMarkdown")
     .find((candidate): candidate is string => isCanonicalPublicDescriptionMarkdown(candidate)) ?? null;
 
+/** Select canonical Markdown while removing content bullets that only repeat the tender title. */
+export const pickCanonicalPublicDescriptionMarkdownForTender = (
+  title: unknown,
+  ...candidates: unknown[]
+): string | null => {
+  for (const candidate of projectionCandidates(candidates, "descriptionMarkdown")) {
+    if (!isCanonicalPublicDescriptionMarkdown(candidate)) continue;
+
+    const withoutTitleEchoes = candidate
+      .split(/\r?\n/u)
+      .filter((line) => {
+        const match = line.match(/^- \*\*([^*]+):\*\* (.+)$/u);
+        return !match
+          || !TITLE_ECHO_CONTENT_LABELS.has(match[1])
+          || !isPublicTitleEcho(title, match[2]);
+      })
+      .join("\n");
+    if (isCanonicalPublicDescriptionMarkdown(withoutTitleEchoes)) return withoutTitleEchoes;
+  }
+  return null;
+};
+
 export interface PublicDisplayProjectionInput {
   title?: unknown | readonly unknown[];
   client?: unknown | readonly unknown[];
@@ -1342,8 +1381,10 @@ export const projectPublicDisplayFields = (
     ...projectionCandidates(input.summary, "summary"),
     ...projectionCandidates(input.description, "summary"),
   ) || null;
-  const descriptionMarkdown = projectionCandidates(input.descriptionMarkdown, "descriptionMarkdown")
-    .find((candidate): candidate is string => isCanonicalPublicDescriptionMarkdown(candidate)) ?? null;
+  const descriptionMarkdown = pickCanonicalPublicDescriptionMarkdownForTender(
+    title,
+    input.descriptionMarkdown,
+  );
 
   return {
     title,
@@ -1388,8 +1429,9 @@ export const projectPublicTenderRecord = (
       ...(input.descriptionMarkdownFallbacks ?? []),
     ],
   });
-  const descriptionMarkdown = pickCanonicalPublicDescriptionMarkdown(
-    ...(input.preferredDescriptionMarkdownFallbacks ?? []),
+  const descriptionMarkdown = pickCanonicalPublicDescriptionMarkdownForTender(
+    display.title,
+    input.preferredDescriptionMarkdownFallbacks ?? [],
     display.descriptionMarkdown,
   );
   return { ...display, descriptionMarkdown };

@@ -58,11 +58,12 @@ import { hasQueryParameters, NOINDEX_FOLLOW, type SeoSearchParams } from "@/lib/
 import { getCanonicalTenderSlug, isCanonicalTenderId } from "@/lib/tender-canonical";
 import {
   hasCanonicalPublicDescriptionSection,
+  isPublicTitleEcho,
   normalizePublicClient,
   pickValidatedPublicCandidate,
   pickValidatedPublicLocationForTender,
   normalizePublicDisplayCandidate,
-  pickCanonicalPublicDescriptionMarkdown,
+  pickCanonicalPublicDescriptionMarkdownForTender,
   projectPublicTenderRecord,
 } from "@/lib/public-content-quality";
 
@@ -538,9 +539,13 @@ export default async function TenderDetailPage({ params }: PageProps) {
     ...((Array.isArray(procurement.award_criteria_detailed) ? procurement.award_criteria_detailed : []) as Array<Record<string, unknown>>).map((value) =>
       value.weight === null || typeof value.weight !== "number" ? value.criterion : `${value.criterion} (${value.weight}%)`),
   ].map(normalizePublicDisplayCandidate).filter((value, index, values): value is string => value !== null && value.length > 5 && values.indexOf(value) === index);
+  const scopeValues = Array.isArray(decisionRelevant.scope)
+    ? decisionRelevant.scope.filter((value) => !isPublicTitleEcho(title, value))
+    : [];
+  const fallbackScope = isPublicTitleEcho(title, fallbackFacts.scope) ? null : fallbackFacts.scope;
   const scope = pickFirstClean(
-    Array.isArray(decisionRelevant.scope) ? decisionRelevant.scope.join(" ") : null,
-    fallbackFacts.scope,
+    scopeValues.length > 0 ? scopeValues.join(" ") : null,
+    fallbackScope,
   );
   const displayDeadlineAt = resolvePublicTenderDeadline(publicFacts.deadlineAt, hardFacts.deadline);
   const isExpired = Boolean(displayDeadlineAt && displayDeadlineAt.getTime() < Date.now());
@@ -580,7 +585,7 @@ export default async function TenderDetailPage({ params }: PageProps) {
     cpv: (procurement.cpv_codes ?? procurement.cpvCodes) as unknown,
   });
   const descriptionMarkdown = display.descriptionMarkdown
-    ?? pickCanonicalPublicDescriptionMarkdown(generatedDescriptionMarkdown)
+    ?? pickCanonicalPublicDescriptionMarkdownForTender(title, generatedDescriptionMarkdown)
     ?? "";
   const markdownHasSection = (label: string): boolean => hasCanonicalPublicDescriptionSection(descriptionMarkdown, label);
   const markdownHasScope = markdownHasSection("Leistungsumfang");

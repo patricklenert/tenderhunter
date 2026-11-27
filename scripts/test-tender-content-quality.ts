@@ -722,10 +722,11 @@ const main = async (): Promise<void> => {
       award_criteria: [],
     },
   }, "Lieferung von Schulungsmaterial");
-  assert.deepEqual(meaningfulStructuredList.decision_relevant.scope, ["Lieferung von Schulungsmaterial", "Einrichtung und Wartung"]);
+  assert.deepEqual(meaningfulStructuredList.decision_relevant.scope, ["Einrichtung und Wartung"]);
   assert.deepEqual(meaningfulStructuredList.decision_relevant.requirements, ["Eigenerklärung", "Bietercockpit"]);
   assert.deepEqual(meaningfulStructuredList.decision_relevant.mandatory_documents, ["Referenznachweis"]);
-  assert.match(meaningfulStructuredList.descriptionMarkdown ?? "", /Eigenerklärung|Bietercockpit|Lieferung von Schulungsmaterial/);
+  assert.match(meaningfulStructuredList.descriptionMarkdown ?? "", /Einrichtung und Wartung/);
+  assert.doesNotMatch(meaningfulStructuredList.descriptionMarkdown ?? "", /Lieferung von Schulungsmaterial/);
 
   const invalidFirstStructured = await extractStructuredData(
     "Erneuerung der Energiezentrale in Bautzen",

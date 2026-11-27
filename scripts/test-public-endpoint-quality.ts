@@ -8,6 +8,7 @@ import {
   normalizePublicClient,
   normalizePublicTextList,
   pickCanonicalPublicDescriptionMarkdown,
+  pickCanonicalPublicDescriptionMarkdownForTender,
   pickValidatedPublicCandidate,
   pickValidatedPublicProcedure,
   pickValidatedPublicLocationForTender,
@@ -30,6 +31,7 @@ import {
   selectTenderSearchFallbackResults,
 } from "@/lib/meilisearch";
 import { normalizeStructured } from "@/lib/structurer";
+import { buildTenderDescriptionMarkdown } from "@/lib/tender-description";
 import { readPublicTenderMeta } from "@/lib/tender-meta";
 import { projectPublicTenderDetailFallback } from "@/lib/public-tender-detail-fallback";
 import { resolvePublicTenderDisplayFacts } from "@/lib/public-tender-display-facts";
@@ -793,6 +795,119 @@ const cacheDetailModal = projectPublicDisplayFields({
 assert.equal(cacheDetailList.description, cacheDetailScope);
 assert.deepEqual(publicFields(cacheDetailDetail), publicFields(cacheDetailList));
 assert.deepEqual(publicFields(cacheDetailModal), publicFields(cacheDetailList));
+
+const titleEchoTitle = "Sanierung der Turnhalle in Mainz";
+const titleEchoMarkdown = [
+  `- **Zusammenfassung:** ${titleEchoTitle}`,
+  `- **Leistungsumfang:** ${titleEchoTitle}`,
+  `- **Auftraggeber:** ${titleEchoTitle}`,
+  "- **Leistungsort:** 55116 Mainz",
+].join("\n");
+const titleEchoMetadata = {
+  description: "## Bekanntmachung",
+  descriptionMarkdown: titleEchoMarkdown,
+  client: "Stadt Mainz",
+  location: "55116 Mainz",
+};
+const titleEchoStructured = {
+  title: titleEchoTitle,
+  summary: "## Bekanntmachung",
+  decision_relevant: { scope: [titleEchoTitle] },
+  hard_facts: { buyer: "Stadt Mainz", location: "55116 Mainz" },
+};
+const titleEchoNormalized = normalizeStructured(titleEchoStructured, titleEchoTitle);
+assert.deepEqual(
+  titleEchoNormalized.decision_relevant.scope,
+  [],
+  "a scope item that only repeats the tender title is not public scope",
+);
+const titleEchoList = projectPublicTenderRecord({
+  title: titleEchoTitle,
+  metadata: titleEchoMetadata,
+  structured: titleEchoNormalized,
+  preferredDescriptionMarkdownFallbacks: [titleEchoMarkdown],
+});
+const titleEchoModal = projectPublicDisplayFields({
+  title: titleEchoTitle,
+  client: titleEchoMetadata.client,
+  location: titleEchoMetadata.location,
+  summary: titleEchoStructured.summary,
+  descriptionMarkdown: titleEchoMarkdown,
+});
+const titleEchoDetail = projectPublicTenderDetailFallback({
+  title: titleEchoTitle,
+  metadataJson: titleEchoMetadata,
+  staleStructuredJson: titleEchoStructured,
+  fallbackFacts: {},
+}).display;
+const titleEchoSsr = projectPublicTenderRecord({
+  title: titleEchoTitle,
+  metadata: titleEchoMetadata,
+  structured: titleEchoNormalized,
+  descriptionMarkdownFallbacks: [titleEchoMarkdown],
+});
+const titleEchoExpected = {
+  title: titleEchoTitle,
+  client: "Stadt Mainz",
+  location: "55116 Mainz",
+  summary: null,
+  description: null,
+};
+for (const surface of [titleEchoList, titleEchoModal, titleEchoDetail, titleEchoSsr]) {
+  assert.deepEqual({
+    title: surface.title,
+    client: surface.client,
+    location: surface.location,
+    summary: surface.summary,
+    description: surface.description,
+  }, titleEchoExpected);
+  for (const contentLabel of ["Zusammenfassung", "Leistungsgegenstand", "Leistungsumfang"]) {
+    assert.equal(
+      surface.descriptionMarkdown?.includes(`- **${contentLabel}:** ${titleEchoTitle}`) ?? false,
+      false,
+    );
+  }
+}
+assert.equal(
+  titleEchoList.descriptionMarkdown,
+  `- **Auftraggeber:** ${titleEchoTitle}\n- **Leistungsort:** 55116 Mainz`,
+  "preferred Markdown preserves a title-equal non-content fact",
+);
+assert.equal(
+  titleEchoModal.descriptionMarkdown,
+  `- **Auftraggeber:** ${titleEchoTitle}\n- **Leistungsort:** 55116 Mainz`,
+  "modal projection preserves title-equal non-content facts",
+);
+const titleEchoScopeFallback = "Die Turnhalle erhält eine neue barrierefreie Beleuchtung.";
+const titleEchoWithFallback = normalizeStructured(titleEchoStructured, titleEchoTitle, {
+  scope: titleEchoScopeFallback,
+});
+assert.deepEqual(
+  titleEchoWithFallback.decision_relevant.scope,
+  [titleEchoScopeFallback],
+  "a title-echo scope falls through to the valid scope fallback",
+);
+const titleEchoFlat = normalizeStructured({
+  title: titleEchoTitle,
+  summary: "## Bekanntmachung",
+  scope: titleEchoTitle,
+}, titleEchoTitle);
+assert.doesNotMatch(
+  titleEchoFlat.descriptionMarkdown ?? "",
+  /Sanierung der Turnhalle in Mainz/,
+  "flat structured data must not generate a scope bullet that echoes the title",
+);
+const generatedTitleEchoMarkdown = buildTenderDescriptionMarkdown({
+  client: titleEchoTitle,
+  summary: titleEchoTitle,
+  subject: titleEchoTitle,
+  scope: titleEchoTitle,
+});
+assert.equal(
+  pickCanonicalPublicDescriptionMarkdownForTender(titleEchoTitle, generatedTitleEchoMarkdown),
+  `- **Auftraggeber:** ${titleEchoTitle}`,
+  "generated canonical Markdown drops title echoes only from content bullets",
+);
 
 const truncatedScopeTitle = "2000-9 Besucherleitsystem, LRA Heidelberg VG, Bodenbelagsarbeiten RNK_EBBAU-2026-0029";
 const truncatedScopeFallback = "Ausschreibung von Bodenbelagsarbeiten für das Landratsamt Rhein-Neckar-Kreis in Heidelberg.";
