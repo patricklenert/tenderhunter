@@ -64,9 +64,13 @@ assert.equal(
   "document jobs for separate US tenders remain concurrent",
 );
 const priorityNow = Date.parse("2026-08-31T15:00:00.000Z");
-assert.equal(getEffectiveQueuePriority(140, new Date(priorityNow - 48 * 60 * 60 * 1_000), priorityNow), 150);
-assert.equal(getEffectiveQueuePriority(100, new Date(priorityNow - 48 * 60 * 60 * 1_000), priorityNow), 150);
+assert.equal(getEffectiveQueuePriority(140, new Date(priorityNow - 48 * 60 * 60 * 1_000), priorityNow), 250);
+assert.equal(getEffectiveQueuePriority(100, new Date(priorityNow - 48 * 60 * 60 * 1_000), priorityNow), 250);
 assert.equal(getEffectiveQueuePriority(100, new Date(priorityNow), priorityNow), 100);
+assert.ok(
+  getEffectiveQueuePriority(105, new Date(priorityNow - 24 * 60 * 60 * 1_000), priorityNow) > 200,
+  "aged public scraping must eventually outrank sustained high-priority manual work",
+);
 assert.equal(isCriticalJobType("generate_insight"), false);
 assert.equal(isCriticalJobType("notify_company"), false);
 assert.equal(getCriticalJobTypeOrder(null), undefined);

@@ -31,9 +31,10 @@ const STALE_RUNTIME_GRACE_MS = 5 * 60 * 1000;
 const MAX_ERROR_MESSAGE_LENGTH = 1_000;
 
 const minutes = (value: number): number => value * 60 * 1_000;
-const MAX_QUEUE_AGE_BOOST = 50;
+// Let old periodic ingestion jobs eventually outrank manual jobs with priority 200.
+const MAX_QUEUE_AGE_BOOST = 200;
 const QUEUE_AGE_BOOST_PER_HOUR = 10;
-const MAX_AGED_QUEUE_PRIORITY = 150;
+const MAX_AGED_QUEUE_PRIORITY = 250;
 
 type QueueGroupJob = { type: string; payload: unknown; groupKey: string | null };
 
