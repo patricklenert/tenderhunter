@@ -125,6 +125,8 @@ for (const invalid of ["## Kurzinfo", "##Kurzinfo", "##Bekanntmachung", "## loca
 const accessOnlyDescriptionCandidates = [
   "Bitte melden Sie sich an, um an diesem Verfahren teilzunehmen.",
   "Teilnahme nur nach vorheriger Anmeldung im Vergabeportal.",
+  "Teilnahme am Vergabeverfahren erforderlich.",
+  "Teilnahme am Vergabeverfahren erforderlich. Bitte melden Sie sich an, um die Vergabeunterlagen einzusehen.",
   "Bitte reichen Sie Ihr Angebot über das Portal ein. Registrieren Sie sich hierzu und melden Sie sich an.",
 ];
 for (const invalid of accessOnlyDescriptionCandidates) {

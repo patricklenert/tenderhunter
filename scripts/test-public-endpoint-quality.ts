@@ -263,6 +263,8 @@ const qualityFixtureSummary = "Die Grundschule erhält eine neue Heizungsanlage 
 const accessOnlyDescriptionCandidates = [
   "Bitte melden Sie sich an, um an diesem Verfahren teilzunehmen.",
   "Teilnahme nur nach vorheriger Anmeldung im Vergabeportal.",
+  "Teilnahme am Vergabeverfahren erforderlich.",
+  "Teilnahme am Vergabeverfahren erforderlich. Bitte melden Sie sich an, um die Vergabeunterlagen einzusehen.",
   "Bitte reichen Sie Ihr Angebot über das Portal ein. Registrieren Sie sich hierzu und melden Sie sich an.",
 ];
 for (const invalid of accessOnlyDescriptionCandidates) {
@@ -377,6 +379,22 @@ assert.deepEqual(publicFields(qualityFixtureDetail), qualityFixtureExpected);
 assert.deepEqual(publicFields(qualityFixtureModal), qualityFixtureExpected);
 assert.deepEqual(publicFields(qualityFixtureIndex), qualityFixtureExpected);
 assert.deepEqual(publicFields(qualityFixtureSearchHit), qualityFixtureExpected);
+const qualityFixtureSynced = syncPublicTenderDisplay([{
+  id: 907,
+  title: qualityFixtureList.title ?? "",
+  client: qualityFixtureList.client ?? "",
+  location: qualityFixtureList.location ?? "",
+  description: qualityFixtureList.description ?? "",
+}], 907, {
+  title: "## Bekanntmachung",
+  client: "Anmelden erforderlich, um Zugriff zu erhalten",
+  location: "##",
+  summary: "- Verfahren - - - Lose - Ergebnisse - Verträge - - - -",
+  description: "Teilnahme am Vergabeverfahren erforderlich.",
+  descriptionMarkdown: qualityFixtureRawHeadingMarkdown,
+})[0];
+assert.ok(qualityFixtureSynced);
+assert.deepEqual(publicFields(qualityFixtureSynced), qualityFixtureExpected);
 assert.equal(qualityFixtureModal.title, qualityFixtureDetail.title, "modal title prefers the validated detail title");
 assert.equal(qualityFixtureList.descriptionMarkdown, qualityFixtureNormalized.descriptionMarkdown);
 assert.equal(qualityFixtureDetail.descriptionMarkdown, qualityFixtureList.descriptionMarkdown);

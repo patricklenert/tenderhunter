@@ -434,6 +434,7 @@ export function AusschreibungenSection({ onNavigate }: { onNavigate?: (view: Vie
         throw new Error(data.error ?? `HTTP ${res.status}`);
       }
       setDetailData(data);
+      setTenders((previous) => syncPublicTenderDisplay(previous, tender.id, data));
       setDetailLoading(false);
 
       if (data.enriching) {

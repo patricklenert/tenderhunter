@@ -401,6 +401,7 @@ const isLoginOrParticipationWall = (value: string): boolean =>
   || /\banspruch\s+auf\s+die\s+verwendung\s+gr(?:ö(?:ß|ss)|oess)ere\s+datenmengen\b/iu.test(value)
   || /(?:melden\s+sie\s+sich(?:\s+an)?|loggen\s+sie\s+sich\s+ein|anmelden|registrieren).{0,100}\b(?:um|damit)\b.{0,120}\b(?:zugriff|ausschreibung|bekanntmachung|vergabeunterlagen|ausschreibungsunterlagen|unterlagen|leistungsbeschreibung|ausschreibungsdetails)\b/iu.test(value)
   || /(?:teilnahme|anmeldung|registrierung)\s+(?:ist\s+)?(?:erforderlich|notwendig).{0,100}\b(?:zugriff|vergabeunterlagen|ausschreibungsunterlagen|unterlagen|leistungsbeschreibung|ausschreibungsdetails)\b/iu.test(value)
+  || /^\s*(?:(?:die|eine)\s+)?teilnahme\s+am\s+(?:vergabe)?verfahren\s+(?:ist\s+)?(?:erforderlich|notwendig)[.!]?\s*$/iu.test(value)
   || /(?:passwort|benutzername).{0,120}(?:melden sie sich|anmelden|registrieren|zugriff)/iu.test(value)
   || /(?:melden sie sich|anmelden|registrieren).{0,120}(?:passwort|benutzername)/iu.test(value)
   || /zugriff\s+auf\s+(?:dieses\s+)?(?:modul|unterlagen).{0,120}(?:erhalten|teilnehmen|anmelden)/iu.test(value)

@@ -13,6 +13,7 @@ import {
   normalizePublicTextList,
   pickValidatedPublicCandidate,
   projectPublicTenderRecord,
+  groundPublicTenderFields,
 } from "@/lib/public-content-quality";
 import { buildTenderIndexDocument, getStaleIds, projectTenderSearchHit } from "@/lib/meilisearch";
 import { getCanonicalTenderSlug } from "@/lib/tender-canonical";
@@ -53,6 +54,21 @@ const rawText = [
 ].join("\n");
 
 const main = async (): Promise<void> => {
+  const participationGateText = "Teilnahme am Vergabeverfahren erforderlich.";
+  const validParticipationScope = "Die Erneuerung der Heizungsanlage umfasst den Austausch des Wärmeerzeugers.";
+  const groundedParticipationGate = groundPublicTenderFields({
+    title: "Erneuerung der Heizungsanlage in Mainz",
+    description: participationGateText,
+    scope: validParticipationScope,
+  }, `${participationGateText}\nLeistungsumfang: ${validParticipationScope}`);
+  assert.equal(groundedParticipationGate.description, "");
+  assert.equal(groundedParticipationGate.scope, validParticipationScope);
+  assert.equal(
+    pickValidatedPublicCandidate(groundedParticipationGate.description, groundedParticipationGate.scope),
+    validParticipationScope,
+    "source grounding rejects the participation gate while retaining a valid scope fallback",
+  );
+
   const procurementEvidence = [
     "Geschätzter Auftragswert: 250.000 EUR",
     "Laufzeit: 12 Monate",
