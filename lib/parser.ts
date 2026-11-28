@@ -36,6 +36,13 @@ export type ExtractionMethod =
   | "doc"
   | "plain";
 
+export const isRecoverablePdfJsFlateRejection = (reason: unknown): boolean => {
+  if (reason === "FormatError: Bad encoding in flate stream") return true;
+  if (typeof reason !== "object" || reason === null) return false;
+  const error = reason as { name?: unknown; message?: unknown };
+  return error.name === "FormatError" && error.message === "Bad encoding in flate stream";
+};
+
 export interface ExtractedDocument {
   text: string;
   /** Native PDF text split by page when the parser can provide it. */

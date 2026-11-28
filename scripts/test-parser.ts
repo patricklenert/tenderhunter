@@ -2,8 +2,29 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { jsPDF } from "jspdf";
-import { extractTextFromFile, formatExtractedDocumentText, repairPdfExtractedText, type ExtractedDocument } from "@/lib/parser";
+import {
+  extractTextFromFile,
+  formatExtractedDocumentText,
+  isRecoverablePdfJsFlateRejection,
+  repairPdfExtractedText,
+  type ExtractedDocument,
+} from "@/lib/parser";
 
+assert.equal(
+  isRecoverablePdfJsFlateRejection("FormatError: Bad encoding in flate stream"),
+  true,
+  "known pdf.js FlateDecode rejection is recoverable",
+);
+assert.equal(
+  isRecoverablePdfJsFlateRejection(Object.assign(new Error("Bad encoding in flate stream"), { name: "FormatError" })),
+  true,
+  "known pdf.js rejection is recoverable when emitted as an Error",
+);
+assert.equal(
+  isRecoverablePdfJsFlateRejection(new Error("unrelated parser error")),
+  false,
+  "unrelated unhandled rejections remain fatal",
+);
 assert.equal(
   repairPdfExtractedText("Die st�dtischen Gebäude werden saniert."),
   "Die städtischen Gebäude werden saniert.",

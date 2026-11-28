@@ -8,11 +8,21 @@ import { JOB_CRAWL, JOB_SCRAPE_PUBLIC, JOB_SCRAPE_US, type JsonValue } from "@/l
 import { closeDatabase, db } from "@/lib/db";
 import { jobs, publicScrapeRuns, publicSourceCursors } from "@/lib/schema";
 import { eq, desc, and, or, isNotNull, sql } from "drizzle-orm";
+import { isRecoverablePdfJsFlateRejection } from "@/lib/parser";
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 const US_SCHEDULE_CHECK_MS = 60 * 1000;
 const PUBLIC_SCHEDULE_CHECK_MS = 60 * 1000;
+
+process.on("unhandledRejection", (reason: unknown) => {
+  if (isRecoverablePdfJsFlateRejection(reason)) {
+    const message = reason instanceof Error ? reason.message : String(reason);
+    console.warn(`[worker] PDF.js FlateDecode-Fehler; Worker läuft weiter: ${sanitizeErrorMessage(message)}`);
+    return;
+  }
+  throw reason;
+});
 
 const loadPublicContinuationCursors = async () => db
   .select({
