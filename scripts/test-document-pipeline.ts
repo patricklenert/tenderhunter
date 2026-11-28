@@ -296,6 +296,24 @@ assert.equal(
   "Gute Leistungsbeschreibung",
   "invalid incoming descriptions must not replace a valid persisted description",
 );
+const longTitleEcho = "Sanierung und Modernisierung des denkmalgeschützten Schulgebäudes einschließlich neuer Fenster, Dachabdichtung, Fassadenarbeiten und energetischer Verbesserungen im gesamten Gebäudekomplex der Stadt Mainz";
+const validTitleEchoFallback = "Die Schule erhält neue Fenster und eine energetische Modernisierung des Gebäudes.";
+const titleEchoMerge = mergeMetadata(
+  { description: longTitleEcho, summary: longTitleEcho },
+  { description: validTitleEchoFallback },
+  longTitleEcho,
+);
+assert.deepEqual(
+  {
+    description: titleEchoMerge?.description,
+    summary: titleEchoMerge?.summary,
+  },
+  {
+    description: validTitleEchoFallback,
+    summary: validTitleEchoFallback,
+  },
+  "a long title echo must not win the richer-description merge over a valid incoming summary",
+);
 const richerDescription = "Der Auftrag umfasst die umfassende Planung und Ausführung von Straßenbauarbeiten im Stadtgebiet Mainz. Dazu gehören die Erneuerung der Fahrbahndecke, Anpassungen an Gehwegen und Entwässerungsanlagen sowie die Einrichtung einer sicheren Verkehrsführung während der Bauzeit. Die Leistungen sind abschnittsweise zu erbringen und mit den örtlichen Versorgungsträgern abzustimmen. Angebote müssen die vorgesehenen Bauabläufe, eingesetzten Materialien und die Einhaltung der geltenden technischen Regelwerke nachvollziehbar darstellen.";
 const incomingDescriptionMarkdown = "- **Auftraggeber:** Stadt Wiesbaden";
 const thinnerDescriptionInput = {

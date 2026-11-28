@@ -536,13 +536,25 @@ export const mergeMetadata = (
     ? existing as Record<string, unknown>
     : {};
   const merged: Record<string, unknown> = { ...existingRecord };
-  const incomingSummary = pickPublicDescription(incoming.summary);
-  const incomingDescription = pickPublicDescription(incoming.description);
+  const incomingDisplay = projectPublicDisplayFields({
+    title,
+    client: [incoming.client, incoming.buyer, incoming.hard_facts, incoming.hardFacts],
+    location: [incoming.location, incoming.city, incoming.hard_facts, incoming.hardFacts],
+  });
+  const existingDisplay = projectPublicDisplayFields({
+    title,
+    client: [existingRecord.client, existingRecord.buyer, existingRecord.hard_facts, existingRecord.hardFacts],
+    location: [existingRecord.location, existingRecord.city, existingRecord.hard_facts, existingRecord.hardFacts],
+  });
+  const pickMergeDescription = (value: unknown, client: string | null): string =>
+    projectPublicDisplayFields({ title, client, summary: value }).description ?? "";
+  const incomingSummary = pickMergeDescription(incoming.summary, incomingDisplay.client);
+  const incomingDescription = pickMergeDescription(incoming.description, incomingDisplay.client);
   for (const key of ["description", "summary"]) {
     if (!Object.prototype.hasOwnProperty.call(existingRecord, key)
       && !Object.prototype.hasOwnProperty.call(incoming, key)) continue;
-    const incomingDescription = pickPublicDescription(incoming[key]);
-    const existingDescription = pickPublicDescription(existingRecord[key]);
+    const incomingDescription = pickMergeDescription(incoming[key], incomingDisplay.client);
+    const existingDescription = pickMergeDescription(existingRecord[key], existingDisplay.client);
     const incomingIsMateriallyThinner = incomingDescription && existingDescription
       && incomingDescription.length < existingDescription.length * 0.8;
     if (incomingDescription && !incomingIsMateriallyThinner) {
@@ -568,16 +580,6 @@ export const mergeMetadata = (
     merged[key] = value;
   }
 
-  const incomingDisplay = projectPublicDisplayFields({
-    title,
-    client: [incoming.client, incoming.buyer, incoming.hard_facts, incoming.hardFacts],
-    location: [incoming.location, incoming.city, incoming.hard_facts, incoming.hardFacts],
-  });
-  const existingDisplay = projectPublicDisplayFields({
-    title,
-    client: [existingRecord.client, existingRecord.buyer, existingRecord.hard_facts, existingRecord.hardFacts],
-    location: [existingRecord.location, existingRecord.city, existingRecord.hard_facts, existingRecord.hardFacts],
-  });
   const mergedDisplay = projectPublicDisplayFields({
     title,
     client: [incomingDisplay.client, existingDisplay.client],
