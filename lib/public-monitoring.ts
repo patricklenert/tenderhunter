@@ -4,6 +4,10 @@ import { getCatalogState } from "@/lib/catalog";
 import { jobs, publicScrapeRuns, publicSourceCursors, publicSourceRuns, structuredData, tenders } from "@/lib/schema";
 import { JOB_SCRAPE_PUBLIC, JOB_SYNC_MEILI, type JsonValue } from "@/lib/types";
 import { summarizePublicContinuationState } from "@/lib/public-pagination";
+import {
+  isCanonicalPublicDescriptionMarkdown,
+  normalizePublicDisplayCandidate,
+} from "@/lib/public-content-quality";
 
 const PUBLIC_SCRAPE_INTERVAL_HOURS = Number(process.env.PUBLIC_SCRAPE_INTERVAL_HOURS ?? 48);
 
@@ -143,6 +147,87 @@ export async function getPublicCatalogQualitySummary(): Promise<PublicCatalogQua
       missingLocation: asNumber(completeness?.missingLocation),
       missingDescription: asNumber(completeness?.missingDescription),
     },
+  };
+}
+
+export interface PublicDisplayArtifactScan {
+  scanned: number;
+  flagged: number;
+  byField: Record<string, number>;
+  nonCanonicalMarkdown: number;
+  samples: Array<{ tenderId: number; field: string; value: string }>;
+}
+
+const rawMetadataString = (metadata: Record<string, unknown>, keys: string[]): string | null => {
+  for (const key of keys) {
+    const value = metadata[key];
+    if (typeof value === "string" && value.trim() !== "") return value;
+  }
+  return null;
+};
+
+/**
+ * Scan the raw, stored display fields of public (qualified) tenders for
+ * formatting and content artifacts (`##` remnants, portal navigation,
+ * separator-only summaries, entities, mojibake, login walls). Uses the same
+ * `normalizePublicDisplayCandidate` validator the display pipeline relies on,
+ * so anything it would clean to empty counts as a stored artifact.
+ */
+export async function getPublicDisplayArtifactScan(sampleLimit = 20): Promise<PublicDisplayArtifactScan> {
+  const rows = await db
+    .select({
+      id: tenders.id,
+      metadataJson: tenders.metadataJson,
+      jsonBlob: structuredData.jsonBlob,
+    })
+    .from(tenders)
+    .leftJoin(structuredData, eq(structuredData.tenderId, tenders.id))
+    .where(eq(tenders.qualityStatus, "qualified"))
+    .orderBy(tenders.id);
+
+  const byField: Record<string, number> = {};
+  const samples: PublicDisplayArtifactScan["samples"] = [];
+  let nonCanonicalMarkdown = 0;
+
+  const flag = (tenderId: number, field: string, value: string) => {
+    byField[field] = (byField[field] ?? 0) + 1;
+    if (samples.length < sampleLimit) {
+      samples.push({ tenderId, field, value: value.slice(0, 160) });
+    }
+  };
+
+  for (const row of rows) {
+    const metadata = (row.metadataJson ?? null) as Record<string, unknown> | null;
+    const blob = (row.jsonBlob ?? null) as Record<string, unknown> | null;
+    const candidates: Array<[string, string | null]> = [
+      ["location", metadata ? rawMetadataString(metadata, ["location", "city"]) : null],
+      ["description", metadata ? rawMetadataString(metadata, ["description", "summary"]) : null],
+      ["subject", metadata ? rawMetadataString(metadata, ["subject", "scope"]) : null],
+      ["client", metadata ? rawMetadataString(metadata, ["client", "buyer"]) : null],
+      ["structured.summary", blob ? rawMetadataString(blob, ["summary", "description"]) : null],
+      ["structured.description", blob ? rawMetadataString(blob, ["description"]) : null],
+      ["structured.location", blob ? rawMetadataString(blob, ["location"]) : null],
+      [
+        "structured.hard_facts.location",
+        blob && (blob.hard_facts ?? null) !== null && typeof blob.hard_facts === "object"
+          ? rawMetadataString(blob.hard_facts as Record<string, unknown>, ["location"])
+          : null,
+      ],
+    ];
+    for (const [field, value] of candidates) {
+      if (value === null) continue;
+      if (normalizePublicDisplayCandidate(value) === null) flag(row.id, field, value);
+    }
+    const markdown = metadata ? rawMetadataString(metadata, ["descriptionMarkdown", "description_markdown"]) : null;
+    if (markdown && !isCanonicalPublicDescriptionMarkdown(markdown)) nonCanonicalMarkdown += 1;
+  }
+
+  return {
+    scanned: rows.length,
+    flagged: Object.values(byField).reduce((sum, count) => sum + count, 0),
+    byField,
+    nonCanonicalMarkdown,
+    samples,
   };
 }
 

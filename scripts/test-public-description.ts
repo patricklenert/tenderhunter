@@ -420,6 +420,26 @@ if (!isPdfFormBoilerplateFragment(serviceBundPdfTemplateFragment)
   || normalizePublicDisplayCandidate(serviceBundPdfTemplateFragment) !== null) {
   throw new Error("Bekanntes Service-Bund-PDF-Templatefragment wurde als Beschreibung akzeptiert");
 }
+// Deutsche Rechtsformen enthalten legitime Klein-/Großschreibung (gGmbH, mbH)
+// und dürfen nicht als zusammengeklebter Portaltext verworfen werden.
+const legalFormClientValues = [
+  "Musterstadt gGmbH",
+  "Verein für Kultur und Stadtentwicklung gGmbH",
+  "Kulturraum Berlin gGmbH (100%-ige Tochtergesellschaft der Stiftung des öffentlichen Rechts - Stiftung für Kulturelle Weiterbildung und Kulturberatung)",
+  "Stadtwerke München GmbH",
+  "Verein e.V. Berlin",
+];
+for (const legalFormClientValue of legalFormClientValues) {
+  if (normalizePublicDisplayCandidate(legalFormClientValue) === null) {
+    throw new Error(`Gültiger Auftraggeber mit deutscher Rechtsform wurde verworfen: ${legalFormClientValue}`);
+  }
+}
+if (normalizePublicDisplayCandidate("SERVICE.BUND.DEHaupt-Navigations-MenüMeta-NavigationAndere Ausschreibungen im Bereich") !== null
+  || normalizePublicDisplayCandidate("- Verfahren - - - Lose - Ergebnisse - Verträge - - - -") !== null
+  || normalizePublicDisplayCandidate("## Bekanntmachung") !== null
+  || normalizePublicDisplayCandidate("Standort: ##") !== null) {
+  throw new Error("Artefakte wurden nach der Rechtsform-Korrektur wieder akzeptiert");
+}
 if (!isPdfFormBoilerplateFragment(serviceBundOfferSubmissionTemplateFragment)
   || !isPdfFormBoilerplateFragment("Maßnahmen zum Schutz vertraulicher Informationen: Abgabe Verschwiegenheitserklärung")
   || normalizePublicDisplayCandidate(serviceBundOfferSubmissionTemplateFragment) !== null) {

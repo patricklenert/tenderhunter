@@ -51,7 +51,8 @@ import { normalizeResourceUrl } from "@/lib/resource-discovery";
 import { isGenericPortalNavigationResource, isPortalActionUrl } from "@/lib/resource-url";
 import { deduplicateDocumentRows, documentIdentityKey, isHtmlContentType, isHtmlDocumentResource } from "@/lib/document-identity";
 import { optionalPublicRows } from "@/lib/public-route-resilience";
-import { repairKnownGermanEncoding } from "@/lib/text-normalization";
+import { repairKnownGermanEncoding, sanitizeStructuredValue } from "@/lib/text-normalization";
+import { projectPublicTenderSeoFacts } from "@/lib/public-tender-detail-fallback";
 import { readPublicTenderMeta } from "@/lib/tender-meta";
 import { buildTenderDescriptionMarkdown } from "@/lib/tender-description";
 import { hasQueryParameters, NOINDEX_FOLLOW, type SeoSearchParams } from "@/lib/seo-indexability";
@@ -109,7 +110,8 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
        updatedAt: tenders.updatedAt,
        metadataJson: tenders.metadataJson,
        rawText: tenders.rawText,
-        qualityStatus: tenders.qualityStatus,
+       procedureType: tenders.procedureType,
+       qualityStatus: tenders.qualityStatus,
        structuredJson: structuredData.jsonBlob,
      })
       .from(tenders)
@@ -124,13 +126,21 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
     title: row.title,
     source: row.source,
   });
-  const normalizedStructured = normalizeStructured(row.structuredJson ?? row.metadataJson, row.title ?? "");
-  const metaDisplay = projectPublicTenderRecord({
+  // Same fallbackFacts as the rendered body: SEO metadata must never
+  // diverge from the visible Standort/Auftraggeber.
+  const seoFallbackFacts = resolvePublicTenderDisplayFacts({
     title: row.title,
-    metadata: { client: meta.client, location: meta.location },
-    structured: normalizedStructured,
-    clientFallbacks: [meta.client],
-    locationFallbacks: [meta.location],
+    metadata: meta,
+    deadlineAt: row.deadlineAt,
+    procedureType: row.procedureType,
+    hasUsableRawText: Boolean(row.rawText?.trim()),
+  }).fallbackFacts;
+  const metaDisplay = projectPublicTenderSeoFacts({
+    title: row.title,
+    metadataJson: row.metadataJson,
+    structuredJson: row.structuredJson,
+    source: row.source,
+    fallbackFacts: seoFallbackFacts,
   });
   const rawTitle = metaDisplay.title || `Ausschreibung #${id}`;
   const client = metaDisplay.client || "";
@@ -288,7 +298,7 @@ export default async function TenderDetailPage({ params }: PageProps) {
      explicitlyAccessLimited: tenderMeta.accessLimited,
   });
   const accessLimited = accessFallback !== null;
-  const structuredSource = sd?.jsonBlob ?? tender.metadataJson;
+  const structuredSource = sanitizeStructuredValue(sd?.jsonBlob ?? tender.metadataJson);
   const normalizedStructured = normalizeStructured(structuredSource, tender.title ?? "", fallbackFacts);
   const tenderCheck = buildTenderCheck({
     tenderId: tender.id,

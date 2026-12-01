@@ -12,34 +12,20 @@ import { detectAccessPage } from "@/lib/access-page-detector";
 import { buildDocumentAnalysis, type AnalyzedDocument } from "@/lib/document-analysis";
 import { deduplicateDocumentRows, documentIdentityKey, isHtmlContentType, isHtmlDocumentResource } from "@/lib/document-identity";
 import { normalizeStructured } from "@/lib/structurer";
-import { projectPublicTenderDetailFallback } from "@/lib/public-tender-detail-fallback";
+import { projectCachedPublicTenderDetail, projectPublicTenderDetailFallback } from "@/lib/public-tender-detail-fallback";
 import { normalizeResourceUrl } from "@/lib/resource-discovery";
 import { isGenericPortalNavigationResource, isPortalActionUrl } from "@/lib/resource-url";
 import { readPublicTenderMeta, type TenderResourceMeta } from "@/lib/tender-meta";
 import { resolvePublicTenderDeadline, resolvePublicTenderDisplayFacts } from "@/lib/public-tender-display-facts";
-import { repairKnownGermanEncoding } from "@/lib/text-normalization";
+import { repairKnownGermanEncoding, sanitizeStructuredValue } from "@/lib/text-normalization";
 import {
   normalizePublicDisplayCandidate,
-  projectPublicTenderRecord,
 } from "@/lib/public-content-quality";
 
 export const runtime = "nodejs";
 
 const isActiveTender = (deadlineAt: Date | null): boolean =>
   !deadlineAt || deadlineAt.getTime() > Date.now();
-
-const SENSITIVE_FIELD = /^(?:authorization|cookie|set-cookie|proxy-authorization|headers?|request[-_]?headers|response[-_]?headers|raw[-_]?headers|x-api-key|api-key)$/i;
-
-const sanitizeStructuredValue = (value: unknown): unknown => {
-  if (typeof value === "string") return repairKnownGermanEncoding(value);
-  if (Array.isArray(value)) return value.map(sanitizeStructuredValue);
-  if (!value || typeof value !== "object") return value;
-  return Object.fromEntries(
-    Object.entries(value as Record<string, unknown>)
-      .filter(([key]) => !SENSITIVE_FIELD.test(key))
-      .map(([key, nested]) => [key, sanitizeStructuredValue(nested)]),
-  );
-};
 
 const safeResourceUrl = (value: string | null | undefined, baseUrl: string): string | null =>
   normalizeResourceUrl(value, baseUrl);
@@ -422,22 +408,14 @@ export async function POST(request: Request): Promise<Response> {
               // evidence that the source requires participation.
               const cachedAccess = accessLimited;
               const cachedAccessFallback = cachedAccess ? accessFallback : null;
-              const descriptionMarkdownCandidate = cachedAccess
-                ? cachedAccessFallback?.descriptionMarkdown
-                : normalized.descriptionMarkdown;
-             const cachedDisplay = projectPublicTenderRecord({
-               title: tender.title,
-               metadata: [cachedMeta, tenderMeta],
-               structured: normalized,
-               clientFallbacks: [fallbackFacts.buyer],
-               locationFallbacks: [fallbackFacts.location, cachedMeta.location, tenderMeta.location],
-               summaryFallbacks: [
-                  cachedAccessFallback?.description,
-                  fallbackFacts.scope,
-               ],
-               preferredDescriptionMarkdownFallbacks: [descriptionMarkdownCandidate],
-               descriptionMarkdownFallbacks: [cachedMeta.descriptionMarkdown, tenderMeta.descriptionMarkdown],
-             });
+              const cachedDisplay = projectCachedPublicTenderDetail({
+                title: tender.title,
+                cachedMeta,
+                tenderMeta,
+                structured: normalized,
+                fallbackFacts,
+                cachedAccessFallback,
+              });
             const cachedResources = buildResourceMetadata(
             tender.url,
             resourceRows,

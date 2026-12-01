@@ -33,7 +33,8 @@ import {
 import { normalizeStructured } from "@/lib/structurer";
 import { buildTenderDescriptionMarkdown } from "@/lib/tender-description";
 import { readPublicTenderMeta } from "@/lib/tender-meta";
-import { projectPublicTenderDetailFallback } from "@/lib/public-tender-detail-fallback";
+import { projectCachedPublicTenderDetail, projectPublicTenderDetailFallback, projectPublicTenderSeoFacts } from "@/lib/public-tender-detail-fallback";
+import { sanitizeStructuredValue } from "@/lib/text-normalization";
 import { resolvePublicTenderDisplayFacts } from "@/lib/public-tender-display-facts";
 import { resolvePublicDeadlineRepair } from "@/lib/public-deadline-backfill";
 import { syncPublicTenderDisplay } from "@/lib/public-tender-display-sync";
@@ -1732,8 +1733,23 @@ assert.match(detailRouteSource, /const cachedAccess = accessLimited;\s*const cac
 assert.match(detailRouteSource, /resolvePublicTenderDisplayFacts\(/);
 assert.match(ssrPageSource, /getPublicAccessLimitedFallback/);
 assert.match(ssrPageSource, /resolvePublicTenderDisplayFacts\(/);
-assert.match(generateMetadataSource, /normalizeStructured\(row\.structuredJson \?\? row\.metadataJson,\s*row\.title \?\? ""\)/);
-assert.match(generateMetadataSource, /projectPublicTenderRecord\(\{\s*title: row\.title,\s*metadata: \{\s*client: meta\.client,\s*location: meta\.location\s*\},\s*structured: normalizedStructured,\s*clientFallbacks: \[meta\.client\],\s*locationFallbacks: \[meta\.location\],\s*\}\s*\)/);
+assert.match(
+  generateMetadataSource,
+  /projectPublicTenderSeoFacts\(/,
+  "SEO metadata must use the shared fallbackFacts projection",
+);
+assert.match(
+  generateMetadataSource,
+  /resolvePublicTenderDisplayFacts\(\{[\s\S]*?hasUsableRawText: Boolean\(row\.rawText\?\.trim\(\)\)/,
+);
+assert.doesNotMatch(
+  generateMetadataSource,
+  /normalizeStructured\(row\.structuredJson \?\? row\.metadataJson,\s*row\.title \?\? ""\)/,
+  "SEO metadata must not project without fallbackFacts (would diverge from the rendered body)",
+);
+assert.match(detailRouteSource, /const cachedDisplay = projectCachedPublicTenderDetail\(/);
+assert.match(detailRouteSource, /sanitizeStructuredValue\(/);
+assert.match(ssrPageSource, /sanitizeStructuredValue\(sd\?\.jsonBlob \?\? tender\.metadataJson\)/);
 assert.match(detailModalSource, /const projectTenderDisplay = \(tender: ApiTender\) => projectPublicTenderRecord\(/);
 assert.match(detailModalSource, /if \(res2\.ok && !data2\.enriching\) \{\s*setDetailData\(data2\);\s*setTenders\(\(previous\) => syncPublicTenderDisplay\(previous, tender\.id, data2\)\);\s*\}/);
 assert.match(detailModalSource, /const display = projectPublicTenderRecord\(/);
@@ -1763,5 +1779,83 @@ assert.match(
   /const groundedReferenceNumber = pickSourceBackedPublicCandidate\(\s*sourceEvidence,\s*meta\.reference_number,\s*meta\.referenceNumber,\s*\)\s*\|\|\s*null;/,
   "cache detail must validate and source-ground both reference aliases in precedence order",
 );
+
+// Cached detail path (the modal's primary source): a metadata description that
+// cleans to empty (heading remnant) must fall through to the validated
+// fallbackFacts.summary, exactly like the SSR page and the Meilisearch index.
+const cachedPathTitle = "Umbau der Sporthalle Musterstadt";
+const cachedPathSummary = "Die Sporthalle wird umgebaut und erhält eine neue Lüftungsanlage.";
+const cachedPathFacts = {
+  buyer: "Stadt Musterfeld",
+  procedure: null,
+  deadline: null,
+  location: "Musterstadt",
+  summary: cachedPathSummary,
+  scope: "Umbau der Sporthalle",
+};
+const cachedPathMeta = readPublicTenderMeta(
+  { description: "## Bekanntmachung", location: "##" },
+  { title: cachedPathTitle },
+);
+const cachedPathStructured = normalizeStructured(
+  { decision_relevant: {} },
+  cachedPathTitle,
+  cachedPathFacts,
+);
+const cachedPathDisplay = projectCachedPublicTenderDetail({
+  title: cachedPathTitle,
+  cachedMeta: cachedPathMeta,
+  tenderMeta: cachedPathMeta,
+  structured: cachedPathStructured,
+  fallbackFacts: cachedPathFacts,
+  cachedAccessFallback: null,
+});
+assert.equal(
+  cachedPathDisplay.summary,
+  cachedPathSummary,
+  "a cleaned-to-empty cached metadata description must fall through to the validated fallbackFacts.summary",
+);
+assert.equal(
+  cachedPathDisplay.location,
+  "Musterstadt",
+  "a stored `##` location must not surface in the cached modal display",
+);
+
+// Same fixture must produce the same summary on the SSR page shape (shared
+// deterministic projection, no per-surface divergence).
+const cachedPathSsrDisplay = projectPublicTenderRecord({
+  title: cachedPathTitle,
+  metadata: { description: "## Bekanntmachung", location: "##" },
+  structured: cachedPathStructured,
+  locationFallbacks: [cachedPathStructured.hard_facts.location, cachedPathMeta.location, cachedPathFacts.location],
+  summaryFallbacks: [null, cachedPathFacts.summary, cachedPathFacts.scope],
+});
+assert.equal(cachedPathSsrDisplay.summary, cachedPathDisplay.summary, "modal and detail page must agree on the same fixture");
+assert.equal(cachedPathSsrDisplay.location, cachedPathDisplay.location, "modal and detail page must agree on the location for the same fixture");
+
+// SEO metadata projection: `<meta>` location must match the rendered body's
+// Standort, falling through an invalid stored `##` location.
+const seoFacts = projectPublicTenderSeoFacts({
+  title: cachedPathTitle,
+  metadataJson: { client: "Stadt Musterfeld", location: "##", description: "Umbau der Sporthalle in Musterstadt" },
+  structuredJson: null,
+  source: "dtvp",
+  fallbackFacts: cachedPathFacts,
+});
+assert.equal(seoFacts.location, "Musterstadt", "SEO location must use the same validated fallback as the rendered body");
+assert.equal(seoFacts.client, "Stadt Musterfeld");
+
+// Shared structured-blob sanitizer (modal API and SSR page): mojibake is
+// repaired and sensitive keys are stripped recursively.
+const sanitizedBlob = sanitizeStructuredValue({
+  description: "Baugrundst\uFFFDck und Ma\uFFFDnahme",
+  cookie: "session=secret",
+  nested: { authorization: "Bearer x", note: "\uFFFDbersicht" },
+}) as Record<string, unknown>;
+assert.equal(sanitizedBlob.description, "Baugrundstück und Maßnahme");
+assert.equal("cookie" in sanitizedBlob, false, "sensitive keys must be stripped from the structured blob");
+const sanitizedNested = sanitizedBlob.nested as Record<string, unknown>;
+assert.equal("authorization" in sanitizedNested, false);
+assert.equal(sanitizedNested.note, "Übersicht");
 
 console.log("Public endpoint quality tests passed.");

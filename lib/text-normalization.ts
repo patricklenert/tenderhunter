@@ -73,6 +73,24 @@ export function repairKnownGermanEncoding(value: string): string {
   return KNOWN_GERMAN_REPAIRS.reduce((text, [broken, repaired]) => text.replaceAll(broken, repaired), value);
 }
 
+const SENSITIVE_FIELD = /^(?:authorization|cookie|set-cookie|proxy-authorization|headers?|request[-_]?headers|response[-_]?headers|raw[-_]?headers|x-api-key|api-key)$/i;
+
+/**
+ * Recursively repair known encoding artifacts inside a structured blob and
+ * strip sensitive request/response keys. Shared by the detail API (modal) and
+ * the SSR detail page so both surfaces see identical, repaired values.
+ */
+export function sanitizeStructuredValue(value: unknown): unknown {
+  if (typeof value === "string") return repairKnownGermanEncoding(value);
+  if (Array.isArray(value)) return value.map(sanitizeStructuredValue);
+  if (!value || typeof value !== "object") return value;
+  return Object.fromEntries(
+    Object.entries(value as Record<string, unknown>)
+      .filter(([key]) => !SENSITIVE_FIELD.test(key))
+      .map(([key, nested]) => [key, sanitizeStructuredValue(nested)]),
+  );
+}
+
 /** Decode HTML entities without treating literal angle brackets as markup. */
 export function decodeHtmlEntities(text: string): string {
   let decoded = text;

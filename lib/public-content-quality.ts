@@ -319,8 +319,13 @@ export const isPublicDocumentArtifact = (value: string): boolean =>
 
 const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+// German legal-form suffixes contain legitimate lowercase→uppercase pairs
+// ("gGmbH" -> "gG", "mB"); strip them before glue counting so real company
+// names are not rejected as glued portal text.
+const LEGAL_FORM_GLUE_TOKEN = /\b[a-zäöüß]?[Gg]mbH\b|\b(?:UG|AG|SE|OHG|GbR|KGaA|gAG|AöR|KdöR)\b|\be\.?\s?V\.?\b/gu;
+
 const looksMangled = (value: string): boolean => {
-  const glueMatches = value.match(/[a-zäöüß][A-ZÄÖÜ]/g);
+  const glueMatches = value.replace(LEGAL_FORM_GLUE_TOKEN, " ").match(/[a-zäöüß][A-ZÄÖÜ]/g);
   if ((glueMatches?.length ?? 0) >= 2) return true;
   const lower = foldGerman(value.toLowerCase());
   if (MANGLED_KEYWORDS.filter((keyword) => lower.includes(keyword)).length >= 2) return true;
