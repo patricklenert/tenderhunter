@@ -111,7 +111,9 @@ export function detectAccessPage(
 
   const paywallOrTerms = hasAny(content, [
     /nutzungsbedingungen für bieter/,
-    /rib tender/,
+    // "RIB Tender" is the platform's page brand on every meinauftrag.rib.de
+    // page (title, navbar, meta) — it must not read as a paywall. The RIB
+    // login/terms gate is still caught by the patterns below.
     /jetzt freischalten/,
     /kostenfreier zugang/,
     /paywall/,

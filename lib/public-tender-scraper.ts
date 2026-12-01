@@ -147,6 +147,57 @@ async function fetchWithEncoding(url: string, timeout = 20000): Promise<string> 
   return readPublicResponseText(resp);
 }
 
+/**
+ * Cookie-aware fetch for portals that answer a plain GET with a 302 to a
+ * cookie-check URL and then 400/302 again when the session cookies are
+ * missing (Node fetch does not keep a cookie jar across redirects). Collects
+ * Set-Cookie values and replays the request until content or a non-redirect
+ * status arrives.
+ */
+export async function fetchWithCookieHandoff(
+  url: string,
+  options: { timeout?: number; maxSteps?: number } = {},
+): Promise<{ ok: boolean; status: number; html: string; finalUrl: string }> {
+  const maxSteps = options.maxSteps ?? 4;
+  const timeout = options.timeout ?? 20_000;
+  const jar = new Map<string, string>();
+  const cookieHeader = () => Array.from(jar.entries()).map(([name, value]) => `${name}=${value}`).join("; ");
+  const collectCookies = (response: Response) => {
+    const setCookies = typeof response.headers.getSetCookie === "function" ? response.headers.getSetCookie() : [];
+    for (const cookie of setCookies) {
+      const [pair] = cookie.split(";");
+      const separator = pair.indexOf("=");
+      if (separator > 0) {
+        jar.set(pair.slice(0, separator).trim(), pair.slice(separator + 1).trim());
+      }
+    }
+  };
+
+  let current = url;
+  let lastStatus = 0;
+  for (let step = 0; step < maxSteps; step += 1) {
+    const response = await fetch(current, {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
+        ...(jar.size > 0 ? { Cookie: cookieHeader() } : {}),
+      },
+      redirect: "manual",
+      signal: AbortSignal.timeout(timeout),
+    });
+    collectCookies(response);
+    lastStatus = response.status;
+    if (response.status >= 300 && response.status < 400) {
+      const location = response.headers.get("location");
+      if (!location) return { ok: false, status: lastStatus, html: "", finalUrl: current };
+      current = new URL(location, current).toString();
+      continue;
+    }
+    const html = response.ok ? await readPublicResponseText(response) : "";
+    return { ok: response.ok, status: lastStatus, html, finalUrl: current };
+  }
+  return { ok: false, status: lastStatus, html: "", finalUrl: current };
+}
+
 function normalizePublicMarkupText(value: string): string {
   return decodeHtmlEntities(value)
     .replace(/\u00ad/g, "")
@@ -4286,7 +4337,7 @@ async function scrapeEVergabeSh(cursor: PublicSourceCursor | null): Promise<Publ
   let currentUrl = cursorBoolean(cursor, "exhausted") ? rootUrl : cursorString(cursor, "nextUrl") ?? rootUrl;
   let pagesFetched = 0;
   let hasMore = false;
-  const titleByUrl = new Map<string, string>();
+  const rowByDetailUrl = new Map<string, { title: string; deadline: string | null; location: string | null; reference: string | null }>();
 
   const detailHandler = async (reference: PublicDetailReference): Promise<DetailOutcome> => {
     try {
@@ -4301,13 +4352,24 @@ async function scrapeEVergabeSh(cursor: PublicSourceCursor | null): Promise<Publ
       const detailHtml = await readPublicResponseText(detailResp);
       const $detail = cheerio.load(detailHtml);
       $detail("script, style, nav, header, footer").remove();
-      const bodyText = htmlToBasicMarkdown($detail("body").html() ?? "");
+      // The RIB platform (meinauftrag.rib.de) renders an off-canvas client
+      // filter beside the notice; its headings would win the deterministic
+      // title guess. Narrow to the notice block when it exists.
+      const noticeBlock = $detail(".tender-details");
+      const bodyText = htmlToBasicMarkdown((noticeBlock.length > 0 ? noticeBlock : $detail("body")).html() ?? "");
       if (!bodyText || bodyText.length < 100) return { tender: null, retryable: true };
       if (detectAccessPage(bodyText, { url: detailResp.url || reference.url }).blocked) return { tender: null, blocked: true };
       const extracted = await extractDetailFromMarkdown(bodyText, reference.url, "e-vergabe-sh", true);
       if (!extracted) return { tender: null };
-      const listedTitle = titleByUrl.get(reference.url);
-      if (listedTitle && (!extracted.title || extracted.title.length < 5)) extracted.title = cleanTenderTitle(listedTitle);
+      const row = rowByDetailUrl.get(reference.url);
+      if (row) {
+        if (!extracted.title || extracted.title.length < 5) extracted.title = cleanTenderTitle(row.title);
+        // The RIB notice block labels dates in English ("Expiration time");
+        // the listing row carries the German "Frist" date.
+        if (!extracted.deadline) extracted.deadline = row.deadline;
+        if (!extracted.location) extracted.location = row.location;
+        if (!extracted.referenceNumber) extracted.referenceNumber = row.reference;
+      }
       extracted.externalId = reference.externalId ?? extracted.externalId ?? null;
       return { tender: withDescriptionMarkdown(extracted) };
     } catch (error) {
@@ -4342,6 +4404,31 @@ async function scrapeEVergabeSh(cursor: PublicSourceCursor | null): Promise<Publ
       pagesFetched += 1;
       const linksBefore = seenLinks.size;
       const $ = cheerio.load(html);
+      // New portal layout: notices are modal triggers (role="button") without
+      // hrefs; the RIB tender URL is constructed from data-item-id.
+      $("div.js-redirect-modal[data-item-id]").each((_, el) => {
+        const $el = $(el);
+        const itemId = ($el.attr("data-item-id") ?? "").trim();
+        const ariaLabel = $el.attr("aria-label") ?? "";
+        const title = ariaLabel.replace(/^Bekanntmachung\s+/, "").replace(/\s+auf externer Vergabeplattform öffnen$/, "").trim();
+        if (!itemId || title.length <= 5) return;
+        const ribUrl = `https://meinauftrag.rib.de/public/DetailsByPlatformIdAndTenderId/platformId/7/tenderId/${encodeURIComponent(itemId)}`;
+        if (seenLinks.has(ribUrl)) return;
+        const rowText = $el.text();
+        const reference = normalizePublicDisplayCandidate($el.find(".data-table__number").first().text());
+        const location = pickValidatedPublicLocationForTender(
+          title,
+          "",
+          $el.find(".data-table__sub-value").filter((_, sub) => /^\d{5}\s/.test($(sub).text().trim())).first().text(),
+        );
+        const deadline = normalizePublicDisplayCandidate(
+          rowText.match(/Frist:\s*(\d{1,2}\.\d{1,2}\.\d{4}(?:\s*,?\s*\d{1,2}:\d{2})?)/)?.[1],
+        );
+        seenLinks.add(ribUrl);
+        rowByDetailUrl.set(ribUrl, { title, deadline: deadline ?? null, location: location ?? null, reference: reference ?? null });
+        links.push(publicDetailReference(`e-vergabe-sh:rib:${itemId}`, ribUrl, itemId));
+      });
+      // Legacy layout: anchors with the notice in aria-label.
       $("a[aria-label^='Bekanntmachung']").each((_, el) => {
         const $el = $(el);
         const ariaLabel = $el.attr("aria-label") ?? "";
@@ -4349,7 +4436,7 @@ async function scrapeEVergabeSh(cursor: PublicSourceCursor | null): Promise<Publ
         const title = ariaLabel.replace(/^Bekanntmachung\s+/, "").replace(/\s+auf externer Vergabeplattform öffnen$/, "").trim();
         if (href && title.length > 5 && href.startsWith("http") && !seenLinks.has(href)) {
           seenLinks.add(href);
-          titleByUrl.set(href, title);
+          rowByDetailUrl.set(href, { title, deadline: null, location: null, reference: null });
           links.push(publicDetailReference(`e-vergabe-sh:url:${href}`, href));
         }
       });
@@ -4596,6 +4683,34 @@ async function scrapeSachsenAnhalt(cursor: PublicSourceCursor | null): Promise<P
 
 // --- verwaltung.thueringen.de (Thüringen) ---
 
+const buildThueringenRowTender = (
+  row: { title: string; deadline: string },
+  reference: PublicDetailReference,
+): ExtractedTender | null => {
+  const title = cleanTenderTitle(row.title);
+  if (!title || title.length < 8 || !isLikelyTender(title, reference.url)) return null;
+  const cpvCodes = extractPublicCpvCodes(row.title);
+  return withDescriptionMarkdown({
+    title,
+    client: "",
+    deadline: normalizePublicDisplayCandidate(row.deadline) ?? null,
+    description: "",
+    procedure: null,
+    scope: null,
+    estimatedValue: null,
+    duration: null,
+    requirements: [],
+    awardCriteria: [],
+    cpvCodes,
+    referenceNumber: null,
+    location: null,
+    category: derivePublicTenderCategory(null, cpvCodes, title),
+    sourceUrl: reference.url,
+    source: "thueringen",
+    pdfUrls: [],
+  });
+};
+
 async function scrapeThueringen(cursor: PublicSourceCursor | null): Promise<PublicScraperResult> {
   console.log("[public-scraper] thueringen.de...");
   const rootUrl = "https://verwaltung.thueringen.de/evergabe";
@@ -4605,23 +4720,47 @@ async function scrapeThueringen(cursor: PublicSourceCursor | null): Promise<Publ
   const rowByUrl = new Map<string, { title: string; deadline: string }>();
 
   const detailHandler = async (reference: PublicDetailReference): Promise<DetailOutcome> => {
+    const row = rowByUrl.get(reference.url);
     try {
-      const detailResp = await fetch(reference.url, {
-        headers: { "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36" },
-        signal: AbortSignal.timeout(15000),
-      });
-      if (!detailResp.ok) return detailResp.status === 404
-        ? { tender: null, blocked: true }
-        : { tender: null, retryable: true };
-      const detailHtml = await readPublicResponseText(detailResp);
+      // evergabe-online.de answers a plain GET with a cookie-check redirect
+      // dance that plain fetch cannot complete (no cookie jar), so every
+      // detail attempt ended in HTTP 400 and the source never found anything.
+      const detail = reference.url.includes("evergabe-online.de")
+        ? await fetchWithCookieHandoff(reference.url, { timeout: 15_000 })
+        : null;
+      let detailHtml = detail?.ok ? detail.html : "";
+      let finalUrl = detail?.finalUrl ?? reference.url;
+      if (!detailHtml) {
+        const detailResp = await fetch(reference.url, {
+          headers: { "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36" },
+          signal: AbortSignal.timeout(15000),
+        });
+        if (!detailResp.ok) {
+          if (detailResp.status === 404) return { tender: null, blocked: true };
+          // Server-reachable listing row with a usable title still yields a
+          // minimum tender — the detail page is not the only data source.
+          const rowTender = row ? buildThueringenRowTender(row, reference) : null;
+          return rowTender ? { tender: rowTender } : { tender: null, retryable: true };
+        }
+        detailHtml = await readPublicResponseText(detailResp);
+        finalUrl = detailResp.url || reference.url;
+      }
       const $detail = cheerio.load(detailHtml);
       $detail("script, style, nav, header, footer").remove();
       const bodyText = htmlToBasicMarkdown($detail("body").html() ?? "");
-      if (!bodyText || bodyText.length < 100) return { tender: null, retryable: true };
-      if (detectAccessPage(bodyText, { url: detailResp.url || reference.url }).blocked) return { tender: null, blocked: true };
+      if (!bodyText || bodyText.length < 100) {
+        const rowTender = row ? buildThueringenRowTender(row, reference) : null;
+        return rowTender ? { tender: rowTender } : { tender: null, retryable: true };
+      }
+      if (detectAccessPage(bodyText, { url: finalUrl }).blocked) {
+        const rowTender = row ? buildThueringenRowTender(row, reference) : null;
+        return rowTender ? { tender: rowTender } : { tender: null, blocked: true };
+      }
       const extracted = await extractDetailFromMarkdown(bodyText, reference.url, "thueringen", true);
-      if (!extracted) return { tender: null };
-      const row = rowByUrl.get(reference.url);
+      if (!extracted) {
+        const rowTender = row ? buildThueringenRowTender(row, reference) : null;
+        return rowTender ? { tender: rowTender } : { tender: null };
+      }
       if (row) {
         if (!extracted.title || extracted.title.length < 5) extracted.title = cleanTenderTitle(row.title);
         if (!extracted.deadline) extracted.deadline = row.deadline || null;
@@ -4630,7 +4769,8 @@ async function scrapeThueringen(cursor: PublicSourceCursor | null): Promise<Publ
       return { tender: withDescriptionMarkdown(extracted) };
     } catch (error) {
       console.warn(`[public-scraper] thueringen Detail Fehler (${reference.key}):`, error);
-      return { tender: null, retryable: true };
+      const rowTender = row ? buildThueringenRowTender(row, reference) : null;
+      return rowTender ? { tender: rowTender } : { tender: null, retryable: true };
     }
   };
 
