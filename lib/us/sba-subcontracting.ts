@@ -2,7 +2,10 @@ import * as cheerio from "cheerio";
 import { settings } from "@/lib/config";
 import { normalizeUsDate, normalizeUsState, type UsContact, type UsExtractedTender } from "@/lib/us/types";
 
-const SBA_LIST_URL = "https://www.sba.gov/federal-contracting/contracting-guide/prime-subcontracting/subcontracting-opportunities";
+// The canonical www.sba.gov listing answers HTTP 404 once the state query is
+// appended; it redirects to the legacy host, which serves the listing (and
+// pagination) with the state parameter intact.
+const SBA_LIST_URL = "https://legacy.sba.gov/federal-contracting/contracting-guide/prime-subcontracting/subcontracting-opportunities";
 
 const cleanText = (value: string): string => value.replace(/\s+/g, " ").trim();
 

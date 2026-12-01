@@ -8,6 +8,7 @@ import { fetchNewYorkOgsOpportunities } from "@/lib/us/new-york-ogs";
 import { fetchNorthCarolinaEvpOpportunities } from "@/lib/us/north-carolina-evp";
 import { fetchFloridaMfmpOpportunities } from "@/lib/us/florida-mfmp";
 import { fetchNewYorkContractReporterOpportunities } from "@/lib/us/new-york-contract-reporter";
+import { settings } from "@/lib/config";
 import { dedupeUsAttachments, type UsExtractedTender, type UsTenderSource } from "@/lib/us/types";
 
 export type { UsExtractedTender } from "@/lib/us/types";
@@ -40,6 +41,9 @@ export const US_TENDER_SOURCE_ADAPTERS: Array<[UsTenderSource, () => Promise<UsE
   ["new_york_contract_reporter", fetchNewYorkContractReporterOpportunities],
 ];
 
+export const usActiveSourceAdapters = (): Array<[UsTenderSource, () => Promise<UsExtractedTender[]>]> =>
+  US_TENDER_SOURCE_ADAPTERS.filter(([source]) => !settings.usDisabledSources.includes(source));
+
 const US_PORTAL_TIMEOUT_MS = 5 * 60 * 1000; // 5 Minuten pro Quelle
 
 export const buildUsTenderIdentityKey = (
@@ -66,7 +70,7 @@ function withTimeout<T>(name: string, fn: () => Promise<T>, ms: number): Promise
 }
 
 export async function scrapeAllUsTenders(): Promise<UsScrapeResult> {
-  const sources = US_TENDER_SOURCE_ADAPTERS;
+  const sources = usActiveSourceAdapters();
   const settled = await Promise.allSettled(sources.map(([name, scrape]) => withTimeout(name, scrape, US_PORTAL_TIMEOUT_MS)));
   const bySource = Object.fromEntries(sources.map(([source]) => [source, 0])) as Record<UsTenderSource, number>;
   const errors: Partial<Record<UsTenderSource, string>> = {};

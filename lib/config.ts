@@ -35,6 +35,11 @@ export const settings = {
   samMaxRecords: positiveIntEnv("SAM_MAX_RECORDS", 5_000),
   samSetAside: process.env.SAM_SET_ASIDE?.trim() || undefined,
   usPortalMaxPages: positiveIntEnv("US_PORTAL_MAX_PAGES", 2),
+  /** Comma-separated US sources to skip (e.g. "dc_ocp" while its portal blocks server IPs). */
+  usDisabledSources: (process.env.US_DISABLED_SOURCES ?? "")
+    .split(",")
+    .map((source) => source.trim())
+    .filter(Boolean),
 };
 
 export type Settings = typeof settings;
