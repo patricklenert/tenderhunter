@@ -59,6 +59,17 @@ export function getOpenAI(): OpenAI {
   return openaiClient;
 }
 
+/**
+ * True when any LLM provider is configured. Queue scheduling must consult this
+ * before planning work whose only benefit comes from an LLM (e.g. retries of
+ * low-confidence structuring): while every provider is deactivated those
+ * retries cannot improve on the deterministic fallback and would loop forever.
+ * Keep this in sync with the provider keys in this module (and the matching
+ * constants in lib/structurer.ts / lib/public-tender-scraper.ts).
+ */
+export const isLLMConfigured = (): boolean =>
+  Boolean(process.env.OPENROUTER_API_KEY || process.env.ZAI_API_KEY);
+
 export function getZaiClient(): OpenAI | null {
   if (!zaiKey) return null;
   if (!zaiClient) {

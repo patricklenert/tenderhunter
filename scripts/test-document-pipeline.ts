@@ -113,56 +113,101 @@ assert.equal(
   false,
   "a pending stage is not a recovery candidate",
 );
-assert.equal(
-  shouldRetryLowConfidenceStructure({
-    qualityStatus: "rejected",
-    rawText: null,
-    finishedAt: new Date(recoveryNow - 2 * 60 * 60 * 1_000),
-    confidence: 0.14,
-  }, recoveryNow),
-  false,
-  "rejected tenders without listing text must not get low-confidence structure retries",
-);
-assert.equal(
-  shouldRetryLowConfidenceStructure({
-    qualityStatus: "qualified",
-    rawText: "  \n ",
-    finishedAt: new Date(recoveryNow - 2 * 60 * 60 * 1_000),
-    confidence: 0.14,
-  }, recoveryNow),
-  false,
-  "structure recovery requires non-empty tender text",
-);
-assert.equal(
-  shouldRetryLowConfidenceStructure({
-    qualityStatus: "qualified",
-    rawText: "Tender description and scope",
-    finishedAt: new Date(recoveryNow - 2 * 60 * 60 * 1_000),
-    confidence: 0.14,
-  }, recoveryNow),
-  true,
-  "low-confidence tenders with usable text remain eligible after cooldown",
-);
-assert.equal(
-  shouldRetryLowConfidenceStructure({
-    qualityStatus: "candidate",
-    rawText: "Tender description and scope",
-    finishedAt: new Date(recoveryNow - 2 * 60 * 60 * 1_000),
-    confidence: 0.35,
-  }, recoveryNow),
-  false,
-  "structures at the confidence threshold are not low-confidence retries",
-);
-assert.equal(
-  shouldRetryLowConfidenceStructure({
-    qualityStatus: "candidate",
-    rawText: "Tender description and scope",
-    finishedAt: new Date(recoveryNow - 30 * 60 * 1_000),
-    confidence: 0.2,
-  }, recoveryNow),
-  false,
-  "low-confidence structures remain in cooldown until an hour has elapsed",
-);
+const withOpenRouterKey = async <T>(run: () => Promise<T>): Promise<T> => {
+  const previous = process.env.OPENROUTER_API_KEY;
+  process.env.OPENROUTER_API_KEY = "test-key";
+  try {
+    return await run();
+  } finally {
+    if (previous === undefined) delete process.env.OPENROUTER_API_KEY;
+    else process.env.OPENROUTER_API_KEY = previous;
+  }
+};
+
+const withoutLLMKeys = async <T>(run: () => Promise<T>): Promise<T> => {
+  const previousOpenRouter = process.env.OPENROUTER_API_KEY;
+  const previousZai = process.env.ZAI_API_KEY;
+  delete process.env.OPENROUTER_API_KEY;
+  delete process.env.ZAI_API_KEY;
+  try {
+    return await run();
+  } finally {
+    if (previousOpenRouter === undefined) delete process.env.OPENROUTER_API_KEY;
+    else process.env.OPENROUTER_API_KEY = previousOpenRouter;
+    if (previousZai === undefined) delete process.env.ZAI_API_KEY;
+    else process.env.ZAI_API_KEY = previousZai;
+  }
+};
+
+const main = async (): Promise<void> => {
+  await withoutLLMKeys(async () => {
+    assert.equal(
+      shouldRetryLowConfidenceStructure({
+        qualityStatus: "qualified",
+        rawText: "Tender description and scope",
+        finishedAt: new Date(recoveryNow - 2 * 60 * 60 * 1_000),
+        confidence: 0.14,
+      }, recoveryNow),
+      false,
+      "without a configured LLM, deterministic low-confidence structures are never retried (would loop forever)",
+    );
+  });
+
+  await withOpenRouterKey(async () => {
+    assert.equal(
+      shouldRetryLowConfidenceStructure({
+        qualityStatus: "qualified",
+        rawText: "Tender description and scope",
+        finishedAt: new Date(recoveryNow - 2 * 60 * 60 * 1_000),
+        confidence: 0.14,
+      }, recoveryNow),
+      true,
+      "low-confidence tenders with usable text remain eligible after cooldown",
+    );
+    assert.equal(
+      shouldRetryLowConfidenceStructure({
+        qualityStatus: "candidate",
+        rawText: "Tender description and scope",
+        finishedAt: new Date(recoveryNow - 2 * 60 * 60 * 1_000),
+        confidence: 0.35,
+      }, recoveryNow),
+      false,
+      "structures at the confidence threshold are not low-confidence retries",
+    );
+    assert.equal(
+      shouldRetryLowConfidenceStructure({
+        qualityStatus: "candidate",
+        rawText: "Tender description and scope",
+        finishedAt: new Date(recoveryNow - 30 * 60 * 1_000),
+        confidence: 0.2,
+      }, recoveryNow),
+      false,
+      "low-confidence structures remain in cooldown until an hour has elapsed",
+    );
+  });
+
+  assert.equal(
+    shouldRetryLowConfidenceStructure({
+      qualityStatus: "rejected",
+      rawText: null,
+      finishedAt: new Date(recoveryNow - 2 * 60 * 60 * 1_000),
+      confidence: 0.14,
+    }, recoveryNow),
+    false,
+    "rejected tenders without listing text must not get low-confidence structure retries",
+  );
+  assert.equal(
+    shouldRetryLowConfidenceStructure({
+      qualityStatus: "qualified",
+      rawText: "  \n ",
+      finishedAt: new Date(recoveryNow - 2 * 60 * 60 * 1_000),
+      confidence: 0.14,
+    }, recoveryNow),
+    false,
+    "structure recovery requires non-empty tender text",
+  );
+};
+
 assert.equal(isTerminalCacheDetailFailure("Detailseite vorübergehend nicht verfügbar (login_required)"), true);
 assert.equal(isTerminalCacheDetailFailure("Portal returned navigation_page without tender details"), true);
 assert.equal(isTerminalCacheDetailFailure("temporary network timeout"), false);
@@ -724,7 +769,8 @@ const verifyBoundedBrowserResourceBody = async (): Promise<void> => {
   );
 };
 
-void verifyBoundedBrowserResourceBody()
+void main()
+  .then(verifyBoundedBrowserResourceBody)
   .then(() => console.log("Document pipeline tests passed."))
   .catch((error: unknown) => {
     console.error(error);

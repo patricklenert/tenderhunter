@@ -87,7 +87,7 @@ import { scoreKnownTenders } from "@/lib/discovery";
 import { configureMeiliIndex, syncTendersToMeili } from "@/lib/meilisearch";
 import { scrapeWebsite } from "@/lib/firecrawl";
 import OpenAI from "openai";
-import { callLLM } from "@/lib/llm";
+import { callLLM, isLLMConfigured } from "@/lib/llm";
 import { detectAccessPage, type AccessPageDetection } from "@/lib/access-page-detector";
 import {
   assignRoleHints,
@@ -1145,6 +1145,10 @@ export const shouldRetryLowConfidenceStructure = (
   },
   now = Date.now(),
 ): boolean => {
+  // With every LLM provider deactivated, structuring stays deterministic and
+  // confidence cannot rise above its deterministic coverage. Retrying those
+  // tenders hourly would loop forever (queue: recovery-low-confidence).
+  if (!isLLMConfigured()) return false;
   const finishedAt = input.finishedAt?.getTime();
   return input.qualityStatus !== "rejected"
     && Boolean(input.rawText?.trim())
@@ -1440,10 +1444,14 @@ export const recoverIncompleteTenderPipelines = async (limit = 50): Promise<numb
             )
           )
         )
-        OR (
+        ${isLLMConfigured() ? sql`OR (
           -- Completed but low-confidence structures are retried only after
           -- their recovery cooldown; without this branch the retry logic in
           -- recoverTenderProcessing is never reached for these tenders.
+          -- With every LLM provider deactivated the retry can never raise
+          -- confidence above the deterministic coverage, so the branch is
+          -- skipped entirely to keep these tenders from occupying the limited
+          -- recovery scan forever.
           ${structuredData.tenderId} IS NOT NULL
           AND ${tenders.rawText} IS NOT NULL
           AND BTRIM(${tenders.rawText}) <> ''
@@ -1463,7 +1471,7 @@ export const recoverIncompleteTenderPipelines = async (limit = 50): Promise<numb
                   AND ${currentPipelineVersionSql("newer_structure")}
               )
           )
-        )
+        )` : sql``}
         OR EXISTS (
           SELECT 1 FROM jobs failed_stage
           WHERE (

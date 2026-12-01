@@ -40,6 +40,7 @@
     "test:mv-scrape": "tsx scripts/test-mv-scrape.ts",
     "test:location-normalization": "tsx scripts/test-location-normalization.ts",
     "test:public-fallback": "tsx scripts/test-public-fallback.ts",
+    "test:public-deterministic-fallback": "tsx scripts/test-public-deterministic-fallback.ts",
     "test:seo-indexability": "tsx scripts/test-seo-indexability.ts",
     "test:seo-http": "tsx scripts/test-seo-http.ts",
     "test:compose-database": "tsx scripts/test-compose-database.ts",

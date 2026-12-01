@@ -433,6 +433,24 @@ const retryDelayMs = (attempts: number): number => Math.min(60 * 60 * 1000, 2 **
 
 const MAX_DETAIL_ATTEMPTS = 10;
 
+/**
+ * Blocked references are terminal (auth walls, dead pages). They are kept so a
+ * later listing does not re-attempt known-blocked URLs, but that memory must
+ * not grow without bound: dtvp accumulated 34k blocked refs (~5.8MB) in one
+ * cursor that is re-read and re-written on every source run. Keep a bounded
+ * tail; evicted entries may be attempted once more when a listing re-lists
+ * them, which stays within the per-run detail limit.
+ */
+const MAX_PERSISTED_BLOCKED_DETAILS = 1500;
+
+const boundPersistedPendingDetails = (
+  pendingDetails: PublicDetailReference[],
+): PublicDetailReference[] => {
+  const due = pendingDetails.filter((reference) => !reference.blocked);
+  const blocked = pendingDetails.filter((reference) => reference.blocked);
+  return [...due, ...blocked.slice(-MAX_PERSISTED_BLOCKED_DETAILS)];
+};
+
 export async function processDetailQueue(
   references: PublicDetailReference[],
   limit: number,
@@ -500,7 +518,7 @@ export async function processDetailQueue(
     }
   }
 
-  return { tenders, pendingDetails, detailAttempted, detailFailed };
+  return { tenders, pendingDetails: boundPersistedPendingDetails(pendingDetails), detailAttempted, detailFailed };
 }
 
 function mergeDetailReferences(...groups: PublicDetailReference[][]): PublicDetailReference[] {
@@ -543,9 +561,12 @@ function sourceCursorResult(
   tenders: ExtractedTender[],
   options: SourceCursorResultOptions,
 ): PublicScraperResult {
+  // One funnel for every persisted cursor: bounded pendingDetails keep the
+  // cursor size (and thus per-run JSON read/write) constant even when blocked
+  // terminal references accumulate over a long pagination sweep.
   const pendingDetails = options.listingComplete
     ? options.pendingDetails.filter((reference) => !reference.blocked)
-    : options.pendingDetails;
+    : boundPersistedPendingDetails(options.pendingDetails);
   const pendingCount = pendingDetails.length;
   const cursorCommit = options.cursorCommit ?? "commit";
   const nextCursor = createPublicSourceCursorV2(
@@ -1207,7 +1228,10 @@ export function extractPublicPortalFacts(text: string): PublicPortalFacts {
   const normalizeDeadline = (value: string | null): string | null => {
     if (!value) return null;
     const match = value.match(/(\d{1,2}\.\d{1,2}\.\d{4}(?:\s+\d{1,2}:\d{2})?)/);
-    return match ? match[1] : value;
+    if (match) return match[1];
+    // A label fragment that captured the next line's label instead of a date
+    // ("Abgabefrist Teilnahme-Antrag:" -> "Teilnahme-Antrag:") is not a deadline.
+    return value.endsWith(":") && !/\d/.test(value) ? null : value;
   };
 
   return {
@@ -1279,6 +1303,61 @@ export function pickPublicDescription(...values: unknown[]): string {
   return "";
 }
 
+/**
+ * LLM-free listing extraction: markdown links that plausibly name a tender
+ * become minimum tenders (title, linked detail URL). Keeps listing-based
+ * sources alive when no LLM is configured instead of failing every run with
+ * "OPENROUTER_API_KEY ist nicht gesetzt."
+ */
+export const MAX_DETERMINISTIC_LISTING_TENDERS = 30;
+
+export function buildDeterministicListingTenders(
+  markdown: string,
+  sourceUrl: string,
+  source: string,
+): ExtractedTender[] {
+  const tenders: ExtractedTender[] = [];
+  const seenUrls = new Set<string>();
+  const linkPattern = /\[([^\]\n]{5,300})\]\(([^)\s]+)\)/g;
+  let match;
+  while ((match = linkPattern.exec(markdown)) !== null && tenders.length < MAX_DETERMINISTIC_LISTING_TENDERS) {
+    const label = (match[1] ?? "").trim();
+    const href = match[2] ?? "";
+    const title = cleanTenderTitle(label);
+    if (!title || title.length < 8) continue;
+    if (isPublicNavigationSummary(label) || !isLikelyTender(title, href)) continue;
+    let resolvedUrl: string;
+    try {
+      resolvedUrl = new URL(href, sourceUrl).toString();
+    } catch {
+      continue;
+    }
+    if (resolvedUrl === sourceUrl || seenUrls.has(resolvedUrl)) continue;
+    seenUrls.add(resolvedUrl);
+    const cpvCodes = extractPublicCpvCodes(label);
+    tenders.push(withDescriptionMarkdown({
+      title,
+      client: "",
+      deadline: null,
+      description: "",
+      procedure: null,
+      scope: null,
+      estimatedValue: null,
+      duration: null,
+      requirements: [],
+      awardCriteria: [],
+      cpvCodes,
+      referenceNumber: null,
+      location: null,
+      category: derivePublicTenderCategory(null, cpvCodes, title),
+      sourceUrl: resolvedUrl,
+      source,
+      pdfUrls: [],
+    }));
+  }
+  return tenders;
+}
+
 async function extractTendersFromMarkdown(
   markdown: string,
   sourceUrl: string,
@@ -1293,6 +1372,13 @@ async function extractTendersFromMarkdown(
   const accessPage = detectAccessPage(markdown, { url: sourceUrl });
   if (accessPage.blocked) {
     throw new Error(`Zugriff blockiert (${accessPage.reason}): ${sourceUrl}`);
+  }
+
+  // No LLM provider configured (deaktiviert): getOpenAI() would throw here and
+  // fail the whole source on every run. Use the deterministic minimum instead.
+  if (!openrouterKey) {
+    console.info(`[public-scraper] LLM deaktiviert; deterministische Listing-Extraktion ${sourceUrl}`);
+    return buildDeterministicListingTenders(markdown, sourceUrl, source);
   }
 
   const client = getOpenAI();
@@ -1354,6 +1440,22 @@ async function extractTendersFromMarkdown(
 // fallback when the relevance gate skips the LLM extraction.
 const guessTenderTitleFromMarkdown = (markdown: string): string | null => {
   const lines = markdown.split("\n").map((line) => line.trim()).filter(Boolean);
+  const usableHeading = (raw: string): string | null => {
+    const cleaned = cleanTenderTitle(raw.replace(/^#{1,4}\s+/, "").slice(0, 300));
+    if (cleaned.length < 8 || cleaned.length > 300) return null;
+    if (isPublicNavigationSummary(raw)) return null;
+    return isLikelyTender(cleaned, "") ? cleaned : null;
+  };
+  // Portal chrome renders UI labels (login boxes, search, breadcrumbs) as
+  // headings before the actual notice heading. Prefer the longest usable
+  // heading: real tender titles are descriptive, UI labels stay short.
+  const headingCandidates = lines
+    .filter((line) => /^#{1,4}\s+\S/.test(line))
+    .map(usableHeading)
+    .filter((value): value is string => Boolean(value));
+  if (headingCandidates.length > 0) {
+    return headingCandidates.reduce((best, current) => (current.length > best.length ? current : best));
+  }
   const heading = lines.find((line) => /^#{1,4}\s+\S/.test(line));
   const candidates = heading ? [heading.replace(/^#{1,4}\s+/, ""), ...lines] : lines;
   for (const candidate of candidates.slice(0, 15)) {
@@ -1365,7 +1467,10 @@ const guessTenderTitleFromMarkdown = (markdown: string): string | null => {
 
 // LLM-free minimum extraction for detail pages the relevance gate refuses to
 // spend tokens on. Keeps the tender visible in the catalog (title, portal
-// facts, description head) without pretending at LLM-grade extraction.
+// facts, description head) without pretending at LLM-grade extraction. A page
+// without any groundable portal fact (client, deadline, location, procedure,
+// subject, CPV or document links) is portal chrome, not a tender, and must not
+// become a catalog row.
 const buildDeterministicDetailTender = (
   markdown: string,
   truncated: string,
@@ -1376,6 +1481,11 @@ const buildDeterministicDetailTender = (
   if (!title || !isLikelyTender(title, sourceUrl)) return null;
   const facts = extractPublicPortalFacts(truncated);
   const cpvCodes = extractPublicCpvCodes(truncated);
+  const pdfUrls = extractPdfUrlsFromMarkdown(markdown, sourceUrl);
+  const grounded = Boolean(
+    facts.client || facts.deadline || facts.location || facts.procedure || facts.subject,
+  ) || cpvCodes.length > 0 || pdfUrls.length > 0;
+  if (!grounded) return null;
   const scope = facts.subject;
   const description = cleanPublicDescription(
     truncated.split("\n").filter((line) => line.trim() && line.trim() !== title).join("\n").slice(0, 1500),
@@ -1402,11 +1512,11 @@ const buildDeterministicDetailTender = (
     category,
     sourceUrl,
     source,
-    pdfUrls: extractPdfUrlsFromMarkdown(markdown, sourceUrl),
+    pdfUrls,
   });
 };
 
-async function extractDetailFromMarkdown(
+export async function extractDetailFromMarkdown(
   markdown: string,
   sourceUrl: string,
   source: string,
@@ -1433,6 +1543,15 @@ async function extractDetailFromMarkdown(
   });
   if (!relevance.relevant) {
     console.info(`[public-scraper] Detail nicht IT-relevant (p=${relevance.probability?.toFixed(2) ?? "n/a"}); deterministische Extraktion ${sourceUrl}`);
+    return buildDeterministicDetailTender(markdown, truncated, sourceUrl, source);
+  }
+
+  // No LLM provider is configured (deaktiviert): relevant pages would throw in
+  // getOpenAI(), losing every tender and failing whole sources (0-Ausschreibungen
+  // loops). Keep the deterministic minimum instead — the tender stays visible
+  // with portal facts and the description head, without LLM-grade extraction.
+  if (!openrouterKey) {
+    console.info(`[public-scraper] LLM deaktiviert; deterministische Detail-Extraktion ${sourceUrl}`);
     return buildDeterministicDetailTender(markdown, truncated, sourceUrl, source);
   }
 
