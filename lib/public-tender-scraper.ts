@@ -1500,8 +1500,17 @@ const guessTenderTitleFromMarkdown = (markdown: string): string | null => {
   // Portal chrome renders UI labels (login boxes, search, breadcrumbs) as
   // headings before the actual notice heading. Prefer the longest usable
   // heading: real tender titles are descriptive, UI labels stay short.
-  const headingCandidates = lines
-    .filter((line) => /^#{1,4}\s+\S/.test(line))
+  // htmlToBasicMarkdown may emit the heading mark on its own line with the
+  // text on the following line ("##" newline "26E00170 Rohbauarbeiten") —
+  // merge those into candidates as well.
+  const headingCandidates = [
+    ...lines.filter((line) => /^#{1,4}\s+\S/.test(line)),
+    ...lines.flatMap((line, index) => {
+      if (!/^#{1,4}$/.test(line)) return [];
+      const next = lines[index + 1];
+      return next && !/^#{1,4}/.test(next) ? [next] : [];
+    }),
+  ]
     .map(usableHeading)
     .filter((value): value is string => Boolean(value));
   if (headingCandidates.length > 0) {
@@ -4361,6 +4370,16 @@ async function scrapeEVergabeSh(cursor: PublicSourceCursor | null): Promise<Publ
       if (detectAccessPage(bodyText, { url: detailResp.url || reference.url }).blocked) return { tender: null, blocked: true };
       const extracted = await extractDetailFromMarkdown(bodyText, reference.url, "e-vergabe-sh", true);
       if (!extracted) return { tender: null };
+      // The RIB notice block carries the canonical title as its first h4 —
+      // prefer it over a heading guess that picked a section label
+      // ("Information on ongoing tenders", "Action: …").
+      const ribNoticeTitle = cleanTenderTitle($detail(".tender-details h4").first().text() || "");
+      const isGenericExtractedTitle = !extracted.title || extracted.title.length < 5
+        || /^(?:Bekanntmachungsdetails|Ausschreibungsdetails|Vergabedetails)/i.test(extracted.title)
+        || /\bVergabeplattform\b/i.test(extracted.title)
+        || /^(?:Information on ongoing tenders|Tender details|Brief Description|More settings for)/i.test(extracted.title)
+        || /^Action:\s/i.test(extracted.title);
+      if (ribNoticeTitle && ribNoticeTitle.length >= 5 && isGenericExtractedTitle) extracted.title = ribNoticeTitle;
       const row = rowByDetailUrl.get(reference.url);
       if (row) {
         if (!extracted.title || extracted.title.length < 5) extracted.title = cleanTenderTitle(row.title);
