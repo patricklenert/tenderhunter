@@ -22,6 +22,16 @@ const OBSCURA_CDP_URL = process.env.OBSCURA_CDP_URL ?? "ws://127.0.0.1:9222";
 const OBSCURA_CDP_TOKEN = process.env.OBSCURA_CDP_TOKEN;
 // This process-local cap combines with the other app/worker process caps.
 const MAX_ACTIVE_BROWSER_CONTEXTS = 2;
+/**
+ * Contended slot waits must fail fast instead of hanging the caller: a portal
+ * run waiting minutes for a browser slot blew through its whole 7-minute
+ * budget, losing every detail attempt made so far (the source cursor only
+ * commits on a clean return). A failed attempt is retried with backoff.
+ */
+const BROWSER_CONTEXT_WAIT_TIMEOUT_MS = Math.max(
+  1_000,
+  Number.parseInt(process.env.BROWSER_CONTEXT_WAIT_TIMEOUT_MS ?? "", 10) || 120_000,
+);
 const MAX_CAPTURED_NETWORK_RESPONSES = 200;
 const MAX_DISCOVERED_RESOURCES = 500;
 const DEFAULT_MAX_BROWSER_RESOURCE_BYTES = 50 * 1024 * 1024;
@@ -29,27 +39,65 @@ const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 
 let browserInstance: Browser | null = null;
 let browserPromise: Promise<Browser> | null = null;
-let activeContexts = 0;
-const browserContextWaiters: Array<() => void> = [];
 const trackedContexts = new WeakSet<BrowserContext>();
 
-const acquireBrowserContextSlot = async (): Promise<void> => {
-  if (activeContexts < MAX_ACTIVE_BROWSER_CONTEXTS) {
-    activeContexts += 1;
-    return;
-  }
-  await new Promise<void>((resolve) => browserContextWaiters.push(resolve));
+/**
+ * FIFO slot limiter. Contended waits fail after `waitTimeoutMs` so a portal
+ * run cannot spend its whole budget queued behind another browser user: the
+ * failed acquire is retried with backoff by the caller instead of hanging.
+ * Timed-out waiters leave the queue, so a later release transfers the slot to
+ * the next live waiter (or frees it) instead of losing it.
+ */
+export const createBrowserContextSlotLimiter = (
+  maxSlots: number,
+  waitTimeoutMs: number,
+): { acquire: () => Promise<void>; release: () => void } => {
+  let active = 0;
+  const waiters: Array<() => void> = [];
+
+  const acquire = async (): Promise<void> => {
+    if (active < maxSlots) {
+      active += 1;
+      return;
+    }
+    const acquired = await new Promise<boolean>((resolve) => {
+      const waiter = (): void => resolve(true);
+      waiters.push(waiter);
+      // Ref'd on purpose: an in-flight acquire is active work, not cleanup —
+      // an unref'd timer could let the process exit before the wait resolves.
+      setTimeout(() => {
+        // Remove the waiter so a later release transfers the slot to the next
+        // live waiter (or frees it) instead of handing it to this timed-out one.
+        const index = waiters.indexOf(waiter);
+        if (index >= 0) waiters.splice(index, 1);
+        resolve(false);
+      }, waitTimeoutMs);
+    });
+    if (!acquired) {
+      throw new Error(`Browser-Kontext-Slot nicht frei geworden nach ${Math.round(waitTimeoutMs / 1000)}s`);
+    }
+  };
+
+  const release = (): void => {
+    const nextWaiter = waiters.shift();
+    if (nextWaiter) {
+      // Transfer the slot directly so a new caller cannot race the queued one.
+      nextWaiter();
+      return;
+    }
+    active = Math.max(0, active - 1);
+  };
+
+  return { acquire, release };
 };
 
-const releaseBrowserContextSlot = (): void => {
-  const nextWaiter = browserContextWaiters.shift();
-  if (nextWaiter) {
-    // Transfer the slot directly so a new caller cannot race the queued one.
-    nextWaiter();
-    return;
-  }
-  activeContexts = Math.max(0, activeContexts - 1);
-};
+const contextSlotLimiter = createBrowserContextSlotLimiter(
+  MAX_ACTIVE_BROWSER_CONTEXTS,
+  BROWSER_CONTEXT_WAIT_TIMEOUT_MS,
+);
+
+const acquireBrowserContextSlot = contextSlotLimiter.acquire;
+const releaseBrowserContextSlot = contextSlotLimiter.release;
 
 const closeWithTimeout = async (close: () => Promise<void>, timeoutMs = 5_000): Promise<void> => {
   let timer: NodeJS.Timeout | undefined;

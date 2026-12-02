@@ -494,6 +494,39 @@ const MAX_DETAIL_ATTEMPTS = 10;
  */
 const MAX_PERSISTED_BLOCKED_DETAILS = 1500;
 
+/**
+ * Every portal scraper runs under a hard per-portal timeout (see
+ * scrapeAllPublicTenders). A run that hits it loses its whole result because
+ * the source cursor is only committed on a clean return — ted lost every
+ * detail attempt for weeks because its slow SPA renders never fit the budget.
+ * Portal runs therefore publish a deadline so detail queues stop early and
+ * return normally: the attempts made so far stay persisted and the next
+ * continuation resumes where the run left off.
+ */
+const PUBLIC_PORTAL_TIMEOUT_MS = 7 * 60 * 1000;
+/** A listing sweep (pages + fresh details) still needs time after the last detail batch. */
+const PUBLIC_PORTAL_LISTING_RESERVE_MS = 3 * 60 * 1000;
+/** Safety margin so the final in-flight attempt and the result assembly finish before the hard timeout. */
+const PUBLIC_PORTAL_ATTEMPT_RESERVE_MS = 60 * 1000;
+
+let publicPortalDeadlineMs: number | null = null;
+
+/**
+ * Opens a per-portal budget; called by scrapeAllPublicTenders around each portal
+ * scraper. The optional timeout override exists for tests of the deadline path.
+ */
+export const beginPublicPortalRun = (timeoutMs: number = PUBLIC_PORTAL_TIMEOUT_MS): void => {
+  publicPortalDeadlineMs = Date.now() + timeoutMs;
+};
+
+export const endPublicPortalRun = (): void => {
+  publicPortalDeadlineMs = null;
+};
+
+/** Milliseconds left in the current portal run, or null when no portal run is active. */
+export const publicPortalDeadlineRemainingMs = (): number | null =>
+  publicPortalDeadlineMs === null ? null : publicPortalDeadlineMs - Date.now();
+
 const boundPersistedPendingDetails = (
   pendingDetails: PublicDetailReference[],
 ): PublicDetailReference[] => {
@@ -527,6 +560,15 @@ export async function processDetailQueue(
     }
 
     if (detailAttempted >= limit) {
+      pendingDetails.push(...references.slice(index));
+      break;
+    }
+
+    // Portal runs must return before the hard portal timeout so their cursor
+    // (and every attempt made so far) is committed. Remaining due references
+    // stay queued for the next continuation.
+    const deadlineRemainingMs = publicPortalDeadlineRemainingMs();
+    if (deadlineRemainingMs !== null && deadlineRemainingMs < PUBLIC_PORTAL_ATTEMPT_RESERVE_MS) {
       pendingDetails.push(...references.slice(index));
       break;
     }
@@ -582,8 +624,17 @@ function mergeDetailReferences(...groups: PublicDetailReference[][]): PublicDeta
   return Array.from(merged.values());
 }
 
-function shouldPauseBeforeListing(queue: DetailQueueResult, limit: number): boolean {
-  return queue.detailAttempted >= limit || queue.pendingDetails.some((reference) => !reference.blocked);
+export function shouldPauseBeforeListing(queue: DetailQueueResult, limit: number): boolean {
+  if (queue.detailAttempted >= limit) return true;
+  // A run whose portal budget is nearly spent must commit the detail progress
+  // it made instead of starting a listing sweep it cannot finish.
+  const deadlineRemainingMs = publicPortalDeadlineRemainingMs();
+  if (deadlineRemainingMs !== null && deadlineRemainingMs < PUBLIC_PORTAL_LISTING_RESERVE_MS) return true;
+  // Deferred (backoff) and blocked pendingDetails stay queued for a later run:
+  // pausing the listing whenever any non-blocked reference exists starved
+  // sources whose detail URLs fail (login walls) — their listings never ran
+  // again while the failing details cycled through their retry backoff.
+  return false;
 }
 
 interface SourceCursorResultOptions {
@@ -2994,9 +3045,8 @@ async function scrapeBundesimmobilien(cursor: PublicSourceCursor | null): Promis
 async function scrapeVergabeNiedersachsen(cursor: PublicSourceCursor | null): Promise<PublicScraperResult> {
   console.log("[public-scraper] Direktes Scraping: vergabe.niedersachsen.de...");
   const rootUrl = "https://vergabe.niedersachsen.de/Satellite/company/welcome.do?method=showTable&fromSearch=1";
-  let currentUrl = cursorBoolean(cursor, "exhausted") ? rootUrl : cursorString(cursor, "nextUrl") ?? rootUrl;
+  const currentUrl = cursorBoolean(cursor, "exhausted") ? rootUrl : cursorString(cursor, "nextUrl") ?? rootUrl;
   let pagesFetched = 0;
-  let hasMore = false;
 
   const detailHandler = async (reference: PublicDetailReference): Promise<DetailOutcome> => {
     try {
@@ -3031,41 +3081,54 @@ async function scrapeVergabeNiedersachsen(cursor: PublicSourceCursor | null): Pr
     const detailLinks: PublicDetailReference[] = [];
     const seenPids = new Set<string>();
 
-    for (let page = 0; page < settings.publicPaginationPages; page++) {
-      // Server-rendered page — use fetch instead of Playwright.
-      const response = await fetch(currentUrl, {
-        headers: { "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" },
-        signal: AbortSignal.timeout(15000),
-      });
-      if (!response.ok) throw new Error(`niedersachsen listing HTTP ${response.status}`);
-      const html = await readPublicResponseText(response);
-      if (!html.trim()) throw new Error("niedersachsen listing returned no content");
-      pagesFetched += 1;
-      const pidsBefore = seenPids.size;
+    // Fetches listing pages starting at startUrl and fills detailLinks.
+    // Returns the next page URL when the sweep can continue, else null.
+    const collectFrom = async (startUrl: string): Promise<string | null> => {
+      let pageUrl = startUrl;
+      while (pagesFetched < settings.publicPaginationPages) {
+        // Server-rendered page — use fetch instead of Playwright.
+        const response = await fetch(pageUrl, {
+          headers: { "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" },
+          signal: AbortSignal.timeout(15000),
+        });
+        if (!response.ok) throw new Error(`niedersachsen listing HTTP ${response.status}`);
+        const html = await readPublicResponseText(response);
+        if (!html.trim()) throw new Error("niedersachsen listing returned no content");
+        pagesFetched += 1;
+        const pidsBefore = seenPids.size;
 
-      // Extract projectForwarding.do?pid= links.
-      const linkRegex = /href=["']([^"'']*projectForwarding\.do\?pid=\d+[^"']*)["']/gi;
-      let match;
-      while ((match = linkRegex.exec(html)) !== null) {
-        const url = match[1].replace(/&amp;/g, "&");
-        const pidMatch = url.match(/pid=(\d+)/);
-        if (pidMatch && !seenPids.has(pidMatch[1])) {
-          seenPids.add(pidMatch[1]);
-          const fullUrl = url.startsWith("http") ? url : `https://vergabe.niedersachsen.de${url.startsWith("/") ? "" : "/Satellite/"}${url}`;
-          detailLinks.push(publicDetailReference(`niedersachsen:pid:${pidMatch[1]}`, fullUrl, pidMatch[1]));
+        // Extract projectForwarding.do?pid= links.
+        const linkRegex = /href=["']([^"'']*projectForwarding\.do\?pid=\d+[^"']*)["']/gi;
+        let match;
+        while ((match = linkRegex.exec(html)) !== null) {
+          const url = match[1].replace(/&amp;/g, "&");
+          const pidMatch = url.match(/pid=(\d+)/);
+          if (pidMatch && !seenPids.has(pidMatch[1])) {
+            seenPids.add(pidMatch[1]);
+            const fullUrl = url.startsWith("http") ? url : `https://vergabe.niedersachsen.de${url.startsWith("/") ? "" : "/Satellite/"}${url}`;
+            detailLinks.push(publicDetailReference(`niedersachsen:pid:${pidMatch[1]}`, fullUrl, pidMatch[1]));
+          }
         }
-      }
 
-      const nextUrls = parseGenericPaginationUrls(html, rootUrl, currentUrl);
-      // Stop when the page adds no new links — otherwise the same nextUrl gets
-      // persisted and the source requeues forever.
-      if (seenPids.size === pidsBefore || nextUrls.length === 0) {
-        hasMore = false;
-        break;
+        const nextUrls = parseGenericPaginationUrls(html, rootUrl, pageUrl);
+        // Stop when the page adds no new links — otherwise the same nextUrl gets
+        // persisted and the source requeues forever.
+        if (seenPids.size === pidsBefore || nextUrls.length === 0) return null;
+        pageUrl = nextUrls[0].replace(/;jsessionid=[^?/]*/, "");
       }
-      hasMore = true;
-      currentUrl = nextUrls[0].replace(/;jsessionid=[^?/]*/, "");
+      return pageUrl;
+    };
+
+    let nextUrl = await collectFrom(currentUrl);
+    // A persisted pagination position can go stale when the portal's result
+    // set shrinks: an old page number then renders an empty table and failed
+    // this source on every run ("Unerwartet 0 Ausschreibungen"). Restart the
+    // sweep once from the listing root before giving up.
+    if (detailLinks.length === 0 && nextUrl === null && currentUrl !== rootUrl) {
+      console.log("[public-scraper] niedersachsen: gespeicherte Paginierungs-Position leer, starte erneut am Listenanfang");
+      nextUrl = await collectFrom(rootUrl);
     }
+    const hasMore = detailLinks.length > 0 && nextUrl !== null;
 
     console.log(`[public-scraper] niedersachsen: ${detailLinks.length} Detail-Links gefunden`);
 
@@ -3073,16 +3136,16 @@ async function scrapeVergabeNiedersachsen(cursor: PublicSourceCursor | null): Pr
       return sourceCursorResult(pendingRun.tenders, {
         cursor,
         strategy: "niedersachsen-url",
-        position: { nextUrl: hasMore ? currentUrl : rootUrl },
-        listingExhausted: !hasMore,
-        listingComplete: !hasMore,
+        position: { nextUrl: rootUrl },
+        listingExhausted: true,
+        listingComplete: true,
         pendingDetails: pendingRun.pendingDetails,
         pagesFetched,
         paginationStrategy: "niedersachsen-url",
         listedCount: 0,
         detailAttempted: pendingRun.detailAttempted,
         detailFailed: pendingRun.detailFailed,
-        extra: { nextUrl: hasMore ? currentUrl : rootUrl },
+        extra: { nextUrl: rootUrl },
       });
     }
 
@@ -3095,11 +3158,11 @@ async function scrapeVergabeNiedersachsen(cursor: PublicSourceCursor | null): Pr
     const tenders = [...pendingRun.tenders, ...detailRun.tenders];
 
     console.log(`[public-scraper] niedersachsen: ${tenders.length} Ausschreibungen mit Details`);
-    const nextUrl = hasMore ? currentUrl : rootUrl;
+    const listingNextUrl = hasMore ? nextUrl! : rootUrl;
     return sourceCursorResult(tenders, {
       cursor,
       strategy: "niedersachsen-url",
-      position: { nextUrl },
+      position: { nextUrl: listingNextUrl },
       listingExhausted: !hasMore,
       listingComplete: !hasMore,
       pendingDetails,
@@ -3108,7 +3171,7 @@ async function scrapeVergabeNiedersachsen(cursor: PublicSourceCursor | null): Pr
       listedCount: detailLinks.length,
       detailAttempted: pendingRun.detailAttempted + detailRun.detailAttempted,
       detailFailed: pendingRun.detailFailed + detailRun.detailFailed,
-      extra: { nextUrl },
+      extra: { nextUrl: listingNextUrl },
     });
   } catch (error) {
     console.error("[public-scraper] niedersachsen Fehler:", error);
@@ -5784,7 +5847,6 @@ export async function scrapeAllPublicTenders(
   const sourceRuns: ScrapeResult["sourceRuns"] = [];
   let persistenceError: string | null = null;
 
-  const PORTAL_TIMEOUT_MS = 7 * 60 * 1000; // 7 Minuten pro Portal
   const PORTAL_WARN_MS = 2 * 60 * 1000; // Warnung nach 2 Minuten
 
   for (const scraper of selectedScrapers) {
@@ -5795,6 +5857,9 @@ export async function scrapeAllPublicTenders(
     let sourceRun: ScrapeResult["sourceRuns"][number] | undefined;
     const cursorBefore = normalizeCursor(sourceCursors[scraper.name]);
     console.log(`[public-scraper] ${scraper.name}: Starte Scrape...`);
+    // Publish the hard timeout as a deadline so detail queues stop early and
+    // their attempts survive (the cursor is only committed on a clean return).
+    beginPublicPortalRun();
     try {
       warnHandle = setTimeout(() => {
         console.warn(`[public-scraper] ${scraper.name}: laeuft seit >${PORTAL_WARN_MS / 1000}s, eventuell haengend...`);
@@ -5802,7 +5867,7 @@ export async function scrapeAllPublicTenders(
       const result = await Promise.race([
         scraper.fn(cursorBefore),
         new Promise<never>((_, reject) => {
-          timeoutHandle = setTimeout(() => reject(new Error(`Portal-Timeout nach ${PORTAL_TIMEOUT_MS / 1000}s`)), PORTAL_TIMEOUT_MS);
+          timeoutHandle = setTimeout(() => reject(new Error(`Portal-Timeout nach ${PUBLIC_PORTAL_TIMEOUT_MS / 1000}s`)), PUBLIC_PORTAL_TIMEOUT_MS);
         }),
       ]);
       const unexpectedEmpty = isUnexpectedEmptyPublicSourceResult({
@@ -5891,6 +5956,7 @@ export async function scrapeAllPublicTenders(
       console.error(`[public-scraper] ${scraper.name} fehlgeschlagen nach ${duration}ms:`, error);
       bySource[scraper.name] = 0;
     } finally {
+      endPublicPortalRun();
       if (warnHandle) clearTimeout(warnHandle);
       if (timeoutHandle) clearTimeout(timeoutHandle);
     }

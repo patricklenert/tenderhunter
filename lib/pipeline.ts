@@ -1125,6 +1125,22 @@ const TENDER_PIPELINE_STAGES = [
 ] as const;
 
 const FAILED_PIPELINE_RECOVERY_COOLDOWN_MS = 60 * 60 * 1000;
+/**
+ * A document that failed this many parse attempts is treated as permanently
+ * broken (corrupt PDF, unsupported XLSX). Without a cap the hourly pipeline
+ * recovery re-queued those documents forever with a fresh retry key each
+ * time — ~24 wasted parse jobs per broken document per day.
+ */
+const MAX_DOCUMENT_PARSE_ATTEMPTS = 5;
+
+/** A failed document still inside its bounded parse-retry budget. */
+const parseRetryableDocumentSql = sql`EXISTS (
+  SELECT 1 FROM documents parse_retryable_doc
+  WHERE parse_retryable_doc.tender_id = ${tenders.id}
+    AND parse_retryable_doc.download_status = 'downloaded'
+    AND parse_retryable_doc.parse_status = 'failed'
+    AND parse_retryable_doc.parse_attempts < ${MAX_DOCUMENT_PARSE_ATTEMPTS}
+)`;
 
 export const shouldRecoverFailedPipelineStage = (
   stage: { status: string; finishedAt: Date | null } | undefined,
@@ -1205,17 +1221,25 @@ export const recoverTenderProcessing = async (tenderId: number): Promise<void> =
   }
 
   const failedParseDocument = await db
-    .select({ id: documents.id, updatedAt: documents.updatedAt })
+    .select({ id: documents.id, updatedAt: documents.updatedAt, parseAttempts: documents.parseAttempts })
     .from(documents)
     .where(and(
       eq(documents.tenderId, tenderId),
       eq(documents.downloadStatus, "downloaded"),
       eq(documents.parseStatus, "failed"),
     ))
+    .orderBy(documents.parseAttempts, documents.id)
     .limit(1);
   if (failedParseDocument.length > 0) {
     const parseStage = latestByStage.get(JOB_PARSE);
-    if (shouldRecoverFailedPipelineStage(parseStage)) {
+    // Documents that exhausted their parse attempts are treated as permanently
+    // broken: re-queueing them hourly with a fresh retry key created an
+    // unbounded retry treadmill. The stage stays failed until a newer pipeline
+    // version or a changed file restarts the document cycle.
+    if (
+      failedParseDocument[0].parseAttempts < MAX_DOCUMENT_PARSE_ATTEMPTS
+      && shouldRecoverFailedPipelineStage(parseStage)
+    ) {
       await queueTenderStage(
         JOB_PARSE,
         tenderId,
@@ -1370,6 +1394,9 @@ export const recoverIncompleteTenderPipelines = async (limit = 50): Promise<numb
              AND recent_failure.payload ->> 'tender_id' = ${tenders.id}::text
              AND ${currentPipelineVersionSql("recent_failure")}
              AND (recent_failure.type <> 'score_tender' OR ${tenders.readinessStatus} IN ('ready', 'partial'))
+             -- A parse failure whose documents exhausted their bounded retry
+             -- budget must not keep the tender in the recovery scan forever.
+             AND (recent_failure.type <> 'parse_documents' OR ${parseRetryableDocumentSql})
              AND NOT EXISTS (
                SELECT 1 FROM jobs newer_failure
                WHERE newer_failure.type = recent_failure.type
@@ -1475,7 +1502,10 @@ export const recoverIncompleteTenderPipelines = async (limit = 50): Promise<numb
         OR EXISTS (
           SELECT 1 FROM jobs failed_stage
           WHERE (
-              failed_stage.type IN ('fetch_documents', 'parse_documents')
+              failed_stage.type = 'fetch_documents'
+              -- A parse failure whose documents exhausted their bounded retry
+              -- budget must not keep the tender in the recovery scan forever.
+              OR (failed_stage.type = 'parse_documents' AND ${parseRetryableDocumentSql})
               OR (
                 failed_stage.type = 'structure_tender'
                 AND ${tenders.rawText} IS NOT NULL
@@ -2934,6 +2964,7 @@ const runParseDocuments = async (payload: Record<string, JsonValue>): Promise<Re
       roleSource: documents.roleSource,
       roleConfidence: documents.roleConfidence,
       extractedText: documents.extractedText,
+      parseAttempts: documents.parseAttempts,
     })
     .from(documents)
     .where(eq(documents.tenderId, tenderId))
@@ -2964,7 +2995,11 @@ const runParseDocuments = async (payload: Record<string, JsonValue>): Promise<Re
   const docs = allDocs.filter((document) =>
     document.downloadStatus === "downloaded"
     && !isPortalActionUrl(document.url)
-    && !isHtmlContentType(document.contentType));
+    && !isHtmlContentType(document.contentType)
+    // Permanently broken documents (parse attempts exhausted) are skipped so a
+    // refresh-driven parse run neither re-attempts them nor fails the job for
+    // files that cannot ever parse.
+    && document.parseAttempts < MAX_DOCUMENT_PARSE_ATTEMPTS);
   const formBoilerplateDocumentIds = new Set(
     allDocs
       .filter((document) => isPdfFormBoilerplate(document.extractedText ?? "")
@@ -3085,6 +3120,7 @@ const runParseDocuments = async (payload: Record<string, JsonValue>): Promise<Re
             ...(missingStoredObject ? { downloadStatus: "failed" as const } : {}),
             parseStatus: "failed",
             errorMessage: message,
+            parseAttempts: sql`${documents.parseAttempts} + 1`,
             updatedAt: new Date(),
           })
           .where(eq(documents.id, doc.id));
@@ -4620,7 +4656,7 @@ const runNotifyCompany = async (payload: Record<string, JsonValue>): Promise<Rec
   return { notified: true };
 };
 
-const runScrapePublicTenders = async (payload: Record<string, JsonValue>): Promise<Record<string, JsonValue>> => {
+export const runScrapePublicTenders = async (payload: Record<string, JsonValue>): Promise<Record<string, JsonValue>> => {
   const jobId = Number(payload.__job_id ?? 0) || null;
   const requestedSource = typeof payload.source === "string" && payload.source.trim() ? payload.source.trim() : undefined;
   const sourceFilter = requestedSource ? resolvePublicSourceKey(requestedSource) ?? requestedSource : undefined;

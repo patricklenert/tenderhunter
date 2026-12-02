@@ -216,6 +216,8 @@ export const documents = pgTable(
     downloadStatus: text("download_status").notNull().default("downloaded"),
     parseStatus: text("parse_status").notNull().default("pending"),
     errorMessage: text("error_message"),
+    /** Bounded parse retries: permanently broken files must not be re-queued hourly forever. */
+    parseAttempts: integer("parse_attempts").notNull().default(0),
     filename: text("filename"),
     pageCount: integer("page_count"),
     role: text("role"),

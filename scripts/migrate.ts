@@ -234,6 +234,7 @@ async function main() {
     await client`ALTER TABLE documents ADD COLUMN IF NOT EXISTS download_status TEXT NOT NULL DEFAULT 'downloaded'`;
     await client`ALTER TABLE documents ADD COLUMN IF NOT EXISTS parse_status TEXT NOT NULL DEFAULT 'pending'`;
     await client`ALTER TABLE documents ADD COLUMN IF NOT EXISTS error_message TEXT`;
+    await client`ALTER TABLE documents ADD COLUMN IF NOT EXISTS parse_attempts INTEGER NOT NULL DEFAULT 0`;
     await client`ALTER TABLE documents ADD COLUMN IF NOT EXISTS filename TEXT`;
     await client`ALTER TABLE documents ADD COLUMN IF NOT EXISTS page_count INTEGER`;
     await client`ALTER TABLE documents ADD COLUMN IF NOT EXISTS role TEXT`;
