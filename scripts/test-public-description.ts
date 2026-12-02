@@ -117,7 +117,7 @@ const portalSupportWall = [
   "Sofern größere Datenmengen verwendet werden sollen muss sich der Benutzer innerhalb der Servicezeiten an den Support der Betreiberin wenden.",
   "Ein Anspruch auf die Verwendung größere Datenmengen besteht jedoch nicht.",
 ].join(" ");
-for (const invalid of ["## Kurzinfo", "##Kurzinfo", "##Bekanntmachung", "## location", "## Bekanntmachung", "#", "... Dienstleistungen ## CPV-Codes ...", "[ROLLEN: bekanntmachung] [ROLLE: bekanntmachung] [DOKUMENT-ID: 51568]", "Formular — Auftragsbekanntmachung ...", "-", "--", "---", "- Verfahren - - - Lose - Ergebnisse - Verträge - - - -", "SERVICE.BUND.DE - Aktuelle Ausschreibungen", "Haupt-Navigations-Menü", "Meta-Navigation", "Andere Ausschreibungen im Bereich", "Ã–ffentliche Ausschreibung", "�ffentliche Ausschreibung", "HüpstedtVergabeartBeschränkte AusschreibungAngebotsfrist03.08.2026", "<p>Portaltext</p>", "Die angegebene URL (https://example.test) gibt einen 404-Fehler zurück. Es liegen keine Ausschreibungsdaten vor.", "{{description}}", "Anmelden", "Alle Ausschreibungen", "Login", "Log in", "Sign in", "Anmeldung", "Registrieren", "Registrierung", "Formblatt 1", "Anmelden erforderlich, um Zugriff zu erhalten", "Bitte melden Sie sich an, um die vollständigen Vergabeunterlagen einzusehen.", "Sie müssen sich anmelden, um die vollständigen Ausschreibungsunterlagen herunterzuladen.", "Eine Teilnahme ist erforderlich, um die Vergabeunterlagen einzusehen.", portalSupportWall, "Fliesenarbeiten Epoxidharzbeschichtung (GTL"]) {
+for (const invalid of ["## Kurzinfo", "##Kurzinfo", "##Bekanntmachung", "## location", "## Bekanntmachung", "#", "... Dienstleistungen ## CPV-Codes ...", "[ROLLEN: bekanntmachung] [ROLLE: bekanntmachung] [DOKUMENT-ID: 51568]", "Formular — Auftragsbekanntmachung ...", "-", "--", "---", "- Verfahren - - - Lose - Ergebnisse - Verträge - - - -", "SERVICE.BUND.DE - Aktuelle Ausschreibungen", "Haupt-Navigations-Menü", "Meta-Navigation", "Andere Ausschreibungen im Bereich", "Ã–ffentliche Ausschreibung", "�ffentliche Ausschreibung", "HüpstedtVergabeartBeschränkte AusschreibungAngebotsfrist03.08.2026", "<p>Portaltext</p>", "Die angegebene URL (https://example.test) gibt einen 404-Fehler zurück. Es liegen keine Ausschreibungsdaten vor.", "{{description}}", "Anmelden", "Alle Ausschreibungen", "Login", "Log in", "Sign in", "Anmeldung", "Registrieren", "Registrierung", "Formblatt 1", "Anmelden erforderlich, um Zugriff zu erhalten", "Bitte melden Sie sich an, um die vollständigen Vergabeunterlagen einzusehen.", "Sie müssen sich anmelden, um die vollständigen Ausschreibungsunterlagen herunterzuladen.", "Eine Teilnahme ist erforderlich, um die Vergabeunterlagen einzusehen.", portalSupportWall, "Fliesenarbeiten Epoxidharzbeschichtung (GTL", "Ort", "Ort:", "Ort: ", "Standort:", "Stadt", "Land", "Region", "Adresse", "PLZ", "Lieferort:", "Ausführungszeitraum:", "Ausführungszeit:"]) {
   if (normalizePublicDisplayCandidate(invalid) !== null) {
     throw new Error(`Ungültiger öffentlicher Kandidat wurde akzeptiert: ${invalid}`);
   }
@@ -780,6 +780,12 @@ if (pickValidatedPublicLocationForTender("Wetterwarte Görlitz", "Bundesrepublik
 if (pickValidatedPublicLocationForTender("Erneuerung Energiezentrale in Bautzen", "Stadt Bautzen", "Erneuerung Energiezentrale in Bautzen", "02625 Bautzen") !== "02625 Bautzen") {
   throw new Error("Ungültiger erster Standortkandidat blockiert keinen gültigen Fallback");
 }
+if (pickValidatedPublicLocationForTender("Schließanlage Joseph Beuys Gesamtschule", "Stadtwerke Bonn", "Ort:", "Köln") !== "Köln") {
+  throw new Error("Nacktes Standort-Label blockiert keinen gültigen Fallback");
+}
+if (pickValidatedPublicLocation("Trier") !== "Trier" || pickValidatedPublicLocation("65510 Idstein") !== "65510 Idstein") {
+  throw new Error("Gültige Standort-Werte wurden fälschlich verworfen");
+}
 for (const invalidLocation of [
   "00023 Anzahl Lose",
   "85435 NUTS-3-Code",
@@ -787,6 +793,14 @@ for (const invalidLocation of [
   "94469 Deggendorf Bayern Karte anschauen Hinweis: service.bund.de",
   "hat die Postleitzahl 30625.",
   "Postleitzahl 30625",
+  "Ort",
+  "Ort:",
+  "Standort:",
+  "Stadt",
+  "Land",
+  "Region",
+  "PLZ",
+  "Ausführungszeitraum:",
 ]) {
   if (pickValidatedPublicLocation(invalidLocation) !== "") {
     throw new Error(`Ungültiger Standort wurde akzeptiert: ${invalidLocation}`);

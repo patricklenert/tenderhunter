@@ -800,6 +800,79 @@ const main = async (): Promise<void> => {
     "Meilisearch must store the same rawText-aware canonical slug as the detail route",
   );
 
+  // Nackte Feld-Labels ("Ort:", "Land") dürfen nie als Standort/Stadt in den Suchindex gelangen.
+  const indexedBareLabelLocation = buildTenderIndexDocument({
+    id: 55879,
+    title,
+    source: "evergabe.nrw.de",
+    sourceKey: "evergabe-nrw",
+    url: sourceUrl,
+    deadlineAt: null,
+    firstSeenAt: null,
+    category: "Sonstiges",
+    metadataJson: { location: "Ort:" },
+    structuredJson: { hard_facts: { location: "Ort:", city: "Ort" } },
+    rawText: "",
+    contractValueMax: null,
+    slug: null,
+    readinessStatus: "pending",
+  });
+  assert.equal(
+    indexedBareLabelLocation.location,
+    "",
+    "ein nacktes Feld-Label als Standort darf nicht indexiert werden",
+  );
+  assert.equal(
+    indexedBareLabelLocation.city,
+    null,
+    "ein nacktes Feld-Label darf nicht als Stadt abgeleitet werden",
+  );
+
+  const indexedPostalJunkLocation = buildTenderIndexDocument({
+    id: 48208,
+    title,
+    source: "evergabe.nrw.de",
+    sourceKey: "evergabe-nrw",
+    url: sourceUrl,
+    deadlineAt: null,
+    firstSeenAt: null,
+    category: "Sonstiges",
+    metadataJson: { location: "42285 Land" },
+    structuredJson: { hard_facts: { location: "42285 Land" } },
+    rawText: "",
+    contractValueMax: null,
+    slug: null,
+    readinessStatus: "pending",
+  });
+  assert.equal(
+    indexedPostalJunkLocation.location,
+    "42285 Land",
+    "ein Standort mit PLZ bleibt als Standortwert erhalten",
+  );
+  assert.equal(
+    indexedPostalJunkLocation.city,
+    null,
+    "ein unbekanntes Wort nach der PLZ darf nicht als Stadt abgeleitet werden",
+  );
+
+  const indexedValidLocation = buildTenderIndexDocument({
+    id: 48209,
+    title,
+    source: "evergabe.nrw.de",
+    sourceKey: "evergabe-nrw",
+    url: sourceUrl,
+    deadlineAt: null,
+    firstSeenAt: null,
+    category: "Sonstiges",
+    metadataJson: { location: "42285 Wuppertal" },
+    structuredJson: {},
+    rawText: "",
+    contractValueMax: null,
+    slug: null,
+    readinessStatus: "pending",
+  });
+  assert.equal(indexedValidLocation.city, "Wuppertal", "gültige Städte-Ableitung bleibt funktionsfähig");
+
   const indexedEmptyMetadataDescription = buildTenderIndexDocument({
     id: 46,
     title,

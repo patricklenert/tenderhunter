@@ -1,3 +1,5 @@
+import { normalizePublicDisplayCandidate } from "@/lib/public-content-quality";
+
 export const BUNDESLAENDER = [
   "Baden-Württemberg",
   "Bayern",
@@ -463,6 +465,9 @@ export function deriveBundesland(location: string | null | undefined): Bundeslan
 }
 
 export function deriveCity(location: string | null | undefined): string | null {
+  // shared Gate: bare Junk-Werte ("Ort:", "Land") werden konsistent verworfen
+  if (location && normalizePublicDisplayCandidate(location) === null) return null;
+
   if (!location || location.trim().length < 2) return null;
 
   const parts = location.split(",").map((s) => s.trim());
@@ -498,7 +503,9 @@ export function deriveCity(location: string | null | undefined): string | null {
       if (cleaned.toLowerCase() === bl.toLowerCase()) return null;
     }
 
-    if (cleaned.length >= 3 && cleaned.length <= 30 && /^[A-ZÄÖÜa-zäöüß\-\s\/.]+$/.test(cleaned)) {
+    // Gemeinsames Gate: nackte Feld-Labels / Platzhalter ("Land", "Ort", …) sind keine Städte.
+    if (cleaned.length >= 3 && cleaned.length <= 30 && /^[A-ZÄÖÜa-zäöüß\-\s\/.]+$/.test(cleaned)
+      && normalizePublicDisplayCandidate(cleaned) === cleaned) {
       return cleaned;
     }
   }
