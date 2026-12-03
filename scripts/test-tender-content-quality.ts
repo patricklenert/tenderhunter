@@ -846,8 +846,8 @@ const main = async (): Promise<void> => {
   });
   assert.equal(
     indexedPostalJunkLocation.location,
-    "42285 Land",
-    "ein Standort mit PLZ bleibt als Standortwert erhalten",
+    "",
+    "ein Standort aus PLZ plus nacktem Label-Wort ist kein brauchbarer Wert",
   );
   assert.equal(
     indexedPostalJunkLocation.city,

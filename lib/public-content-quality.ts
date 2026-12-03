@@ -1257,11 +1257,25 @@ export const pickValidatedPublicLocation = (...candidates: unknown[]): string =>
         ? expanded.replace(/^(?:Haupterfüllungsort|Erfüllungsort|Ausführungsort|Hauptleistungsort|Leistungsort)\s*:\s*/iu, "")
         : expanded;
       const normalized = normalizePublicDisplayCandidate(locationCandidate);
-      if (normalized && !LOCATION_ARTIFACTS.test(normalized)) return normalized;
+      if (normalized && !LOCATION_ARTIFACTS.test(normalized) && !isBareLocationLabel(normalized)) return normalized;
     }
   }
   return "";
 };
+
+/**
+ * Verwirft Werte, die nach dem Entfernen von Postleitzahlen nur aus nackten
+ * Feld-Label-Wörtern bestehen ("80331 Ort", "42285 Land"), aber erhält echte
+ * Ortsnamen ("42285 Wuppertal", "Land Brandenburg", "Ort der Leistung: München").
+ */
+const BARE_LOCATION_LABEL_WORDS = /^(?:ort|standort|stadt|land|region|adresse|plz)(?:\s+(?:ort|standort|stadt|land|region|adresse|plz))*$/iu;
+const isBareLocationLabel = (value: string): boolean =>
+  BARE_LOCATION_LABEL_WORDS.test(
+    value
+      .replace(/\b\d{4,5}\b/g, "")
+      .replace(/[\s,;:.!?…\-–—/]+/g, " ")
+      .trim(),
+  );
 
 /** Reject long location values that are just a copied tender-title prefix. */
 export const pickValidatedPublicLocationForTender = (title: unknown, client: unknown, ...candidates: unknown[]): string => {

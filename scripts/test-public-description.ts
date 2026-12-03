@@ -801,6 +801,8 @@ for (const invalidLocation of [
   "Region",
   "PLZ",
   "Ausführungszeitraum:",
+  "80331 Ort",
+  "42285 Land",
 ]) {
   if (pickValidatedPublicLocation(invalidLocation) !== "") {
     throw new Error(`Ungültiger Standort wurde akzeptiert: ${invalidLocation}`);

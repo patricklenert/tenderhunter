@@ -86,5 +86,6 @@ for (const junk of ["Ort:", "Ort", "Land", "Stadt:", "Standort:", "Ausführungsz
 }
 assert.equal(deriveCity("42285 Land"), null, "Unbekanntes Wort nach PLZ ist keine Stadt");
 assert.equal(deriveCity("42285 Wuppertal"), "Wuppertal", "Gültige Stadt nach PLZ bleibt erhalten");
+assert.equal(deriveCity("80331 Ort"), null, "PLZ plus nacktes Label-Wort ist keine Stadt");
 
 console.log("Location normalization tests passed.");
