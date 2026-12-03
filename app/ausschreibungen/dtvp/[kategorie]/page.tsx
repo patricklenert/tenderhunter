@@ -41,7 +41,7 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
     title,
     description,
     alternates: { canonical: canonicalPath, languages: { "de-DE": canonicalPath } },
-    robots: getListingRobots(resolvedSearchParams, count),
+    robots: getListingRobots(resolvedSearchParams, count, true),
     openGraph: { title, description, type: "website", locale: "de_DE" },
   };
 }

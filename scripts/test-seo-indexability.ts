@@ -129,6 +129,50 @@ for (const route of paginatedListingRoutes) {
   const source = readFileSync(route, "utf8");
   assert.match(source, /currentPage > totalPages\) notFound\(\)/, `${route} must 404 every out-of-range page, including when no results exist`);
 }
+
+// GSC "Excluded by 'noindex' tag": editorial taxonomy hubs (city, region and
+// portal×location/category variants) carry FAQ and intro copy. They must stay
+// indexable when their live result list is transiently empty instead of
+// flip-flopping between 200+index and 200+noindex between Google crawls.
+const editorialHubRoutes = [
+  "app/ausschreibungen/stadt/[slug]/page.tsx",
+  "app/ausschreibungen/stadt/[slug]/[kategorie]/page.tsx",
+  "app/ausschreibungen/region/[slug]/page.tsx",
+  "app/ausschreibungen/region/[slug]/[kategorie]/page.tsx",
+  "app/ausschreibungen/dtvp/stadt/[slug]/page.tsx",
+  "app/ausschreibungen/dtvp/region/[slug]/page.tsx",
+  "app/ausschreibungen/dtvp/[kategorie]/page.tsx",
+  "app/ausschreibungen/ted/stadt/[slug]/page.tsx",
+  "app/ausschreibungen/ted/region/[slug]/page.tsx",
+  "app/ausschreibungen/ted/[kategorie]/page.tsx",
+  "app/ausschreibungen/evergabe/stadt/[slug]/page.tsx",
+  "app/ausschreibungen/evergabe/region/[slug]/page.tsx",
+  "app/ausschreibungen/evergabe/[kategorie]/page.tsx",
+  "app/ausschreibungen/bauportal-deutschland/stadt/[slug]/page.tsx",
+  "app/ausschreibungen/bauportal-deutschland/region/[slug]/page.tsx",
+  "app/ausschreibungen/bauportal-deutschland/[kategorie]/page.tsx",
+];
+for (const route of editorialHubRoutes) {
+  const source = readFileSync(route, "utf8");
+  assert.match(
+    source,
+    /getListingRobots\((?:await searchParams|resolvedSearchParams), count, true\)/,
+    `${route} must stay indexable when its result list is transiently empty`,
+  );
+}
+// Result-backed landing combinations whose emptiness is meaningful (verfahren
+// and CPV category pairs are guarded by the sitemap content check) keep the
+// strict noindex-when-empty rule.
+for (const route of [
+  "app/ausschreibungen/cpv/[code]/[kategorie]/page.tsx",
+  "app/ausschreibungen/verfahren/[type]/[kategorie]/page.tsx",
+]) {
+  assert.doesNotMatch(
+    readFileSync(route, "utf8"),
+    /getListingRobots\((?:await searchParams|resolvedSearchParams), count, true\)/,
+    `${route} must keep strict noindex-when-empty semantics`,
+  );
+}
 for (const route of [...paginatedListingRoutes, ...otherDataBackedListingRoutes]) {
   assert.match(
     readFileSync(route, "utf8"),
