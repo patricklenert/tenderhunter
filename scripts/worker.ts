@@ -457,4 +457,13 @@ run()
       console.error(`Worker-Datenbank konnte nicht geschlossen werden: ${message}`);
       process.exitCode = 1;
     }
+    // Nach dem Shutdown-Drain (SIGTERM) oder einem Fehler endet die
+    // Worker-Lebenszeit. Verbliebene Handles halten den Event-Loop sonst
+    // unbegrenzt am Leben (z. B. eine CDP-WebSocket zum Browser oder die
+    // tsx/esbuild-Service-Pipes): Der Prozess wuerde als Zombie weiterlaufen,
+    // keine Jobs mehr verarbeiten und Deploys blockieren (compose wartet auf
+    // das Container-Ende). Erzwinge daher das Exit, das der Supervisor
+    // (docker compose up / runWorkerProcess) erwartet.
+    console.log(`[worker] Shutdown abgeschlossen; Exit-Code ${process.exitCode ?? 0}.`);
+    process.exit(process.exitCode ?? 0);
   });
