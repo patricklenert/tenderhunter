@@ -64,10 +64,42 @@ const NAVIGATION_MARKERS = [
   "andere ausschreibungen im bereich",
   "ausschreibungen abonnieren",
 ];
+
+// Portal tab/menu fragments (service.bund.de, DTVP, evergabe …). A string made
+// up only of these words is portal navigation, never tender prose. Every word
+// must be in the allow set, so genuine prose with articles or nouns survives.
+const NAV_TAB_WORDS = new Set([
+  "verfahren", "lose", "ergebnisse", "vertraege", "ausschreibungen", "ausschreibung",
+  "vorinformationen", "andere", "im", "bereich", "aktuelle", "alle", "alles",
+  "startseite", "suchprofil", "kontakt", "impressum", "datenschutz",
+  "navigation", "menu", "menue", "mehr", "details", "drucken", "teilen",
+  "abonnieren", "uebersicht", "übersicht", "ueberblick", "überblick",
+  "suchen", "filter", "sortieren", "verfeinern", "treffer", "ergebnis",
+]);
+const NAV_TAB_STRONG_WORDS = new Set([
+  "verfahren", "lose", "ergebnisse", "vertraege", "ausschreibungen", "ausschreibung", "vorinformationen",
+]);
+
+const isPublicNavVocabularyCandidate = (value: string): boolean => {
+  const normalized = foldGerman(value.toLocaleLowerCase("de-DE")).replace(/\s+/g, " ").trim();
+  if (!normalized || normalized.length > 120) return false;
+  const words = normalized.split(/[^a-z]+/u).filter(Boolean);
+  if (words.length < 3) return false;
+  if (!words.some((word) => NAV_TAB_STRONG_WORDS.has(word))) return false;
+  return words.every((word) => NAV_TAB_WORDS.has(word));
+};
+
+// Exact-match nav-tab detection: only trailing punctuation/whitespace is
+// stripped, so scope items such as "Los 1" or "Lose 2" never match.
+const isPublicNavTabToken = (value: string): boolean => {
+  const normalized = foldGerman(value.trim().toLocaleLowerCase("de-DE"))
+    .replace(/[\p{P}\p{S}\s]+$/gu, "");
+  return NAV_TAB_STRONG_WORDS.has(normalized);
+};
 const STANDALONE_PORTAL_LABEL = /^(?:anmelden|anmeldung|registrieren|registrierung|login|log\s*in|sign\s*in|alle ausschreibungen)[.!:…]*$/iu;
 const STANDALONE_FORM_LABEL = /^formblatt\s+\d+$/iu;
 
-const PLACEHOLDER = /^(?:n\/?a|na|n\.\s*a\.|tbd|unknown|unbekannt|vergessen\??|nicht bekannt|zweck|null|undefined|leer|nicht angegeben|keine angabe|[-–—]+)$/iu;
+const PLACEHOLDER = /^(?:n\/?a|na|n\.\s*a\.|k\.?\s*a\.|tbd|unknown|unbekannt|vergessen\??|nicht bekannt|nicht verfuegbar|nicht verfügbar|entfaellt|entfällt|entfallen|zweck|null|undefined|leer|nicht angegeben|keine angabe|\?+|siehe(?:\s+(?:oben|unten|anhang|anlagen|unterlagen))?[.!?…]*|wird nachgereicht|[-–—]+)$/iu;
 const FIELD_ONLY_ARTIFACT = /^(?:sart\b|verfahrensart|verfahren|auftraggeber|vergabestelle|auftragsgegenstand|leistungsumfang|leistungsort|erfüllungsort|ausführungsort|angebotsfrist|teilnahmefrist)\s*:/iu;
 const CLIENT_FIELD_LABEL = /^(?:sart|verfahrensart|verfahren|auftraggeber|vergabestelle)\s*:?[\s-]*$/iu;
 // Nackte Feld-Labels (mit/ohne Doppelpunkt) sind nie brauchbare Anzeige-Werte,
@@ -465,7 +497,8 @@ const isMarkdownRemnant = (value: string): boolean => {
   return lines.length === 0
     || lines.some((line) => /^#{1,6}(?:\s|$)/.test(line) || /^[-*+]\s/.test(line))
     || lines.some((line) => /^[-–—_=|#*+:\s]+$/u.test(line))
-    || separatorTokens.length >= 5;
+    || separatorTokens.length >= 3
+    || isPublicNavVocabularyCandidate(value);
 };
 
 const stripMarkdownHeadingLines = (value: string): string =>
@@ -728,6 +761,7 @@ const normalizePublicDisplayCandidateInternal = (value: unknown, allowInlineMark
     || STANDALONE_FORM_LABEL.test(candidate)
     || /^(?:\{\{.*\}\}|\[\[.*\]\]|\$\{.*\})$/u.test(candidate)) return null;
   if (/^sart$/iu.test(candidate) || STANDALONE_FIELD_LABEL.test(candidate)) return null;
+  if (isPublicNavVocabularyCandidate(candidate)) return null;
   if (FIELD_ONLY_ARTIFACT.test(candidate) || FORM_FRAGMENT.test(candidate)) return null;
   if (
     isPublicNavigationSummary(candidate)
@@ -952,6 +986,9 @@ const isLikelyTokenizedProseArray = (values: readonly string[]): boolean => {
     return PROSE_CONNECTOR_WORDS.has(word);
   }).length;
   const joinedValues = values.join(" ");
+  const hasNavArrayCue = values.every((value) => value.trim().split(/\s+/u).length <= 2)
+    && values.filter(isPublicNavTabToken).length >= 2
+    || isPublicNavVocabularyCandidate(joinedValues);
   const hasManualArtifactCue = BIETERCOCKPIT_MARKER.test(joinedValues)
     && (BIETERCOCKPIT_MANUAL_MARKER.test(joinedValues)
       || BIETERCOCKPIT_MANUAL_ONLY_MARKER.test(joinedValues)
@@ -966,7 +1003,8 @@ const isLikelyTokenizedProseArray = (values: readonly string[]): boolean => {
 
   return oneWordValues >= Math.ceil(values.length * 0.75)
     && shortValues >= Math.ceil(values.length * 0.75)
-    && (connectorValues > 0 || hasManualArtifactCue || hasPortalArtifactCue || hasLegacySentenceVerb);
+    && (connectorValues > 0 || hasManualArtifactCue || hasPortalArtifactCue || hasLegacySentenceVerb)
+    || hasNavArrayCue;
 };
 
 export const isTruncatedPublicTokenArray = (value: unknown): boolean => {

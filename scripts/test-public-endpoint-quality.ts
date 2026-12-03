@@ -53,14 +53,19 @@ const rejectedDescriptionArtifacts = [
   "Anmelden erforderlich, um Zugriff zu erhalten",
   "Bitte melden Sie sich an, um die vollständigen Vergabeunterlagen einzusehen.",
   "Zugelassene Angebotsabgabe elektronisch in Textform mit fortgeschrittener/m Signatur/Siegel. mit qualifizierter/m Signatur/Siegel.",
-  "Ã–ffentliche Ausschreibung",
   "�ffentliche Ausschreibung",
+  "�ffentliche Ausschreibung Ã–ffentliche Straße",
   "Die Kl&#xZZ;ranlage wird saniert.",
   "HüpstedtVergabeartBeschränkte AusschreibungAngebotsfrist03.08.2026",
 ];
 for (const artifact of rejectedDescriptionArtifacts) {
   assert.equal(normalizePublicDisplayCandidate(artifact), null, `must reject public-description artifact: ${artifact}`);
 }
+assert.equal(
+  normalizePublicDisplayCandidate("Ã–ffentliche Ausschreibung"),
+  "Öffentliche Ausschreibung",
+  "reversible cp1252/UTF-8 mojibake is repaired instead of discarded",
+);
 assert.equal(normalizePublicDisplayCandidate("SERVICE.BUND.DE - Aktuelle Ausschreibungen"), null);
 assert.equal(normalizePublicDisplayCandidate("Anmelden erforderlich, um Zugriff zu erhalten"), null);
 assert.equal(normalizePublicDisplayCandidate("Dokumentierte Bauleistungen in Mainz"), "Dokumentierte Bauleistungen in Mainz");

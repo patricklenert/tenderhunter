@@ -117,7 +117,7 @@ const portalSupportWall = [
   "Sofern größere Datenmengen verwendet werden sollen muss sich der Benutzer innerhalb der Servicezeiten an den Support der Betreiberin wenden.",
   "Ein Anspruch auf die Verwendung größere Datenmengen besteht jedoch nicht.",
 ].join(" ");
-for (const invalid of ["## Kurzinfo", "##Kurzinfo", "##Bekanntmachung", "## location", "## Bekanntmachung", "#", "... Dienstleistungen ## CPV-Codes ...", "[ROLLEN: bekanntmachung] [ROLLE: bekanntmachung] [DOKUMENT-ID: 51568]", "Formular — Auftragsbekanntmachung ...", "-", "--", "---", "- Verfahren - - - Lose - Ergebnisse - Verträge - - - -", "SERVICE.BUND.DE - Aktuelle Ausschreibungen", "Haupt-Navigations-Menü", "Meta-Navigation", "Andere Ausschreibungen im Bereich", "Ã–ffentliche Ausschreibung", "�ffentliche Ausschreibung", "HüpstedtVergabeartBeschränkte AusschreibungAngebotsfrist03.08.2026", "<p>Portaltext</p>", "Die angegebene URL (https://example.test) gibt einen 404-Fehler zurück. Es liegen keine Ausschreibungsdaten vor.", "{{description}}", "Anmelden", "Alle Ausschreibungen", "Login", "Log in", "Sign in", "Anmeldung", "Registrieren", "Registrierung", "Formblatt 1", "Anmelden erforderlich, um Zugriff zu erhalten", "Bitte melden Sie sich an, um die vollständigen Vergabeunterlagen einzusehen.", "Sie müssen sich anmelden, um die vollständigen Ausschreibungsunterlagen herunterzuladen.", "Eine Teilnahme ist erforderlich, um die Vergabeunterlagen einzusehen.", portalSupportWall, "Fliesenarbeiten Epoxidharzbeschichtung (GTL", "Ort", "Ort:", "Ort: ", "Standort:", "Stadt", "Land", "Region", "Adresse", "PLZ", "Lieferort:", "Ausführungszeitraum:", "Ausführungszeit:"]) {
+for (const invalid of ["## Kurzinfo", "##Kurzinfo", "##Bekanntmachung", "## location", "## Bekanntmachung", "#", "... Dienstleistungen ## CPV-Codes ...", "[ROLLEN: bekanntmachung] [ROLLE: bekanntmachung] [DOKUMENT-ID: 51568]", "Formular — Auftragsbekanntmachung ...", "-", "--", "---", "- Verfahren - - - Lose - Ergebnisse - Verträge - - - -", "SERVICE.BUND.DE - Aktuelle Ausschreibungen", "Haupt-Navigations-Menü", "Meta-Navigation", "Andere Ausschreibungen im Bereich", "Verfahren Lose Ergebnisse Verträge", "Verfahren | Lose | Ergebnisse", "�ffentliche Ausschreibung", "�ffentliche Ausschreibung Ã–ffentliche Straße", "HüpstedtVergabeartBeschränkte AusschreibungAngebotsfrist03.08.2026", "<p>Portaltext</p>", "Die angegebene URL (https://example.test) gibt einen 404-Fehler zurück. Es liegen keine Ausschreibungsdaten vor.", "{{description}}", "Anmelden", "Alle Ausschreibungen", "Login", "Log in", "Sign in", "Anmeldung", "Registrieren", "Registrierung", "Formblatt 1", "Anmelden erforderlich, um Zugriff zu erhalten", "Bitte melden Sie sich an, um die vollständigen Vergabeunterlagen einzusehen.", "Sie müssen sich anmelden, um die vollständigen Ausschreibungsunterlagen herunterzuladen.", "Eine Teilnahme ist erforderlich, um die Vergabeunterlagen einzusehen.", portalSupportWall, "Fliesenarbeiten Epoxidharzbeschichtung (GTL", "Ort", "Ort:", "Ort: ", "Standort:", "Stadt", "Land", "Region", "Adresse", "PLZ", "Lieferort:", "Ausführungszeitraum:", "Ausführungszeit:"]) {
   if (normalizePublicDisplayCandidate(invalid) !== null) {
     throw new Error(`Ungültiger öffentlicher Kandidat wurde akzeptiert: ${invalid}`);
   }
@@ -1560,6 +1560,130 @@ if (/service\.bund|navigations|andere ausschreibungen/i.test(bundMarkdown)) {
   throw new Error("Service-Bund-Navigation ist in Fakten-Markdown gelangt");
 }
 
+/**
+ * Verbindliche Regressionstests für Display-Artefakte auf allen drei
+ * Oberflächen (Liste, Detail-Modal, Detailseite). Alle Oberflächen laufen
+ * durch dieselbe Projektionsschicht (projectPublicTenderRecord /
+ * projectPublicDisplayFields), daher prüfen die Fälle die gemeinsame
+ * Validierung und die Fallback-Kette.
+ */
+const runPublicDisplayRegressionTests = (): void => {
+  // Standortwert `##` wird verworfen; valider Fallback-Kandidat gewinnt.
+  if (pickValidatedPublicLocation("##") !== "") {
+    throw new Error("Standortwert '##' wurde als Standort akzeptiert");
+  }
+  if (pickValidatedPublicLocation("##", "#", "--", "k.A.") !== "") {
+    throw new Error("Nur aus Junk bestehende Standortkandidaten wurden akzeptiert");
+  }
+  if (pickValidatedPublicLocation("##", "80331 München") !== "80331 München"
+    || pickValidatedPublicLocation("k.A.", "67549 Worms, Alzeyer Straße 111") !== "67549 Worms, Alzeyer Straße 111") {
+    throw new Error("Valider Standort-Fallback wurde nach ungültigem ersten Kandidaten nicht gewählt");
+  }
+  if (pickValidatedPublicLocationForTender("Sanierung der Turnhalle", "Stadt Lünen", "##", "Standort: ##") !== "") {
+    throw new Error("Standort '##' mit Titel-Echo-Ausschluss wurde akzeptiert");
+  }
+
+  // Zusammenfassungs-Artefakte: Separatoren, Nav-Vokabular, Nav-Arrays.
+  if (pickValidatedPublicSummaryForTender("Bau eines Schulgebäudes", null,
+    "- Verfahren - - - Lose - Ergebnisse - Verträge - - - -",
+    "Verfahren Lose Ergebnisse Verträge",
+    "Verfahren | Lose | Ergebnisse",
+    "Verfahren – Lose – Ergebnisse – Verträge") !== "") {
+    throw new Error("Nav-/Separator-Artefakt wurde als Zusammenfassung akzeptiert");
+  }
+  if (JSON.stringify(normalizePublicTextList(["Verfahren", "Lose", "Ergebnisse", "Verträge"])) !== "[]") {
+    throw new Error("Portal-Navigations-Array wurde als scope/summary-Liste akzeptiert");
+  }
+  if (JSON.stringify(normalizePublicTextList(["Aktuelle Ausschreibungen", "Andere Ausschreibungen im Bereich"])) !== "[]") {
+    throw new Error("Portal-Navigations-Array mit zwei Worten pro Item wurde akzeptiert");
+  }
+  if (JSON.stringify(normalizePublicTextList(["Los 1: Reinigung", "Los 2: Gartenpflege"])) !== JSON.stringify(["Los 1: Reinigung", "Los 2: Gartenpflege"])) {
+    throw new Error("Gültige Lose-Liste wurde als Navigation verworfen");
+  }
+
+  // Unbrauchbare Platzhalter werden verworfen; gültige Inhalte bleiben.
+  for (const placeholder of ["k.A.", "k. A.", "entfällt", "entfallen", "??", "?", "siehe oben", "siehe Anhang.", "wird nachgereicht", "nicht verfügbar"]) {
+    if (normalizePublicDisplayCandidate(placeholder) !== null) {
+      throw new Error(`Unbrauchbarer Platzhalter wurde als Anzeige-Wert akzeptiert: ${placeholder}`);
+    }
+  }
+  for (const valid of [
+    "Bau eines Schulgebäudes mit 12 Klassenräumen in München",
+    "Öffentliche Ausschreibung",
+    "Los 1: Reinigung",
+    "Reinigung der Liegenschaften; Verfahren und Ergebnisse werden dokumentiert",
+  ]) {
+    if (normalizePublicDisplayCandidate(valid) !== valid) {
+      throw new Error(`Gültiger deutscher Inhalt wurde zu aggressiv bereinigt: ${valid}`);
+    }
+  }
+
+  // Reversible Mojibake wird repariert statt verworfen.
+  if (normalizePublicDisplayCandidate("Ã–ffentliche Ausschreibung") !== "Öffentliche Ausschreibung"
+    || normalizePublicDisplayCandidate("Die Stadt saniert das GebÃ¤ude in der StraÃŸe.") !== "Die Stadt saniert das Gebäude in der Straße.") {
+    throw new Error("Reversible cp1252/UTF-8-Mojibake wurde nicht repariert");
+  }
+  // Unreparable Mojibake (U+FFFD gemischt mit rohen Sequenzen) bleibt verworfen.
+  if (normalizePublicDisplayCandidate("Die StÃ¤dte sind saniert; Stra�e bleibt kaputt.") !== null) {
+    throw new Error("Unreparable Mojibake mit Ersatzzeichen wurde akzeptiert");
+  }
+
+  // PDF-Formular- und Login-Wall-Boilerplate bleibt ausgeschlossen.
+  if (normalizePublicDisplayCandidate("VHB - Bund - Ausgabe 2021 Eigenerklärung zur Eignung Angaben zu Arbeitskräften") !== null) {
+    throw new Error("PDF-Formularboilerplate wurde als Beschreibung akzeptiert");
+  }
+
+  // Dasselbe Fixture liefert für Liste (Index → Treffer-Neuprojektion),
+  // Detail-Modal und Detailseite konsistente bereinigte Werte.
+  const fixtureTitle = "Sanierung und Modernisierung der Schulanlagen in Beispielstadt";
+  const fixtureMetadata = {
+    client: "Stadtwerke Beispielstadt GmbH",
+    location: "##",
+    description: "## Bekanntmachung\n- Verfahren - - - Lose - Ergebnisse - Verträge - - - -",
+  };
+  const fixtureStructured = normalizeStructured({
+    hard_facts: {
+      buyer: "Stadtwerke Beispielstadt GmbH",
+      location: "80331 München",
+    },
+    decision_relevant: {
+      scope: ["Sanierung der Schulanlagen inkl. Dachsanierung und Fensterbau"],
+    },
+    summary: "- Verfahren - - - Lose - Ergebnisse - Verträge - - - -",
+  }, fixtureTitle, {});
+  const displayRecord = projectPublicTenderRecord({
+    title: fixtureTitle,
+    metadata: fixtureMetadata,
+    structured: fixtureStructured,
+    clientFallbacks: ["Stadtwerke Beispielstadt GmbH"],
+    locationFallbacks: ["##"],
+    summaryFallbacks: ["Verfahren Lose Ergebnisse Verträge"],
+  });
+  // Liste: die Suchroute projiziert die Trefferwerte ein zweites Mal.
+  const listProjection = projectPublicDisplayFields({
+    title: displayRecord.title,
+    client: displayRecord.client,
+    location: [displayRecord.location, displayRecord.location],
+    summary: displayRecord.description,
+  });
+  if (listProjection.location !== displayRecord.location
+    || listProjection.description !== displayRecord.description
+    || listProjection.title !== displayRecord.title
+    || listProjection.client !== displayRecord.client) {
+    throw new Error(`Listenansicht und Detailprojektion liefern abweichende Werte: ${JSON.stringify({ list: listProjection, record: displayRecord })}`);
+  }
+  if (displayRecord.location !== "80331 München") {
+    throw new Error(`Fixture-Standort-Fallback liefert nicht den validen DB-Wert: ${String(displayRecord.location)}`);
+  }
+  if (displayRecord.description === null || displayRecord.description.includes("Verfahren")
+    || displayRecord.description.includes("##")) {
+    throw new Error(`Fixture-Zusammenfassung enthält Nav-/Markdown-Artefakte: ${String(displayRecord.description)}`);
+  }
+  if (!displayRecord.description.includes("Sanierung der Schulanlagen")) {
+    throw new Error(`Leerer erster Kandidat fiel nicht auf den nächsten validen Kandidaten zurück: ${String(displayRecord.description)}`);
+  }
+};
+
 const testResponseEncoding = async (): Promise<void> => {
   const windows1252Bytes = Buffer.from([
     ...Buffer.from("Öffentliche Ausschreibung ", "latin1"),
@@ -1613,6 +1737,7 @@ const testResponseEncoding = async (): Promise<void> => {
 };
 
 testResponseEncoding()
+  .then(runPublicDisplayRegressionTests)
   .then(() => console.log("Public-description tests passed."))
   .catch((error: unknown) => {
     console.error(error);

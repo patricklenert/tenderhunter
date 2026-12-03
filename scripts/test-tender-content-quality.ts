@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
+  cleanDescription,
+  cleanPublicDescription,
   extractBasicDetailFromHtml,
   extractNetServerTenderTitle,
   extractPublicPortalFacts,
@@ -54,6 +56,39 @@ const rawText = [
 ].join("\n");
 
 const main = async (): Promise<void> => {
+  // Die Junk-Exzision in cleanDescription ist nach der g-Flag-Korrektur aktiv
+  // und darf gültige deutsche Prosa nicht beschädigen oder verkleben.
+  assert.match(
+    cleanDescription("Der Auftrag umfasst die Reinigung von Liegenschaften der Stadtwerke Bonn. Vergabeunterlagen sind in der Anlage beigefügt."),
+    /Reinigung von Liegenschaften[\s\S]*Vergabeunterlagen sind in der Anlage/,
+    "genuine prose containing Vergabeunterlagen/Aufträge must survive junk excision",
+  );
+  assert.doesNotMatch(
+    cleanDescription("Gebäudereinigung in Bonn mit Glasreinigung. Der gesamte Text steht Ihnen nach der Freischaltung zur Verfügung. Weitere Details: Fenster putzen alle 14 Tage."),
+    /Freischaltung/,
+    "paywall boilerplate must be excised",
+  );
+  assert.doesNotMatch(
+    cleanDescription("Reinigung und Hausmeisterservice. 3 Aufträge verschiedene Leistungen in München. Ausführung täglich."),
+    /3 Aufträge/,
+    "portal navigation counters must be excised",
+  );
+  assert.match(
+    cleanDescription("## Bekanntmachung Leistungen der Reinigung Gebäude in Berlin."),
+    /Bekanntmachung Leistungen/,
+    "removed markdown heading markers must not glue neighboring words together",
+  );
+  assert.equal(
+    cleanPublicDescription("SERVICE.BUND.DE - Aktuelle Ausschreibungen Haupt-Navigations-Menü Meta-Navigation Andere Ausschreibungen im Bereich"),
+    "",
+    "portal navigation summaries must not become descriptions",
+  );
+  assert.equal(
+    cleanPublicDescription("Verfahren Lose Ergebnisse Verträge"),
+    "",
+    "portal tab vocabulary must not become descriptions",
+  );
+
   const participationGateText = "Teilnahme am Vergabeverfahren erforderlich.";
   const validParticipationScope = "Die Erneuerung der Heizungsanlage umfasst den Austausch des Wärmeerzeugers.";
   const groundedParticipationGate = groundPublicTenderFields({

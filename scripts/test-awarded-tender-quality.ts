@@ -37,11 +37,16 @@ const canonicalDeadline = withCanonicalTenderDeadline(
   new Date("2026-11-12T08:00:00.000Z"),
 );
 assert.equal(canonicalDeadline.hard_facts.deadline, "12.11.2026");
+// assessTenderQuality rejects expired deadlines relative to "now"; use a
+// far-future deadline so this assertion does not become a time bomb.
 assert.equal(assessTenderQuality(
   "Rahmenvereinbarung über strategische KI-Unterstützungsleistungen",
   "https://www.dtvp.de/Satellite/notice/example",
   "Öffentliche Ausschreibung mit Angebotsfrist und Vergabeunterlagen zur Entwicklung von KI-Anwendungen.",
-  canonicalDeadline,
+  {
+    ...canonicalDeadline,
+    hard_facts: { ...canonicalDeadline.hard_facts, deadline: "31.12.2099" },
+  },
 ).status, "qualified");
 
 console.log("Awarded tender quality tests passed.");

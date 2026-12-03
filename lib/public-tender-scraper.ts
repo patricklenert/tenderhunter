@@ -1038,16 +1038,11 @@ const JUNK_PATTERNS = [
   /\[\]\([^)]*\)/gi,
   /#\s*ausschreibungen\s+fuer/gi,
   /\d+\.?\d*\s*auftraege\b/gi,
-  /vergabeunterlagen\b/gi,
-  /regional\b/gi,
-  /deutschlandweit\b/gi,
   // Remaining junk
   /persoenlicher\s+kundensupport/gi,
   /##\s*/g,
   /\(https?:\/\/[^)]*\)/g,
   /-\s*(?=[-])/g,
-  /filter\b/gi,
-  /auftraege\b/gi,
   // Navigation/Footer-Muster (Stadtlisten, Kategorien, etc.)
   /icon\s+icon/gi,
   /nach\s+bundesland/gi,
@@ -1083,11 +1078,16 @@ export function cleanDescription(text: string): string {
 
   const allPatterns = [...PAYWALL_PATTERNS, ...JUNK_PATTERNS];
   for (const pattern of allPatterns) {
+    // String.match returns a bare array for global patterns (no match index);
+    // match each pattern once with its global flag removed so excision works.
+    const matcher = pattern.flags.includes("g")
+      ? new RegExp(pattern.source, pattern.flags.replace("g", ""))
+      : pattern;
     let prev = "";
     while (prev !== cleaned) {
       prev = cleaned;
       const norm = normalize(cleaned);
-      const match = norm.match(pattern);
+      const match = norm.match(matcher);
       if (!match || match.index === undefined) break;
       let origStart = 0;
       let normPos = 0;
@@ -1103,7 +1103,7 @@ export function cleanDescription(text: string): string {
         normEnd += normalize(cleaned[i]).length;
         origEnd = i + 1;
       }
-      cleaned = cleaned.slice(0, origStart) + cleaned.slice(origEnd);
+      cleaned = cleaned.slice(0, origStart) + " " + cleaned.slice(origEnd);
     }
   }
 
