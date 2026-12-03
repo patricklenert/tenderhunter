@@ -51,6 +51,10 @@ const main = async (): Promise<void> => {
     const concurrentIds = [...new Set(concurrent)];
     assert.equal(concurrentIds.length, 1, "concurrent periodic enqueues must leave one active row");
     createdIds.push(...concurrentIds);
+    // The US-conflict section below asserts exact claim sets. Close this
+    // leftover pending row first; otherwise a later "must wait" assertion
+    // legitimately picks it up as unrelated claimable work.
+    await markDone(db, concurrentIds[0]);
 
     const publicJob = await enqueueJob("scrape_public_tenders", {}, {
       jobKey: `${key}:public`,
@@ -61,7 +65,10 @@ const main = async (): Promise<void> => {
     });
     createdIds.push(publicJob);
     const publicWorker = `${key}:public-worker`;
-    const claimedPublic = await claimNextJob(publicWorker, { lane: "critical" });
+    // Public scrapes live in the background lane (72ced0b): a critical-lane
+    // claim must not return them. Lane "all" still honours priority, so the
+    // priority-150 scrape outranks the priority-120 critical cache_detail.
+    const claimedPublic = await claimNextJob(publicWorker, { lane: "all" });
     assert.equal(claimedPublic?.id, publicJob, "public scrape job should be claimable for run bookkeeping");
     const publicRun = await db.insert(publicScrapeRuns).values({
       jobId: publicJob,
