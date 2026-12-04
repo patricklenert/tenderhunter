@@ -1,5 +1,5 @@
 import OpenAI from "openai";
-import { callLLM } from "@/lib/llm";
+import { callLLM, isLLMConfigured } from "@/lib/llm";
 import type { DocumentAnalysis } from "@/lib/document-analysis";
 import { buildTenderDescriptionMarkdown } from "@/lib/tender-description";
 import { decodeHtmlEntities } from "@/lib/text-normalization";
@@ -1044,6 +1044,10 @@ Nutze diese Markierungen, um die richtigen Abschnitte für jede Information zu f
 Wenn etwas nicht im Text steht, verwende null bzw. leeres Array.`;
 
 async function extractWithLLM(title: string, rawText: string): Promise<LLMExtractionResult | null> {
+  // Both LLM providers are deactivated; calling getOpenAI() would throw for
+  // every structured tender and spam the worker log. The deterministic
+  // extraction below is the intended fallback.
+  if (!isLLMConfigured()) return null;
   try {
     const openai = getOpenAI();
     const textForLLM = rawText.slice(0, 8000); // Limit for context

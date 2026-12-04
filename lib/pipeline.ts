@@ -175,6 +175,29 @@ const appendBoundedTenderText = (current: string, addition: string): string => {
   return `${current}${separator}${addition}`.slice(0, MAX_TENDER_TEXT_CHARS);
 };
 
+const PARSED_DOCUMENT_SECTION_START_PATTERN = /(?:^|\n\n)(?:\[Dokument\]\n)?\[ROLLEN:/gu;
+
+/**
+ * All [ROLLEN: ...] document sections that parse_documents merged into a
+ * tender's raw text. The listing snapshot always precedes them.
+ */
+export const extractParsedDocumentSections = (rawText: string | null | undefined): string => {
+  const existing = rawText?.trim() ?? "";
+  if (!existing) return "";
+  const starts = [...existing.matchAll(PARSED_DOCUMENT_SECTION_START_PATTERN)];
+  if (starts.length === 0) return "";
+  return existing.slice(starts[0].index ?? existing.length).trim();
+};
+
+/** The listing snapshot of a stored aggregate, without merged document sections. */
+export const stripParsedDocumentSections = (rawText: string | null | undefined): string => {
+  const existing = rawText?.trim() ?? "";
+  if (!existing) return "";
+  const starts = [...existing.matchAll(PARSED_DOCUMENT_SECTION_START_PATTERN)];
+  if (starts.length === 0) return existing;
+  return existing.slice(0, starts[0].index ?? existing.length).trim();
+};
+
 const replaceParsedDocumentSections = (existing: string, parsed: string): string => {
   const parsedIds = [...parsed.matchAll(/\[DOKUMENT-ID:\s*(\d+)\]/gu)].map((match) => match[1]);
   if (parsedIds.length === 0) return existing;
@@ -197,14 +220,18 @@ const replaceParsedDocumentSections = (existing: string, parsed: string): string
   return `${result}${existing.slice(cursor)}`.replace(/\n{3,}/g, "\n\n").trim();
 };
 
-export const mergeParsedTenderText = (existingRawText: string | null | undefined, parsedText: string, partial: boolean): string => {
+export const mergeParsedTenderText = (existingRawText: string | null | undefined, parsedText: string): string => {
   const existing = existingRawText?.trim() ?? "";
   const parsed = parsedText.trim();
   if (!parsed) return existing;
-  if (!partial || !existing) return parsed.slice(0, MAX_TENDER_TEXT_CHARS);
+  if (!existing) return parsed.slice(0, MAX_TENDER_TEXT_CHARS);
 
-  // Keep the listing snapshot on partial runs, replacing changed document
+  // Keep the listing snapshot on every parse, replacing changed document
   // sections while retaining documents that were not part of this parse.
+  // The previous full replace on complete parses made the next scraper
+  // rediscovery (which only supplies the listing text) treat the tender as
+  // changed, reset its readiness and delete its analysis - a version churn
+  // loop that re-ran fetch/parse/structure forever.
   const sections = parsed.split(/\n\n(?=\[ROLLEN:)/u);
   const replacement = sections.join("\n\n").trim();
   const withoutPrevious = replaceParsedDocumentSections(existing, replacement);
@@ -362,8 +389,11 @@ interface UpsertTenderResult {
 
 /**
  * Preserve the distinction between an omitted snapshot and an explicitly
- * empty snapshot. Omitted raw text must not erase an existing corpus, while a
- * scraper that actually observed an empty description must clear it.
+ * empty snapshot. Omitted raw text must not erase an existing corpus. An
+ * empty snapshot resolves to null; upsertTender no longer clears the corpus
+ * with it, because the public scraper emits an empty description on
+ * transient extraction failures and the corpus also carries the document
+ * sections merged in by parse_documents.
  */
 export const resolveEffectiveRawText = (
   boundedRawText: string | null | undefined,
@@ -745,7 +775,28 @@ const upsertTender = async ({ source, sourceKey, url, title, externalId, metadat
       const nextTitle = normalizedTitle || pickValidatedPublicCandidate(current.title) || null;
       const mergedMeta = mergeMetadata(current.metadataJson, metadata, nextTitle);
       const effectiveDeadline = deadlineAt !== undefined ? (deadlineAt ?? current.deadlineAt ?? null) : undefined;
+
+      // tender.rawText is an aggregate: the listing/detail snapshot followed
+      // by [ROLLEN: ...] sections merged in by parse_documents. A rediscovery
+      // only supplies the listing snapshot, so compare it against the stored
+      // listing portion and keep the parsed sections when refreshing it.
+      // Otherwise every rediscovery of a tender with parsed documents looked
+      // like a change, bumped the version, deleted the analysis and re-ran
+      // the whole pipeline. An empty snapshot must not clear the corpus
+      // either: parse_documents rebuilds it, and clearing it here wiped the
+      // analysis state of exactly those tenders whose documents were merged.
+      const parsedSections = extractParsedDocumentSections(current.rawText);
+      const storedListingText = stripParsedDocumentSections(current.rawText);
       const effectiveRawText = resolveEffectiveRawText(boundedRawText);
+      const rawTextSnapshot = typeof effectiveRawText === "string" && effectiveRawText.trim().length > 0
+        ? effectiveRawText.trim()
+        : null;
+      const rawTextUnchanged = rawTextSnapshot === null
+        || rawTextSnapshot === storedListingText
+        // A materially thinner snapshot is usually a transient extraction
+        // fallback; keep the richer stored text (same rule as the metadata
+        // description merge below).
+        || (storedListingText.length > 0 && rawTextSnapshot.length < storedListingText.length * 0.8);
 
       const changed =
         (sourceKey !== undefined && current.sourceKey !== sourceKey) ||
@@ -755,7 +806,7 @@ const upsertTender = async ({ source, sourceKey, url, title, externalId, metadat
         (mergedMeta !== undefined && !sameValue(current.metadataJson, mergedMeta)) ||
         (effectiveDeadline !== undefined && !sameDate(current.deadlineAt, effectiveDeadline)) ||
         (category !== undefined && current.category !== category) ||
-        (effectiveRawText !== undefined && current.rawText !== effectiveRawText) ||
+        !rawTextUnchanged ||
         hasTenderLlmRelevanceChanged(current.llmRelevant, llmRelevant);
       const nextMetadata = mergedMeta ?? current.metadataJson;
       const resourceSnapshotChanged = hasResourceSnapshotChanged(current.url, current.metadataJson, url, nextMetadata);
@@ -787,7 +838,16 @@ const upsertTender = async ({ source, sourceKey, url, title, externalId, metadat
         if (mergedMeta !== undefined) updateData.metadataJson = mergedMeta;
         if (effectiveDeadline !== undefined) updateData.deadlineAt = effectiveDeadline;
         if (category !== undefined) updateData.category = category;
-        if (effectiveRawText !== undefined) updateData.rawText = effectiveRawText;
+        if (!rawTextUnchanged) {
+          // Refresh the listing snapshot but keep the document sections that
+          // parse_documents merged in; dropping them would erase the corpus
+          // and make the next parse look like new work again. A changed
+          // resource snapshot deletes the old documents, so their sections
+          // must not survive.
+          updateData.rawText = (!resourceSnapshotChanged && parsedSections)
+            ? `${rawTextSnapshot}\n\n${parsedSections}`
+            : rawTextSnapshot;
+        }
         if (llmRelevant !== undefined) updateData.llmRelevant = llmRelevant;
         updateData.qualityStatus = "candidate";
         updateData.qualityReason = null;
@@ -3160,7 +3220,6 @@ const runParseDocuments = async (payload: Record<string, JsonValue>): Promise<Re
   const mergedTenderText = mergeParsedTenderText(
     corpusRawText,
     merged,
-    partial || formBoilerplateDocumentIds.size > 0,
   );
   if (!await ensureCurrentPipelineVersion(tenderId, payload)) return { skipped: true, reason: "veraltete Tender-Version" };
   if (mergedTenderText !== (tender.rawText ?? "").trim()) {

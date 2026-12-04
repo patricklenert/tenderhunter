@@ -10,6 +10,8 @@ import {
   isPermanentResourceFailure,
   mergeMetadata,
   mergeParsedTenderText,
+  extractParsedDocumentSections,
+  stripParsedDocumentSections,
   mergeResourceCandidates,
   removeParsedDocumentSections,
   shouldIncludeParsedDocumentText,
@@ -618,24 +620,48 @@ if (shouldIncludeParsedDocumentText(portalPointer)) {
 if (!shouldIncludeParsedDocumentText("Gültige Leistungsbeschreibung für Straßenbau in Mainz")) {
   throw new Error("Gültiger deutscher Dokumenttext wurde aus dem Korpus ausgeschlossen");
 }
-const partialText = mergeParsedTenderText(listingText, parsedSections, true);
+const partialText = mergeParsedTenderText(listingText, parsedSections);
 assert.match(partialText, /Umfang: 500 Meter Straße/, "successful documents remain available on partial parses");
 assert.equal(
-  mergeParsedTenderText(partialText, parsedSections, true),
+  mergeParsedTenderText(partialText, parsedSections),
   partialText,
   "partial parse retries do not duplicate document sections",
 );
 assert.match(
-  mergeParsedTenderText(partialText, parsedSections.replace("500 Meter", "900 Meter"), true),
+  mergeParsedTenderText(partialText, parsedSections.replace("500 Meter", "900 Meter")),
   /900 Meter Straße/,
   "partial reparses replace stale text for the same document",
 );
 assert.doesNotMatch(
-  mergeParsedTenderText(partialText, parsedSections.replace("500 Meter", "900 Meter"), true),
+  mergeParsedTenderText(partialText, parsedSections.replace("500 Meter", "900 Meter")),
   /500 Meter Straße/,
   "partial reparses do not retain stale text for the same document",
 );
-assert.equal(mergeParsedTenderText(listingText, parsedSections, false), parsedSections.trim(), "complete parses replace the listing snapshot");
+assert.match(
+  mergeParsedTenderText(listingText, parsedSections),
+  /Ausschreibung für Straßenbau/,
+  "complete parses keep the listing snapshot",
+);
+assert.match(
+  mergeParsedTenderText(listingText, parsedSections),
+  /Umfang: 500 Meter Straße/,
+  "complete parses keep their document sections",
+);
+assert.equal(
+  stripParsedDocumentSections(mergeParsedTenderText(listingText, parsedSections)),
+  listingText,
+  "a merged aggregate compares stable against a rediscovery that only supplies the listing snapshot",
+);
+assert.match(
+  extractParsedDocumentSections(mergeParsedTenderText(listingText, parsedSections)),
+  /DOKUMENT-ID: 7/,
+  "the merged corpus keeps its document sections extractable",
+);
+assert.equal(
+  mergeParsedTenderText(mergeParsedTenderText(listingText, parsedSections), parsedSections),
+  mergeParsedTenderText(listingText, parsedSections),
+  "repeated parses of the same documents do not change the corpus",
+);
 assert.equal(isHtmlContentType("text/html; charset=utf-8"), true);
 assert.equal(isHtmlContentType("application/xhtml+xml"), true);
 assert.equal(isHtmlContentType("application/pdf"), false);
@@ -662,7 +688,7 @@ assert.equal(
   corpusRawText,
   "removing form sections remains idempotent",
 );
-const mergedTenderText = mergeParsedTenderText(corpusRawText, validSection, true);
+const mergedTenderText = mergeParsedTenderText(corpusRawText, validSection);
 assert.match(mergedTenderText, /Ausschreibung für Straßenbau/);
 assert.match(mergedTenderText, /Leistungsumfang: Straßenbau in Mainz/);
 assert.doesNotMatch(mergedTenderText, /VHB-Bund-Ausgabe/);
