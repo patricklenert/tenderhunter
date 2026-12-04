@@ -110,6 +110,9 @@ const FORM_FRAGMENT = /(?:gesetzlichen vertreter|beruflichen qualifikationen|nic
 const SOURCE_ERROR = /(?:die angegebene url.*(?:404|nicht gefunden)|keine ausschreibungsdaten vor|\bsource[\s_-]*error\b|\b(?:quell|quellen)[\s_-]*fehler\b)/iu;
 const INTERNAL_DOCUMENT_MARKERS = /\[(?:rollen|rolle|dokument\s*[-–—]?\s*id)\s*:[^\]\r\n]*\]/iu;
 const INLINE_MARKDOWN_HEADING = /(?:^#{1,6}(?=\S)|(?:^|\s)#{1,6}(?=\s|$))/u;
+// Heading remnants that were escaped for markdown storage (`\#\# Foo`) render
+// back as literal `#` headings in react-markdown, so they are artifacts too.
+const INLINE_ESCAPED_MARKDOWN_HEADING = /(?:^|\s)\\#(?:\\#)*(?=\s|$)/u;
 const INLINE_MARKDOWN_LINK = /!?\[[^\]\r\n]+\]\([^\r\n]*\)/gu;
 const INLINE_MARKDOWN_CODE = /(`+)[^`\r\n]+\1/gu;
 const INLINE_MARKDOWN_FORMATTING = /(~~|\*\*|__)[^\r\n]+?\1|(\*|_)[^\r\n]+?\2/gu;
@@ -610,6 +613,7 @@ const isSafeGeneratedAccessValue = (value: string): boolean => {
   if (
     INTERNAL_DOCUMENT_MARKERS.test(normalized)
     || INLINE_MARKDOWN_HEADING.test(normalized)
+    || INLINE_ESCAPED_MARKDOWN_HEADING.test(normalized)
     || /�|Ã.|Â.|â[\u0080-\u00bf]|ð[\u0080-\u00bf]|&(?:#\d+|#x[\da-f]+|[a-z]+);/iu.test(normalized)
     || SOURCE_ERROR.test(normalized)
     || /<\/?[a-z][^>]*>/iu.test(normalized)
@@ -742,6 +746,7 @@ const normalizePublicDisplayCandidateInternal = (value: unknown, allowInlineMark
     || isMarkdownRemnant(withoutMarkdownHeadings)
     || INTERNAL_DOCUMENT_MARKERS.test(decoded)
     || INLINE_MARKDOWN_HEADING.test(withoutMarkdownHeadings)
+    || INLINE_ESCAPED_MARKDOWN_HEADING.test(withoutMarkdownHeadings)
     || (!allowInlineMarkdown && hasInlineMarkdown(withoutMarkdownHeadings))) return null;
   const normalized = withoutMarkdownHeadings
     .replace(/[\u0000-\u001f\u007f]/g, " ")

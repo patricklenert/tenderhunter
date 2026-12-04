@@ -117,10 +117,27 @@ const portalSupportWall = [
   "Sofern größere Datenmengen verwendet werden sollen muss sich der Benutzer innerhalb der Servicezeiten an den Support der Betreiberin wenden.",
   "Ein Anspruch auf die Verwendung größere Datenmengen besteht jedoch nicht.",
 ].join(" ");
-for (const invalid of ["## Kurzinfo", "##Kurzinfo", "##Bekanntmachung", "## location", "## Bekanntmachung", "#", "... Dienstleistungen ## CPV-Codes ...", "[ROLLEN: bekanntmachung] [ROLLE: bekanntmachung] [DOKUMENT-ID: 51568]", "Formular — Auftragsbekanntmachung ...", "-", "--", "---", "- Verfahren - - - Lose - Ergebnisse - Verträge - - - -", "SERVICE.BUND.DE - Aktuelle Ausschreibungen", "Haupt-Navigations-Menü", "Meta-Navigation", "Andere Ausschreibungen im Bereich", "Verfahren Lose Ergebnisse Verträge", "Verfahren | Lose | Ergebnisse", "�ffentliche Ausschreibung", "�ffentliche Ausschreibung Ã–ffentliche Straße", "HüpstedtVergabeartBeschränkte AusschreibungAngebotsfrist03.08.2026", "<p>Portaltext</p>", "Die angegebene URL (https://example.test) gibt einen 404-Fehler zurück. Es liegen keine Ausschreibungsdaten vor.", "{{description}}", "Anmelden", "Alle Ausschreibungen", "Login", "Log in", "Sign in", "Anmeldung", "Registrieren", "Registrierung", "Formblatt 1", "Anmelden erforderlich, um Zugriff zu erhalten", "Bitte melden Sie sich an, um die vollständigen Vergabeunterlagen einzusehen.", "Sie müssen sich anmelden, um die vollständigen Ausschreibungsunterlagen herunterzuladen.", "Eine Teilnahme ist erforderlich, um die Vergabeunterlagen einzusehen.", portalSupportWall, "Fliesenarbeiten Epoxidharzbeschichtung (GTL", "Ort", "Ort:", "Ort: ", "Standort:", "Stadt", "Land", "Region", "Adresse", "PLZ", "Lieferort:", "Ausführungszeitraum:", "Ausführungszeit:"]) {
+for (const invalid of ["## Kurzinfo", "##Kurzinfo", "##Bekanntmachung", "## location", "## Bekanntmachung", "#", "\\#\\# Foo", "Foo \\#\\# Bar", "\\#\\#", "... Dienstleistungen ## CPV-Codes ...", "[ROLLEN: bekanntmachung] [ROLLE: bekanntmachung] [DOKUMENT-ID: 51568]", "Formular — Auftragsbekanntmachung ...", "-", "--", "---", "- Verfahren - - - Lose - Ergebnisse - Verträge - - - -", "SERVICE.BUND.DE - Aktuelle Ausschreibungen", "Haupt-Navigations-Menü", "Meta-Navigation", "Andere Ausschreibungen im Bereich", "Verfahren Lose Ergebnisse Verträge", "Verfahren | Lose | Ergebnisse", "�ffentliche Ausschreibung", "�ffentliche Ausschreibung Ã–ffentliche Straße", "HüpstedtVergabeartBeschränkte AusschreibungAngebotsfrist03.08.2026", "<p>Portaltext</p>", "Die angegebene URL (https://example.test) gibt einen 404-Fehler zurück. Es liegen keine Ausschreibungsdaten vor.", "{{description}}", "Anmelden", "Alle Ausschreibungen", "Login", "Log in", "Sign in", "Anmeldung", "Registrieren", "Registrierung", "Formblatt 1", "Anmelden erforderlich, um Zugriff zu erhalten", "Bitte melden Sie sich an, um die vollständigen Vergabeunterlagen einzusehen.", "Sie müssen sich anmelden, um die vollständigen Ausschreibungsunterlagen herunterzuladen.", "Eine Teilnahme ist erforderlich, um die Vergabeunterlagen einzusehen.", portalSupportWall, "Fliesenarbeiten Epoxidharzbeschichtung (GTL", "Ort", "Ort:", "Ort: ", "Standort:", "Stadt", "Land", "Region", "Adresse", "PLZ", "Lieferort:", "Ausführungszeitraum:", "Ausführungszeit:"]) {
   if (normalizePublicDisplayCandidate(invalid) !== null) {
     throw new Error(`Ungültiger öffentlicher Kandidat wurde akzeptiert: ${invalid}`);
   }
+}
+// Escaped heading remnants (`\#\# …`) render as literal `#` headings in the
+// markdown renderer, so they must fail the validator and the canonical gate.
+const escapedHeadingMarkdown = "- **Zusammenfassung:** Foo \\#\\# Bar";
+if (isCanonicalPublicDescriptionMarkdown(escapedHeadingMarkdown)) {
+  throw new Error("Escaped-Heading-Rest in kanonischem Markdown wird nicht verworfen");
+}
+const escapedHeadingSummaryMarkdown = buildTenderDescriptionMarkdown({
+  summary: "Foo ## Bar",
+  requirements: ["Lieferung und Montage von Innentüren"],
+});
+if (/Foo ## Bar|\\\#\\\#/.test(escapedHeadingSummaryMarkdown)
+  || /(^|\n)- \*\*Zusammenfassung:\*\*/.test(escapedHeadingSummaryMarkdown)) {
+  throw new Error("Beschreibungsmarkdown übernimmt Heading-Reste aus der Zusammenfassung");
+}
+if (normalizePublicDisplayCandidate("Auftrag \\#12 mit Los \\#3") !== "Auftrag \\#12 mit Los \\#3") {
+  throw new Error("Legitime #-Zeichen in dynamischen Fakten wurden zu aggressiv verworfen");
 }
 const accessOnlyDescriptionCandidates = [
   "Bitte melden Sie sich an, um an diesem Verfahren teilzunehmen.",
