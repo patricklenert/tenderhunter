@@ -26,6 +26,7 @@ import {
   isPopulatedTenderNotice,
   mergePublicTextListWithFallback,
   normalizePublicDisplayCandidate,
+  normalizePublicDisplayCandidateForMarkdownEscaping,
   normalizePublicTextList,
   normalizePublicProcedureCandidate,
   isPublicNavigationSummary as isSharedPublicNavigationSummary,
@@ -365,6 +366,30 @@ if (normalizePublicDisplayCandidate("--") !== null
   || pickValidatedPublicCandidate("— — —", cleanText) !== cleanText
   || projectPublicDisplayFields({ location: ["##", "55116 Mainz"] }).location !== "55116 Mainz") {
   throw new Error("Ungültiger Standort oder Summary-Separator blieb sichtbar oder blockierte den Fallback");
+}
+// Legitime deutsche Inhalte mit mehreren eigenständigen Strichen dürfen nicht
+// als Markdown-Rest verworfen werden: Die generierte Access-Limited-Zusammen­
+// fassung nutzt einen strichgetrennten Los-Titel (Tender #53993), und
+// zusammengeführte Los-Listen sind echter Leistungstext (Tender #57025).
+const dashyAccessFallback = getPublicAccessLimitedFallback({
+  title: "Neubau Sporthalle Zur Ahrensdorfer Heide 11 in Ludwigsfelde - Los 20 - Tischlerarbeiten - Innentüren",
+  factsText: "Auftraggeber: Stadt Ludwigsfelde; Verfahren: Offenes Verfahren; Angebotsfrist: 23.12.2026 09:00",
+  evidenceText: "Auftraggeber: Stadt Ludwigsfelde; Verfahren: Offenes Verfahren; Angebotsfrist: 23.12.2026 09:00",
+  explicitlyAccessLimited: true,
+});
+if (!dashyAccessFallback?.description
+  || normalizePublicDisplayCandidate(dashyAccessFallback.description) !== dashyAccessFallback.description
+  || normalizePublicDisplayCandidateForMarkdownEscaping(dashyAccessFallback.description) === null
+  || pickValidatedPublicSummaryForTender(
+    "Neubau Sporthalle Ludwigsfelde",
+    "Stadt Ludwigsfelde",
+    dashyAccessFallback.description,
+  ) !== dashyAccessFallback.description) {
+  throw new Error("Generierte Access-Limited-Zusammenfassung mit strichgetrenntem Los-Titel wurde als Markdown-Rest verworfen");
+}
+const gluedLotDescription = "Beschaffungsgegenstand ist Los 1: - die Beschaffung eines Vertriebshintergrundsystems (VHGS) - die Beschaffung von zum VHGS zugehörigen Bordrechnern/Fahrscheindruckern Los 2: - die Beschaffung von Multifunktionsanzeigen in den Fahrzeugen (MFA)";
+if (normalizePublicDisplayCandidate(gluedLotDescription) !== gluedLotDescription) {
+  throw new Error("Zusammengeführte Los-Liste mit eigenständigen Strichen wurde als Markdown-Rest verworfen");
 }
 if (normalizePublicDisplayCandidate("Die Schule wird saniert – die Arbeiten erfolgen im laufenden Betrieb.")
   !== "Die Schule wird saniert – die Arbeiten erfolgen im laufenden Betrieb.") {

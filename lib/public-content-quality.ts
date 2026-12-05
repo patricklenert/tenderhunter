@@ -494,13 +494,30 @@ export const isRawPortalDescription = (value: string): boolean => {
     || isPublicDocumentArtifact(normalized);
 };
 
+const isJunkSeparatorSegment = (segment: string): boolean => {
+  const trimmed = segment.trim();
+  if (!trimmed) return true;
+  return isPublicNavTabToken(trimmed)
+    || STANDALONE_FIELD_LABEL.test(trimmed)
+    || PLACEHOLDER.test(trimmed)
+    || /^#{1,6}$/u.test(trimmed)
+    || /^[-–—_=|#*+:\s]+$/u.test(trimmed);
+};
+
+const SEPARATOR_TOKEN_SPLIT = /(?:^|\s)[-–—_=|]{1,3}(?=\s|$)/;
 const isMarkdownRemnant = (value: string): boolean => {
   const lines = value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
   const separatorTokens = value.match(/(?:^|\s)[-–—_=|]{1,3}(?=\s|$)/g) ?? [];
   return lines.length === 0
     || lines.some((line) => /^#{1,6}(?:\s|$)/.test(line) || /^[-*+]\s/.test(line))
     || lines.some((line) => /^[-–—_=|#*+:\s]+$/u.test(line))
-    || separatorTokens.length >= 3
+    // Several standalone separators alone are not proof of a remnant: real
+    // German scope text such as "Neubau … - Los 20 - Tischlerarbeiten" or
+    // glued lot lists ("Los 1: - x Los 2: - y") use them too. Only reject
+    // when every segment between the separators is junk (nav tabs, bare
+    // labels, placeholders, pure separators) — never genuine prose.
+    || (separatorTokens.length >= 3
+      && value.split(SEPARATOR_TOKEN_SPLIT).every(isJunkSeparatorSegment))
     || isPublicNavVocabularyCandidate(value);
 };
 
@@ -752,11 +769,19 @@ const normalizePublicDisplayCandidateInternal = (value: unknown, allowInlineMark
     .replace(/[\u0000-\u001f\u007f]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+  // Generated access summaries are produced by this system and parsed
+  // strictly, so validate them before the generic remnant gate: legitimate
+  // facts such as "Neubau … - Los 20 - Tischlerarbeiten" contain several
+  // standalone dashes and must not be rejected as markdown remnants.
+  const generated = normalizeGeneratedAccessLimitedSummary(normalized);
+  if (generated === null) return null;
+  if (generated !== undefined) {
+    if (generated.length > 5_000 || hasUnbalancedDelimiters(generated)) return null;
+    return generated;
+  }
   const procedureNormalized = normalizeProcedurePortalFragment(stripKnownPublicArtifactSuffix(normalized));
   if (!procedureNormalized) return null;
-  const generated = normalizeGeneratedAccessLimitedSummary(procedureNormalized);
-  if (generated === null) return null;
-  const candidate = generated ?? procedureNormalized;
+  const candidate = procedureNormalized;
   if (!candidate || candidate.length > 5_000 || hasUnbalancedDelimiters(candidate)) return null;
   if (/�|Ã.|Â.|â[\u0080-\u00bf]|ð[\u0080-\u00bf]|&(?:#[\da-z]+|[a-z][\w-]*);/iu.test(candidate)) return null;
   if (SOURCE_ERROR.test(candidate)) return null;
