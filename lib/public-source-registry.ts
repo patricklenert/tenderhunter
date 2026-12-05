@@ -23,6 +23,17 @@ const DISABLED_SOURCES: Record<string, string> = {
   // Cosinex rebuilt vergabe.stadt-koeln.de without a CPV overview (2026-09):
   // categoryOverview answers 200 with zero cpvCode links, search.do answers 400.
   "nrw-stadt-koeln": "Cosinex-Portal umgebaut: keine CPV-Listung mehr, Search-Endpoint liefert 400 (seit 2026-09).",
+  // dtvp.de projectForwarding.do detail URLs redirect to the Keycloak login
+  // ("Anmeldung fuer Unternehmen") since 2026-12: every detail is blocked, the
+  // cursor stalled at page 2492 with ~1500 pending details. dtvp content is
+  // covered by the service.bund.de RSS (bund-rss) instead.
+  dtvp: "Detail-URLs leiten auf die Keycloak-Anmeldung weiter (seit 2026-12), 0 verwertbare Details; Inhalte laufen ueber service.bund.de RSS (bund-rss).",
+  // vergabe.niedersachsen.de project rooms answer the access gate "Um Zugriff
+  // auf dieses Modul zu erhalten" (participation_required) in the browser since
+  // the Satellite frontend change (~2026-07); the welcome table only lists
+  // Ex-ante/Ex-post announcements without deadlines. 71 tenders (06-07/2026),
+  // zero qualified, nothing since.
+  niedersachsen: "Projektraeume antworten mit Zugriffs-Gate seit Frontend-Umbau (~2026-07); Liste enthaelt nur Ex-ante/Ex-post-Meldungen ohne Fristen, 0 qualifizierte Ausschreibungen seit 2026-07.",
 };
 
 export const getPublicSourceDisabledReason = (sourceKey: string): string | null =>
