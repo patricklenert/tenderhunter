@@ -511,6 +511,13 @@ const PUBLIC_PORTAL_LISTING_RESERVE_MS = 3 * 60 * 1000;
 const PUBLIC_PORTAL_ATTEMPT_RESERVE_MS = 60 * 1000;
 
 /**
+ * Rough per-page cost of the evergabe-online SPA skip walk (goto with
+ * domcontentloaded + stable-content read). Used to estimate whether a deep
+ * cursor position is still reachable within the remaining portal budget.
+ */
+const EVERGABE_ONLINE_SKIP_WALK_PAGE_MS = 6_000;
+
+/**
  * Per-portal-run deadline scope. Each portal scraper run gets its own deadline
  * via runWithPublicPortalTimeout; AsyncLocalStorage keeps concurrent worker
  * lanes isolated. (A process-global deadline let one portal's cleanup cancel
@@ -2974,6 +2981,22 @@ async function scrapeEvergabeOnline(cursor: PublicSourceCursor | null): Promise<
       currentUrl = rootUrl;
 
       while (pageNumber < startPage) {
+        // The SPA has no direct page URLs: reaching a deep cursor position
+        // re-walks every listing page from page 1. A deep walk costs minutes
+        // and cannot fit the remaining portal budget — every run then died in
+        // the hard "Portal-Timeout" before listing anything (the source froze
+        // on page 88 for weeks). When the stored page is out of reach,
+        // restart the sweep from page 1 so the source harvests fresh
+        // listings instead of timing out forever.
+        const skipRemainingMs = publicPortalDeadlineRemainingMs();
+        const walkNeedMs = (startPage - pageNumber) * EVERGABE_ONLINE_SKIP_WALK_PAGE_MS + PUBLIC_PORTAL_ATTEMPT_RESERVE_MS;
+        if (skipRemainingMs !== null && skipRemainingMs < walkNeedMs) {
+          console.log(`[public-scraper] evergabe-online: Skip-Walk zu Seite ${startPage} passt nicht ins Budget (${Math.round(skipRemainingMs / 1000)}s), starte neu ab Seite 1`);
+          startPage = 1;
+          pageNumber = 1;
+          currentUrl = rootUrl;
+          break;
+        }
         const response = await page.goto(currentUrl, { waitUntil: "domcontentloaded", timeout: 30000 });
         if (response && response.status() >= 400) throw new Error(`evergabe-online listing HTTP ${response.status()}`);
         const { html, url } = await readPageHtml(response);
@@ -2989,6 +3012,13 @@ async function scrapeEvergabeOnline(cursor: PublicSourceCursor | null): Promise<
       }
 
       for (let pageIndex = 0; pageIndex < settings.publicPaginationPages; pageIndex += 1) {
+        // Stop the sweep in time to still assemble and commit the cursor;
+        // pages the budget could not cover stay pending for the next run.
+        const listingRemainingMs = publicPortalDeadlineRemainingMs();
+        if (listingRemainingMs !== null && listingRemainingMs < PUBLIC_PORTAL_ATTEMPT_RESERVE_MS) {
+          console.log(`[public-scraper] evergabe-online: Portal-Budget knapp, beende Listing nach ${pagesFetched} Seite(n)`);
+          break;
+        }
         const response = await page.goto(currentUrl, { waitUntil: "domcontentloaded", timeout: 30000 });
         if (response && response.status() >= 400) throw new Error(`evergabe-online listing HTTP ${response.status()}`);
         const { html, url } = await readPageHtml(response);
