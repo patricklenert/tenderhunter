@@ -148,7 +148,10 @@ export const cursorPendingDetails = (
 };
 
 export const isPermanentPublicSourceError = (error: string | null | undefined): boolean =>
-  Boolean(error && /\b(?:403|404)\b|not found|nicht gefunden/iu.test(error));
+  Boolean(
+    error
+    && /\b(?:403|404|418)\b|not found|nicht gefunden|access denied|cloudwaf|no cpv codes|keine cpv/iu.test(error),
+  );
 
 /** A pending detail reference is due when it is neither blocked nor backoff-deferred. */
 const isDueDetailReference = (reference: PublicDetailReference, nowMs: number): boolean => {

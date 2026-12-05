@@ -4,6 +4,7 @@ import { processNextJob, cleanupExpiredTenders, cleanupExpiredUsTenders, recover
 import { enqueueJob, getCriticalJobTypeOrder, isCriticalJobType, PUBLIC_CONTINUATION_PRIORITY, reapStaleJobs, sanitizeErrorMessage, type JobLane } from "@/lib/queue";
 import { serializeSourceItems } from "@/lib/tender-sources";
 import { buildPublicContinuationJobKey, shouldRetryFailedPublicFullRun, shouldSchedulePublicContinuation, shouldWaitForPublicContinuations } from "@/lib/public-pagination";
+import { getPublicSourceDefinition } from "@/lib/public-source-registry";
 import { JOB_CRAWL, JOB_SCRAPE_PUBLIC, JOB_SCRAPE_US, type JsonValue } from "@/lib/types";
 import { closeDatabase, db } from "@/lib/db";
 import { jobs, publicScrapeRuns, publicSourceCursors } from "@/lib/schema";
@@ -121,7 +122,7 @@ const shouldEnqueuePublicScrape = async (): Promise<boolean> => {
 
   if (lastRun[0].status === "partial") {
     const continuation = await loadPublicContinuationCursors();
-    if (continuation.some((row) => shouldSchedulePublicContinuation(
+    if (continuation.some((row) => !getPublicSourceDefinition(row.sourceKey)?.disabled && shouldSchedulePublicContinuation(
       row.cursorJson as Record<string, JsonValue>,
       row.exhausted,
       row.continuationRequired,
@@ -173,7 +174,7 @@ const enqueuePublicContinuationsIfNeeded = async (): Promise<void> => {
     const cursors = await loadPublicContinuationCursors();
 
     for (const cursor of cursors.filter((row) => (
-      shouldSchedulePublicContinuation(
+      !getPublicSourceDefinition(row.sourceKey)?.disabled && shouldSchedulePublicContinuation(
         row.cursorJson as Record<string, JsonValue>,
         row.exhausted,
         row.continuationRequired,

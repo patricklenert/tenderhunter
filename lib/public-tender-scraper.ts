@@ -1,5 +1,6 @@
 import OpenAI from "openai";
 import * as cheerio from "cheerio";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { closeTrackedBrowserContext, createTrackedBrowserContext, isRecoverableBrowserError, readStablePageContent, retryOnceOnRecoverableBrowserError, scrapeWebsite, htmlToBasicMarkdown, type ScrapedPage } from "@/lib/firecrawl";
 import { callLLM } from "@/lib/llm";
 import { classifyTenderRelevance } from "@/lib/tender-relevance";
@@ -509,23 +510,34 @@ const PUBLIC_PORTAL_LISTING_RESERVE_MS = 3 * 60 * 1000;
 /** Safety margin so the final in-flight attempt and the result assembly finish before the hard timeout. */
 const PUBLIC_PORTAL_ATTEMPT_RESERVE_MS = 60 * 1000;
 
-let publicPortalDeadlineMs: number | null = null;
+/**
+ * Per-portal-run deadline scope. Each portal scraper run gets its own deadline
+ * via runWithPublicPortalTimeout; AsyncLocalStorage keeps concurrent worker
+ * lanes isolated. (A process-global deadline let one portal's cleanup cancel
+ * another lane's budget, so detail queues kept scraping until the hard portal
+ * timeout discarded the whole result — ted lost every attempt for weeks.)
+ */
+const publicPortalRunStore = new AsyncLocalStorage<{ deadlineMs: number }>();
+
+/** Result assembly (cursor build + logging) needs this much time after the last detail attempt. */
+const PUBLIC_PORTAL_RESULT_RESERVE_MS = 30 * 1000;
 
 /**
- * Opens a per-portal budget; called by scrapeAllPublicTenders around each portal
- * scraper. The optional timeout override exists for tests of the deadline path.
+ * Runs `fn` inside its own portal budget; the hard timeout itself is still
+ * enforced by the caller's Promise.race. The optional timeout override exists
+ * for tests of the deadline path.
  */
-export const beginPublicPortalRun = (timeoutMs: number = PUBLIC_PORTAL_TIMEOUT_MS): void => {
-  publicPortalDeadlineMs = Date.now() + timeoutMs;
-};
-
-export const endPublicPortalRun = (): void => {
-  publicPortalDeadlineMs = null;
-};
+export const runWithPublicPortalTimeout = <T>(
+  timeoutMs: number = PUBLIC_PORTAL_TIMEOUT_MS,
+  fn: () => Promise<T>,
+): Promise<T> => publicPortalRunStore.run({ deadlineMs: Date.now() + timeoutMs }, fn);
 
 /** Milliseconds left in the current portal run, or null when no portal run is active. */
-export const publicPortalDeadlineRemainingMs = (): number | null =>
-  publicPortalDeadlineMs === null ? null : publicPortalDeadlineMs - Date.now();
+export const publicPortalDeadlineRemainingMs = (): number | null => {
+  const store = publicPortalRunStore.getStore();
+  if (!store) return null;
+  return store.deadlineMs - Date.now();
+};
 
 const boundPersistedPendingDetails = (
   pendingDetails: PublicDetailReference[],
@@ -534,6 +546,40 @@ const boundPersistedPendingDetails = (
   const blocked = pendingDetails.filter((reference) => reference.blocked);
   return [...due, ...blocked.slice(-MAX_PERSISTED_BLOCKED_DETAILS)];
 };
+
+/**
+ * Hard cap for a single detail attempt. A hung attempt (browser slot wait,
+ * stalled portal) would otherwise outlive the portal run and let the hard
+ * timeout discard the whole result; the cap makes the attempt retryable and
+ * lets the run return in time to commit its cursor. Without a portal run
+ * (direct script usage) the attempt runs unbounded as before.
+ */
+export async function runDetailAttemptWithBudget(
+  handler: (reference: PublicDetailReference) => Promise<DetailOutcome>,
+  attempt: PublicDetailReference,
+  key: string,
+): Promise<DetailOutcome> {
+  const deadlineRemainingMs = publicPortalDeadlineRemainingMs();
+  if (deadlineRemainingMs === null) return handler(attempt);
+  const budgetMs = deadlineRemainingMs - PUBLIC_PORTAL_RESULT_RESERVE_MS;
+  if (budgetMs <= 0) {
+    throw new Error(`Detail-Attempt-Reserve verbraucht (${key})`);
+  }
+  let attemptTimer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      handler(attempt),
+      new Promise<DetailOutcome>((_, reject) => {
+        attemptTimer = setTimeout(
+          () => reject(new Error(`Detail-Attempt-Timeout nach ${Math.round(budgetMs / 1000)}s (${key})`)),
+          budgetMs,
+        );
+      }),
+    ]);
+  } finally {
+    if (attemptTimer) clearTimeout(attemptTimer);
+  }
+}
 
 export async function processDetailQueue(
   references: PublicDetailReference[],
@@ -583,7 +629,7 @@ export async function processDetailQueue(
     detailAttempted += 1;
     let outcome: DetailOutcome;
     try {
-      outcome = await handler(attempt);
+      outcome = await runDetailAttemptWithBudget(handler, attempt, reference.key);
     } catch (error) {
       console.warn(`[public-scraper] Detail-Queue Fehler (${reference.key}):`, error);
       outcome = { tender: null, retryable: true };
@@ -4317,19 +4363,35 @@ export async function scrapeNetPortal(config: NetServerConfig, cursor: PublicSou
         signal: AbortSignal.timeout(20000),
       });
 
+      let html: string;
       if (response.ok) {
-        return await readPublicResponseText(response);
+        html = await readPublicResponseText(response);
+      } else {
+        // Fallback for portals with bot protection (F5 BIG-IP etc.).
+        console.log(`[public-scraper] ${config.name}: fetch gab ${response.status}, versuche curl...`);
+        const { execSync } = await import("child_process");
+        html = decodePublicResponseBytes(execSync(`curl -s -L -H "User-Agent: ${UA}" "${url}"`, {
+          maxBuffer: 5 * 1024 * 1024,
+          timeout: 25000,
+        }));
       }
 
-      // Fallback for portals with bot protection (F5 BIG-IP etc.).
-      console.log(`[public-scraper] ${config.name}: fetch gab ${response.status}, versuche curl...`);
-      const { execSync } = await import("child_process");
-      const fallbackHtml = decodePublicResponseBytes(execSync(`curl -s -L -H "User-Agent: ${UA}" "${url}"`, {
-        maxBuffer: 5 * 1024 * 1024,
-        timeout: 25000,
-      }));
-      if (!fallbackHtml.trim()) throw new Error(`${config.name}: listing returned no content after HTTP ${response.status}`);
-      return fallbackHtml;
+      // AWS WAF answers 202 with a JS challenge body (window.awsWafCookieDomainList)
+      // that plain fetch counts as ok but cannot solve — the browser executes the
+      // challenge and receives the real listing (verified for sachsen-vergabe.de).
+      const isWafChallengeBody = (body: string): boolean =>
+        /awsWafCookieDomainList|goku_props|window\.goku|aws-waf-token/i.test(body);
+      if (response.status === 202 || isWafChallengeBody(html) || !html.trim()) {
+        console.log(`[public-scraper] ${config.name}: WAF-Challenge/leerer Body (HTTP ${response.status}), versuche Browser-Fallback...`);
+        const browserPage = await scrapeWebsite(url, { onlyMainContent: false, waitMs: 4000 });
+        const browserHtml = browserPage.html ?? "";
+        if (!browserHtml.trim() || isWafChallengeBody(browserHtml)) {
+          throw new Error(`${config.name}: listing returned no usable content after HTTP ${response.status} (WAF-Challenge auch im Browser)`);
+        }
+        return browserHtml;
+      }
+
+      return html;
     };
 
     const pageHtmls: Array<{ url: string; html: string }> = [];
@@ -5837,7 +5899,7 @@ export async function scrapeAllPublicTenders(
 
   const selectedScrapers = sourceFilter
     ? scrapers.filter((scraper) => scraper.name === sourceFilter)
-    : scrapers;
+    : scrapers.filter((scraper) => !getPublicSourceDefinition(scraper.name)?.disabled);
   if (sourceFilter && selectedScrapers.length === 0) {
     throw new Error(`Unbekannte Public-Quelle: ${sourceFilter}`);
   }
@@ -5857,19 +5919,21 @@ export async function scrapeAllPublicTenders(
     let sourceRun: ScrapeResult["sourceRuns"][number] | undefined;
     const cursorBefore = normalizeCursor(sourceCursors[scraper.name]);
     console.log(`[public-scraper] ${scraper.name}: Starte Scrape...`);
-    // Publish the hard timeout as a deadline so detail queues stop early and
-    // their attempts survive (the cursor is only committed on a clean return).
-    beginPublicPortalRun();
     try {
       warnHandle = setTimeout(() => {
         console.warn(`[public-scraper] ${scraper.name}: laeuft seit >${PORTAL_WARN_MS / 1000}s, eventuell haengend...`);
       }, PORTAL_WARN_MS);
-      const result = await Promise.race([
-        scraper.fn(cursorBefore),
-        new Promise<never>((_, reject) => {
-          timeoutHandle = setTimeout(() => reject(new Error(`Portal-Timeout nach ${PUBLIC_PORTAL_TIMEOUT_MS / 1000}s`)), PUBLIC_PORTAL_TIMEOUT_MS);
-        }),
-      ]);
+      // Each portal run gets its own deadline scope (AsyncLocalStorage), so
+      // concurrent worker lanes cannot cancel each other's budget; detail
+      // queues stop early and their attempts survive the hard timeout.
+      const result = await runWithPublicPortalTimeout(PUBLIC_PORTAL_TIMEOUT_MS, () =>
+        Promise.race([
+          scraper.fn(cursorBefore),
+          new Promise<never>((_, reject) => {
+            timeoutHandle = setTimeout(() => reject(new Error(`Portal-Timeout nach ${PUBLIC_PORTAL_TIMEOUT_MS / 1000}s`)), PUBLIC_PORTAL_TIMEOUT_MS);
+          }),
+        ]),
+      );
       const unexpectedEmpty = isUnexpectedEmptyPublicSourceResult({
         emptyAllowed: getPublicSourceDefinition(scraper.name)?.emptyAllowed ?? false,
         tenderCount: result.tenders.length,
@@ -5956,7 +6020,6 @@ export async function scrapeAllPublicTenders(
       console.error(`[public-scraper] ${scraper.name} fehlgeschlagen nach ${duration}ms:`, error);
       bySource[scraper.name] = 0;
     } finally {
-      endPublicPortalRun();
       if (warnHandle) clearTimeout(warnHandle);
       if (timeoutHandle) clearTimeout(timeoutHandle);
     }

@@ -5,7 +5,28 @@ export type PublicSourceDefinition = {
   label: string;
   emptyAllowed: boolean;
   supportsContinuation: boolean;
+  /** Sources whose portal is permanently dead or blocks the server: runs and continuations skip them. */
+  disabled?: boolean;
+  disabledReason?: string;
 };
+
+/**
+ * Sources that are switched off permanently. Scheduler ticks and full runs
+ * must not spend browser/fetch budget (and retry backoff loops) on portals
+ * that cannot return tenders anymore.
+ */
+const DISABLED_SOURCES: Record<string, string> = {
+  // evergabe.de: CloudWAF (T-Systems OTC) blocks the server since 2026-08 —
+  // plain fetch answers HTTP 418, the browser gets nginx 403; the portal
+  // delivered 2 tenders in total.
+  evergabe: "Portal blockiert Server-IP mit CloudWAF (HTTP 418 via fetch, 403 via Browser) seit 2026-08.",
+  // Cosinex rebuilt vergabe.stadt-koeln.de without a CPV overview (2026-09):
+  // categoryOverview answers 200 with zero cpvCode links, search.do answers 400.
+  "nrw-stadt-koeln": "Cosinex-Portal umgebaut: keine CPV-Listung mehr, Search-Endpoint liefert 400 (seit 2026-09).",
+};
+
+export const getPublicSourceDisabledReason = (sourceKey: string): string | null =>
+  DISABLED_SOURCES[sourceKey] ?? null;
 
 const FIXED_SOURCES: Record<string, PublicSourceDefinition> = {
   "berlin-html": { sourceKey: "berlin-html", label: "Berlin", emptyAllowed: false, supportsContinuation: true },
@@ -305,9 +326,20 @@ const sourceKeyFromHost = (value: string): string | null => {
 export const getPublicSourceDefinition = (sourceKey: string): PublicSourceDefinition | null => {
   const key = normalizeSourceToken(sourceKey);
   const canonicalKey = SOURCE_ALIASES[key] ?? key;
-  if (FIXED_SOURCES[canonicalKey]) return FIXED_SOURCES[canonicalKey];
+  const disabledReason = getPublicSourceDisabledReason(canonicalKey);
+  if (FIXED_SOURCES[canonicalKey]) {
+    return disabledReason
+      ? { ...FIXED_SOURCES[canonicalKey], disabled: true, disabledReason }
+      : FIXED_SOURCES[canonicalKey];
+  }
   if (DYNAMIC_SOURCES.has(canonicalKey)) {
-    return { sourceKey: canonicalKey, label: canonicalKey, emptyAllowed: false, supportsContinuation: true };
+    return {
+      sourceKey: canonicalKey,
+      label: canonicalKey,
+      emptyAllowed: false,
+      supportsContinuation: true,
+      ...(disabledReason ? { disabled: true, disabledReason } : {}),
+    };
   }
   return null;
 };
