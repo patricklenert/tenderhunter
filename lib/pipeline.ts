@@ -52,7 +52,7 @@ import {
   type ExtractedTender,
 } from "@/lib/public-tender-scraper";
 import { buildPublicContinuationJobKey, cursorNumber, resolvePublicSourcePersistenceError, shouldCommitPublicCursor, shouldSchedulePublicContinuation, type PublicSourceCursor } from "@/lib/public-pagination";
-import { resolvePublicSourceKey } from "@/lib/public-source-registry";
+import { getPublicSourceDefinition, resolvePublicSourceKey } from "@/lib/public-source-registry";
 import { scrapeAllUsTenders, type UsExtractedTender } from "@/lib/us-tender-scraper";
 import { dedupeUsAttachments } from "@/lib/us/types";
 import { categorizeUsTender } from "@/lib/us/categorize";
@@ -5057,6 +5057,9 @@ export const runScrapePublicTenders = async (payload: Record<string, JsonValue>)
     });
 
     for (const sourceKey of continuationSources) {
+      // Disabled sources stay parked: neither a full run nor a leftover
+      // continuation job may re-enqueue them.
+      if (getPublicSourceDefinition(sourceKey)?.disabled) continue;
       try {
           await enqueueJob(JOB_SCRAPE_PUBLIC, { source: sourceKey }, {
             // The current continuation is still running here. A source-only
