@@ -16,7 +16,7 @@
  * Usage: npx tsx --tsconfig tsconfig.json scripts/backfill-missing-content-reparse.ts [--apply] [--limit=N]
  * Without --apply it is a dry run: it prints the matching count and a sample.
  */
-import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { db } from "../lib/db";
 import { documents, tenders } from "../lib/schema";
 import { queueTenderProcessing } from "../lib/pipeline";
@@ -29,6 +29,9 @@ const limit = limitArg ? Math.max(1, Number.parseInt(limitArg.slice("--limit=".l
 const matchingConditions = and(
   inArray(tenders.qualityStatus, ["candidate", "qualified"]),
   isNull(tenders.duplicateOfTenderId),
+  // Tenders this script already reset stay out (their fetch/parse generation
+  // is still in flight; raw_text only fills after the drain).
+  or(isNull(tenders.readinessReason), ne(tenders.readinessReason, "backfill-reparse")),
   or(
     isNull(tenders.rawText),
     sql`length(btrim(${tenders.rawText})) < 50`,
