@@ -1,3 +1,9 @@
+## Runtime access (docker)
+
+- Postgres is NOT published to the host. Query it with `docker exec tenderhunter-postgres psql -U tenderhunter -d tenderhunter`. Host-side tsx scripts cannot reach the DB; run DB-touching scripts inside a container instead: `docker exec -w /app tenderhunter-worker node_modules/.bin/tsx scripts/<script>.ts` (the worker and app containers carry `/app` with DATABASE_URL set).
+- Containers run the code baked into the image at build time (worker: `node --import tsx scripts/worker.ts`). Code changes take effect only after `docker compose build` + `docker compose up -d app worker`. Backfill/maintenance scripts that enqueue pipeline work must run only AFTER the container has the matching code.
+- Pure-logic tests run on the host: `npx tsx --tsconfig tsconfig.json scripts/test-*.ts` (`tsx -e` produces no output — write a file instead).
+
 ## graphify
 
 This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
