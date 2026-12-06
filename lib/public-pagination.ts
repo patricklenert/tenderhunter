@@ -147,6 +147,38 @@ export const cursorPendingDetails = (
   });
 };
 
+/**
+ * Successfully fetched (or terminally dead) detail keys, remembered per source
+ * so a later listing walk does not rebuild them as fresh references. Without
+ * this memory a source that drains its pending queue below the detail limit
+ * re-walks its first listing page and re-adds every listed row as an
+ * attempts=0 reference — an endless list↔drain cycle that re-fetched the same
+ * details several times per hour. Bounded FIFO like blocked refs: entries age
+ * out, and tenders whose deadline passed are deleted anyway.
+ */
+export const MAX_PROCESSED_DETAIL_KEYS = 5000;
+
+export const cursorProcessedDetailKeys = (
+  cursor: PublicSourceCursor | null | undefined,
+): string[] => {
+  const value = cursor?.processedDetailKeys;
+  if (!Array.isArray(value)) return [];
+  return value.filter((entry): entry is string => typeof entry === "string" && entry.length > 0);
+};
+
+export const mergeProcessedDetailKeys = (
+  previous: string[],
+  additions: readonly string[],
+): string[] => {
+  const merged = new Set(previous);
+  for (const key of additions) {
+    if (key) merged.add(key);
+  }
+  if (merged.size <= MAX_PROCESSED_DETAIL_KEYS) return Array.from(merged);
+  // FIFO: keep the most recent keys once the cap is reached.
+  return Array.from(merged).slice(-MAX_PROCESSED_DETAIL_KEYS);
+};
+
 export const isPermanentPublicSourceError = (error: string | null | undefined): boolean =>
   Boolean(
     error

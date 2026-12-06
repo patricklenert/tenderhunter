@@ -1074,7 +1074,7 @@ const queueTenderStage = async (
   );
 };
 
-const queueTenderProcessing = async (tenderId: number, retryKey?: string): Promise<void> => {
+export const queueTenderProcessing = async (tenderId: number, retryKey?: string): Promise<void> => {
   const tenderRows = await db
     .select({
       url: tenders.url,
@@ -5056,10 +5056,25 @@ export const runScrapePublicTenders = async (payload: Record<string, JsonValue>)
       }).where(eq(publicScrapeRuns.id, runId));
     });
 
+    // Sources already carrying a pending/running continuation must not get a
+    // second one: the per-run job key bypasses job-key dedupe, so without
+    // this check every overlapping run stacked another same-source job (the
+    // scheduler's activeContinuationSources check only guards its own path).
+    const activeContinuationRows = await db
+      .select({ sourceKey: sql<string>`${jobs.payload} ->> 'source'` })
+      .from(jobs)
+      .where(and(
+        eq(jobs.type, JOB_SCRAPE_PUBLIC),
+        or(eq(jobs.status, "pending"), eq(jobs.status, "running")),
+        sql`${jobs.payload} ->> 'source' IS NOT NULL`,
+      ));
+    const activeContinuationSources = new Set(activeContinuationRows.map((row) => row.sourceKey));
     for (const sourceKey of continuationSources) {
       // Disabled sources stay parked: neither a full run nor a leftover
       // continuation job may re-enqueue them.
       if (getPublicSourceDefinition(sourceKey)?.disabled) continue;
+      if (activeContinuationSources.has(sourceKey)) continue;
+      activeContinuationSources.add(sourceKey);
       try {
           await enqueueJob(JOB_SCRAPE_PUBLIC, { source: sourceKey }, {
             // The current continuation is still running here. A source-only

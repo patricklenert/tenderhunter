@@ -35,9 +35,11 @@ import {
   cursorString,
   cursorPendingDetails,
   cursorPosition,
+  cursorProcessedDetailKeys,
   createPublicSourceCursorV2,
   encodeDtvpSearchHash,
   isUnexpectedEmptyPublicSourceResult,
+  mergeProcessedDetailKeys,
   publicDetailReference,
   sourceResult,
   type PublicCursorCommit,
@@ -479,6 +481,8 @@ interface DetailQueueResult {
   pendingDetails: PublicDetailReference[];
   detailAttempted: number;
   detailFailed: number;
+  /** Keys of references finalized in this run (fetched, blocked or dropped) — processed memory for the source cursor. */
+  succeededKeys: string[];
 }
 
 const retryDelayMs = (attempts: number): number => Math.min(60 * 60 * 1000, 2 ** Math.min(attempts, 10) * 1000);
@@ -595,6 +599,7 @@ export async function processDetailQueue(
 ): Promise<DetailQueueResult> {
   const tenders: ExtractedTender[] = [];
   const pendingDetails: PublicDetailReference[] = [];
+  const succeededKeys: string[] = [];
   let detailAttempted = 0;
   let detailFailed = 0;
   const now = Date.now();
@@ -628,6 +633,9 @@ export async function processDetailQueue(
 
     if (reference.attempts >= MAX_DETAIL_ATTEMPTS) {
       pendingDetails.push({ ...reference, blocked: true, nextAttemptAt: undefined });
+      // A reference that exhausted its attempts is dead; a later listing walk
+      // must not rebuild it as a fresh attempts=0 reference.
+      succeededKeys.push(reference.key);
       detailFailed += 1;
       continue;
     }
@@ -645,11 +653,13 @@ export async function processDetailQueue(
     if (outcome.tender) {
       if (!outcome.tender.externalId && reference.externalId) outcome.tender.externalId = reference.externalId;
       tenders.push(outcome.tender);
+      succeededKeys.push(reference.key);
       continue;
     }
 
     if (outcome.blocked) {
       pendingDetails.push({ ...attempt, blocked: true, nextAttemptAt: undefined });
+      succeededKeys.push(reference.key);
       detailFailed += 1;
       continue;
     }
@@ -661,10 +671,21 @@ export async function processDetailQueue(
         nextAttemptAt: new Date(Date.now() + retryDelayMs(attempt.attempts)).toISOString(),
       });
       detailFailed += 1;
+      continue;
     }
+
+    // Non-retryable, non-blocked terminal outcome: the reference is dropped
+    // (not requeued), so it counts as processed for later listing walks.
+    succeededKeys.push(reference.key);
   }
 
-  return { tenders, pendingDetails: boundPersistedPendingDetails(pendingDetails), detailAttempted, detailFailed };
+  return {
+    tenders,
+    pendingDetails: boundPersistedPendingDetails(pendingDetails),
+    detailAttempted,
+    detailFailed,
+    succeededKeys,
+  };
 }
 
 function mergeDetailReferences(...groups: PublicDetailReference[][]): PublicDetailReference[] {
@@ -704,6 +725,8 @@ interface SourceCursorResultOptions {
   detailFailed: number;
   extra?: Record<string, JsonValue>;
   cursorCommit?: PublicCursorCommit;
+  /** Detail keys finalized in this run, merged into the cursor's processed memory. */
+  processedDetailKeys?: string[];
 }
 
 export function getNewBerlinListingKeys(keys: string[], seen: Set<string>): string[] {
@@ -724,6 +747,11 @@ function sourceCursorResult(
     : boundPersistedPendingDetails(options.pendingDetails);
   const pendingCount = pendingDetails.length;
   const cursorCommit = options.cursorCommit ?? "commit";
+  // Persist processed detail memory only when the run actually produced (or
+  // already carries) some — otherwise the field never enters cursor JSON.
+  const processedDetailKeys = (options.processedDetailKeys?.length ?? 0) > 0 || cursorProcessedDetailKeys(options.cursor).length > 0
+    ? mergeProcessedDetailKeys(cursorProcessedDetailKeys(options.cursor), options.processedDetailKeys ?? [])
+    : undefined;
   const nextCursor = createPublicSourceCursorV2(
     options.strategy,
     options.position,
@@ -733,6 +761,7 @@ function sourceCursorResult(
       ...(options.cursor ?? {}),
       ...(options.extra ?? {}),
       listingComplete: options.listingComplete,
+      ...(processedDetailKeys === undefined ? {} : { processedDetailKeys }),
     },
   );
 
@@ -769,6 +798,7 @@ export function pendingOnlyResult(
     listedCount: 0,
     detailAttempted: queue.detailAttempted,
     detailFailed: queue.detailFailed,
+    processedDetailKeys: queue.succeededKeys,
   });
 }
 
@@ -4451,10 +4481,17 @@ export async function scrapeNetPortal(config: NetServerConfig, cursor: PublicSou
     console.log(`[public-scraper] ${config.name}: ${rows.length} Zeilen in Tabelle`);
 
     const tenders: ExtractedTender[] = [...pendingRun.tenders];
+    // Details already fetched (or terminally dead) in earlier runs and refs
+    // still queued for retry must not be rebuilt as fresh attempts=0 refs —
+    // without this filter a source that drains below the detail limit
+    // re-walks its first listing page and re-adds every row forever.
+    const processedKeys = new Set(cursorProcessedDetailKeys(cursor));
+    for (const reference of pendingRun.pendingDetails) processedKeys.add(reference.key);
     const detailRefs: PublicDetailReference[] = [];
     for (const row of rows) {
       const key = `net:${config.name}:oid:${row.oid}`;
       rowByKey.set(key, row);
+      if (processedKeys.has(key)) continue;
       const detailUrl = row.detailPath
         ? new URL(row.detailPath, `${config.baseUrl}/NetServer/`).href
         : `${config.baseUrl}/NetServer/PublicationSearchControllerServlet?function=GetPublication&oid=${encodeURIComponent(row.oid)}&Category=InvitationToTender&thContext=publications`;
@@ -4486,6 +4523,7 @@ export async function scrapeNetPortal(config: NetServerConfig, cursor: PublicSou
       detailAttempted: pendingRun.detailAttempted + detailRun.detailAttempted,
       detailFailed: pendingRun.detailFailed + detailRun.detailFailed,
       extra: { nextUrl: nextListingUrl },
+      processedDetailKeys: [...pendingRun.succeededKeys, ...detailRun.succeededKeys],
     });
   } catch (error) {
     console.error(`[public-scraper] ${config.name} Fehler:`, error);
@@ -5008,8 +5046,15 @@ async function scrapeThueringen(cursor: PublicSourceCursor | null): Promise<Publ
 
     console.log(`[public-scraper] thueringen: ${rows.length} Zeilen in Tabelle`);
 
-    const detailRefs = rows.map((row) => publicDetailReference(`thueringen:url:${row.url}`, row.url));
+    // Details already fetched (or terminally dead) in earlier runs and refs
+    // still queued for retry must not be rebuilt as fresh attempts=0 refs —
+    // evergabe.de rows re-list every walk and would re-fetch forever.
+    const processedKeys = new Set(cursorProcessedDetailKeys(cursor));
+    for (const reference of pendingRun.pendingDetails) processedKeys.add(reference.key);
     for (const row of rows) rowByUrl.set(row.url, row);
+    const detailRefs = rows
+      .filter((row) => !processedKeys.has(`thueringen:url:${row.url}`))
+      .map((row) => publicDetailReference(`thueringen:url:${row.url}`, row.url));
     const detailRun = await processDetailQueue(
       detailRefs,
       settings.publicDetailLimit - pendingRun.detailAttempted,
@@ -5033,6 +5078,7 @@ async function scrapeThueringen(cursor: PublicSourceCursor | null): Promise<Publ
       detailAttempted: pendingRun.detailAttempted + detailRun.detailAttempted,
       detailFailed: pendingRun.detailFailed + detailRun.detailFailed,
       extra: { nextUrl },
+      processedDetailKeys: [...pendingRun.succeededKeys, ...detailRun.succeededKeys],
     });
   } catch (error) {
     console.error("[public-scraper] thueringen Fehler:", error);

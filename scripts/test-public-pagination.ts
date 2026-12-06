@@ -58,6 +58,7 @@ const drained = pendingOnlyResult(drainedCursor, "test-page", {
   pendingDetails: [],
   detailAttempted: 1,
   detailFailed: 0,
+  succeededKeys: [],
 });
 assert.equal(drained.nextCursor?.exhausted, true, "draining the last detail must finish the listing cursor");
 assert.equal(drained.exhausted, true, "a completed listing without pending details is exhausted");
@@ -71,6 +72,7 @@ const blockedWhileListing = pendingOnlyResult({
   pendingDetails: [blockedPending],
   detailAttempted: 0,
   detailFailed: 0,
+  succeededKeys: [],
 });
 assert.deepEqual(
   blockedWhileListing.nextCursor?.pendingDetails,
@@ -85,6 +87,7 @@ const blockedAfterListing = pendingOnlyResult({
   pendingDetails: [blockedPending],
   detailAttempted: 0,
   detailFailed: 0,
+  succeededKeys: [],
 });
 assert.deepEqual(
   blockedAfterListing.nextCursor?.pendingDetails,
@@ -101,6 +104,7 @@ const retryableAfterListing = pendingOnlyResult({
   pendingDetails: [pending],
   detailAttempted: 0,
   detailFailed: 0,
+  succeededKeys: [],
 });
 assert.deepEqual(
   retryableAfterListing.nextCursor?.pendingDetails,

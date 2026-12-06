@@ -110,7 +110,7 @@ const main = async () => {
   // ---- No portal run again: the deadline helpers return to the neutral state.
   assert.equal(publicPortalDeadlineRemainingMs(), null);
   assert.equal(
-    shouldPauseBeforeListing({ tenders: [], pendingDetails: [], detailAttempted: 0, detailFailed: 0 }, 5),
+    shouldPauseBeforeListing({ tenders: [], pendingDetails: [], detailAttempted: 0, detailFailed: 0, succeededKeys: [] }, 5),
     false,
   );
 

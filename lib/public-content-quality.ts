@@ -412,18 +412,33 @@ const isSpecificNoticeValue = (value: string | undefined): boolean => {
 export const isPopulatedTenderNotice = (value: string): boolean => {
   if (!value) return false;
   const normalized = normalizePublicQualityText(value);
-  const reference = normalized.match(/\b(?:Vergabenummer|Vergabe\s*[-–—]?\s*Nr\.?|Aktenzeichen)\s*:?\s*([A-Z0-9][A-Z0-9._/-]{3,})\b/iu)?.[1];
+  // Geschäftszeichen (UVgO evergabe-online, no colon) / Interne Kennung und
+  // Kennung des Verfahrens (TED-Export) are the reference labels the original
+  // three missed; their values are not form placeholders but real IDs.
+  const reference = normalized.match(/\b(?:Vergabenummer|Vergabe\s*[-–—]?\s*Nr\.?|Aktenzeichen|Gesch(?:ä|ae)ftszeichen|Interne\s+Kennung|Kennung\s+des\s+Verfahrens)\s*:?\s*([A-Z0-9][A-Z0-9._/-]{3,})\b/iu)?.[1];
   const hasReference = Boolean(reference && /\d/u.test(reference));
-  const procedureTitle = normalized.match(/\bBezeichnung des Verfahrens\s*:\s*(.{12,160}?)(?=\s+\d+\.\s+[A-ZÄÖÜ])/iu)?.[1];
+  // TED-Export ("2.1 Verfahren Titel : … Beschreibung : …") alongside the
+  // UVgO "Bezeichnung des Verfahrens" label.
+  const procedureTitle = normalized.match(/\bBezeichnung des Verfahrens\s*:\s*(.{12,160}?)(?=\s+\d+\.\s+[A-ZÄÖÜ])/iu)?.[1]
+    ?? normalized.match(/\bVerfahren\s+Titel\s*:\s*(.{12,160}?)(?=\s+(?:Beschreibung\s*:|Kennung|Verfahrensart|Art\s+des\s+Auftrags|\d+\.\s+[A-ZÄÖÜ]))/iu)?.[1];
   const hasProcedureTitle = isSpecificNoticeValue(procedureTitle)
     && !/^(?:\d+\.\s*)?(?:art der vergabe|öffentliche ausschreibung|auftragsbekanntmachung)\b/iu.test(procedureTitle ?? "");
-  const scope = normalized.match(/\b(?:Art\s+und\s+Umfang\s+der\s+Leistung|Art\s+der\s+Leistung|Leistungsgegenstand|Auftragsgegenstand)\s*[:)]\s*(.{4,100}?)(?=\s+(?:Umfang\b|[a-z]\)|Angebotsfrist\b|Abgabefrist\b|Frist\b)|[.;]|$)/iu)?.[1];
+  // UVgO/VHB print the label without a separator ("… der Leistung Mietvertrag
+  // über …", "… nach Losen Erneuerung …"), so the separator is optional. The
+  // value must still end at the next section label/period.
+  const scope = normalized.match(/\b(?:Art\s+und\s+Umfang\s+der\s+Leistung(?:,\s*ggf\.\s*aufgeteilt\s+nach\s*Losen)?|Art\s+der\s+Leistung|Leistungsgegenstand|Auftragsgegenstand|Art\s+des\s+Auftrags)\s*[:)]?\s*(.{4,100}?)(?=\s+(?:Umfang\b|[a-z]\)|Angebotsfrist\b|Abgabefrist\b|Frist\b)|[.;]|$)/iu)?.[1];
   const hasScope = isSpecificNoticeValue(scope)
     && !/\b(?:beschreibung der leistung|siehe|gemäß|laut vergabeunterlagen)\b/iu.test(scope ?? "");
   const hasDeadline = /\b(?:Angebotsfrist|Abgabefrist|Einreichungsfrist|Schlusstermin|Ablauf der Angebotsfrist)\b.{0,100}?\b\d{1,2}[./]\d{1,2}[./]\d{4}\b/iu.test(normalized);
+  // VHB-Bund/UVgO identity block: "Öffentlicher Auftraggeber (Vergabestelle)
+  // Name <Firma> Straße …" — a real client name is a strong notice signal and
+  // satisfies the identity requirement when the form carries no reference ID.
+  const clientName = normalized.match(/(?:Öffentlicher\s+Auftraggeber|Hauptauftraggeber)\s*(?:\([^)]*\))?\s*(?:[a-z]\)\s*)?Name\s*:?\s*(.{6,120}?)(?=\s+(?:Straße|Strasse|PLZ|Ort|Telefon|Telefax|E-?Mail|Internet|Website|Hausnummer)\b)/iu)?.[1];
+  const hasClientName = isSpecificNoticeValue(clientName)
+    && !/^(?:name|siehe|wie|behörde|stelle|vergabestelle|angaben)\b/iu.test(clientName?.trim() ?? "");
 
-  const signalCount = [hasReference, hasProcedureTitle, hasScope, hasDeadline].filter(Boolean).length;
-  const hasTenderIdentity = hasReference || hasProcedureTitle;
+  const signalCount = [hasReference, hasProcedureTitle, hasScope, hasDeadline, hasClientName].filter(Boolean).length;
+  const hasTenderIdentity = hasReference || hasProcedureTitle || hasClientName;
   const hasTenderDetail = hasProcedureTitle || hasScope || hasDeadline;
   return signalCount >= 2 && hasTenderIdentity && hasTenderDetail;
 };
