@@ -16,3 +16,6 @@ __pycache__/
 .cai-store/
 .firecrawl/
 google-indexing/*.zip
+
+# TypeScript incremental build cache
+tsconfig.tsbuildinfo
