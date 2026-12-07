@@ -37,8 +37,7 @@ const insertTender = async (
   return row[0].id;
 };
 
-const run = async () => {
-  const qualifiedExpired = await insertTender("qualified", expiredDeadline, `Qualifiziert abgelaufen ${suffix}`);
+const run = async () => {  const qualifiedExpired = await insertTender("qualified", expiredDeadline, `Qualifiziert abgelaufen ${suffix}`);
   const rejectedExpired = await insertTender("rejected", expiredDeadline, `Abgelehnt abgelaufen ${suffix}`);
   const candidateExpired = await insertTender("candidate", expiredDeadline, `Kandidat abgelaufen ${suffix}`);
   const qualifiedOpen = await insertTender("qualified", openDeadline, `Qualifiziert offen ${suffix}`);
@@ -64,10 +63,18 @@ const run = async () => {
   console.log("[test-cleanup-expired-tenders] OK: qualified expired rows kept as archive, non-public rows deleted.");
 };
 
-try {
-  await run();
-} finally {
+const cleanup = async () => {
   if (insertedIds.length > 0) {
     await db.delete(tenders).where(inArray(tenders.id, insertedIds));
   }
-}
+};
+
+run()
+  .catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  })
+  .finally(() => cleanup().catch((error) => {
+    console.error("Cleanup-expired test cleanup failed:", error);
+    process.exitCode = 1;
+  }));
