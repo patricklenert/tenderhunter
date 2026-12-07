@@ -46,8 +46,10 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   const currentPage = getPageNumber(resolvedSearchParams.page);
 
   try {
-    const now = new Date();
-    // Find tenders whose normalized client matches the slug
+    // SEO: A client profile stays reachable (200) as long as the client has at
+    // least one qualified tender, open OR archived. Requiring an open tender
+    // here 404-ed every indexed profile page as soon as its last tender's
+    // deadline passed (GSC "Not found (404)" samples: /auftraggeber/*).
     const rows = await db
       .select({
         client: sql<string>`(${tenders.metadataJson}::jsonb->>'client')`.as("client"),
@@ -56,7 +58,6 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
       .where(
         and(
           eq(tenders.qualityStatus, "qualified"),
-          or(isNull(tenders.deadlineAt), gt(tenders.deadlineAt, now)),
           sql`(${tenders.metadataJson}::jsonb->>'client') IS NOT NULL`,
         ),
       )
@@ -68,22 +69,22 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
     const matchingClient = matchingAgency?.name ?? "";
     if (!matchingClientRaw || !matchingClient) return { title: "Auftraggeber nicht gefunden", robots: { index: false, follow: true } };
 
-    // Count tenders for this client
+    // Count tenders for this client (open first; archived ones keep the
+    // profile indexable between procurements)
     const countResult = await db
       .select({ count: sql<number>`count(*)::int` })
       .from(tenders)
       .where(
         and(
           eq(tenders.qualityStatus, "qualified"),
-          or(isNull(tenders.deadlineAt), gt(tenders.deadlineAt, now)),
           sql`(${tenders.metadataJson}::jsonb->>'client') = ${matchingClientRaw}`,
         ),
       );
     const count = countResult[0]?.count ?? 0;
 
     const pageSuffix = currentPage > 1 ? ` – Seite ${currentPage}` : "";
-    const title = `Ausschreibungen ${matchingClient} – Aktuelle Vergaben${pageSuffix}`;
-    const description = `${count} aktuelle öffentliche Ausschreibungen von ${matchingClient}. Vergabeverfahren mit Fristen, Anforderungen und Details. Täglich aktualisiert.`;
+    const title = `Ausschreibungen ${matchingClient} – Vergaben${pageSuffix}`;
+    const description = `${count} öffentliche Ausschreibungen von ${matchingClient} (laufende und archivierte Vergaben). Vergabeverfahren mit Fristen, Anforderungen und Details. Täglich aktualisiert.`;
     // SEO: Paginated pages (2+) canonicalize to page 1 to consolidate ranking signals
     const canonicalPath = `/auftraggeber/${slug}`;
 
@@ -107,7 +108,9 @@ export default async function AuftraggeberPage({ params, searchParams }: PagePro
 
   const now = new Date();
 
-  // Find the matching client name for this slug
+  // Find the matching client name for this slug. The profile must stay
+  // reachable for archived (expired) procurements as well — a hard 404 here
+  // turned every previously indexed profile into a Not found URL.
   const clientRows = await db
     .select({
       client: sql<string>`(${tenders.metadataJson}::jsonb->>'client')`.as("client"),
@@ -116,7 +119,6 @@ export default async function AuftraggeberPage({ params, searchParams }: PagePro
     .where(
       and(
         eq(tenders.qualityStatus, "qualified"),
-        or(isNull(tenders.deadlineAt), gt(tenders.deadlineAt, now)),
         sql`(${tenders.metadataJson}::jsonb->>'client') IS NOT NULL`,
       ),
     )
@@ -131,7 +133,7 @@ export default async function AuftraggeberPage({ params, searchParams }: PagePro
   // Fetch tenders for this client with pagination, plus category counts for cross-links
   const offset = (currentPage - 1) * PAGE_SIZE;
 
-  const [tenderRows, countResult, sourceUrlRow, categoryCounts] = await Promise.all([
+  const [tenderRows, countResult, sourceUrlRow, categoryCounts, openCountResult] = await Promise.all([
     db
       .select({
         id: tenders.id,
@@ -146,11 +148,12 @@ export default async function AuftraggeberPage({ params, searchParams }: PagePro
       .where(
         and(
           eq(tenders.qualityStatus, "qualified"),
-          or(isNull(tenders.deadlineAt), gt(tenders.deadlineAt, now)),
-           sql`(${tenders.metadataJson}::jsonb->>'client') = ${matchingClientRaw}`,
+          sql`(${tenders.metadataJson}::jsonb->>'client') = ${matchingClientRaw}`,
         ),
       )
-      .orderBy(desc(tenders.createdAt))
+      // SEO: open tenders first, then the newest archived ones so the profile
+      // list keeps real, reachable content between procurements.
+      .orderBy(sql`CASE WHEN ${tenders.deadlineAt} IS NULL OR ${tenders.deadlineAt} > now() THEN 0 ELSE 1 END`, desc(tenders.createdAt))
       .limit(PAGE_SIZE)
       .offset(offset),
     db
@@ -159,8 +162,7 @@ export default async function AuftraggeberPage({ params, searchParams }: PagePro
       .where(
         and(
           eq(tenders.qualityStatus, "qualified"),
-          or(isNull(tenders.deadlineAt), gt(tenders.deadlineAt, now)),
-           sql`(${tenders.metadataJson}::jsonb->>'client') = ${matchingClientRaw}`,
+          sql`(${tenders.metadataJson}::jsonb->>'client') = ${matchingClientRaw}`,
         ),
       ),
     // SEO: Fetch one source URL for Organization sameAs structured data
@@ -170,7 +172,7 @@ export default async function AuftraggeberPage({ params, searchParams }: PagePro
       .where(
         and(
           eq(tenders.qualityStatus, "qualified"),
-           sql`(${tenders.metadataJson}::jsonb->>'client') = ${matchingClientRaw}`,
+          sql`(${tenders.metadataJson}::jsonb->>'client') = ${matchingClientRaw}`,
         ),
       )
       .limit(1),
@@ -181,14 +183,26 @@ export default async function AuftraggeberPage({ params, searchParams }: PagePro
       .where(
         and(
           eq(tenders.qualityStatus, "qualified"),
-          or(isNull(tenders.deadlineAt), gt(tenders.deadlineAt, now)),
-           sql`(${tenders.metadataJson}::jsonb->>'client') = ${matchingClientRaw}`,
+          sql`(${tenders.metadataJson}::jsonb->>'client') = ${matchingClientRaw}`,
         ),
       )
       .groupBy(tenders.category),
+    // SEO: Number of still-open tenders, used to word metadata/FAQ honestly
+    // when only archived procurements remain.
+    db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(tenders)
+      .where(
+        and(
+          eq(tenders.qualityStatus, "qualified"),
+          or(isNull(tenders.deadlineAt), gt(tenders.deadlineAt, now)),
+          sql`(${tenders.metadataJson}::jsonb->>'client') = ${matchingClientRaw}`,
+        ),
+      ),
   ]);
 
   const totalCount = countResult[0]?.count ?? 0;
+  const openCount = openCountResult[0]?.count ?? 0;
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
   if (currentPage > totalPages) notFound();
@@ -243,7 +257,9 @@ export default async function AuftraggeberPage({ params, searchParams }: PagePro
     "@type": "Organization",
     name: matchingClient,
     url: `${siteUrl}/auftraggeber/${slug}`,
-    description: `Öffentliche Ausschreibungen und Vergabebekanntmachungen von ${matchingClient}. ${totalCount} aktuelle Aufträge auf Tenderhunter.`,
+    description: openCount > 0
+      ? `Öffentliche Ausschreibungen und Vergabebekanntmachungen von ${matchingClient}. ${openCount} aktuelle Aufträge auf Tenderhunter.`
+      : `Öffentliche Ausschreibungen und Vergabebekanntmachungen von ${matchingClient}. Archiv mit ${totalCount} veröffentlichten Vergaben auf Tenderhunter.`,
   };
   if (sourceUrl) {
     agencyJsonLd.sameAs = sourceUrl;
@@ -264,7 +280,9 @@ export default async function AuftraggeberPage({ params, searchParams }: PagePro
   const faqItems = [
     {
       q: `Welche Ausschreibungen gibt es aktuell von ${matchingClient}?`,
-      a: `Aktuell finden Sie ${totalCount} offene Ausschreibungen von ${matchingClient} auf Tenderhunter. Die Angebote werden täglich aktualisiert und umfassen verschiedene Leistungsbereiche${categoryNames ? ` wie ${categoryNames}` : ""}.`,
+      a: openCount > 0
+        ? `Aktuell finden Sie ${openCount} offene Ausschreibungen von ${matchingClient} auf Tenderhunter. Die Angebote werden täglich aktualisiert und umfassen verschiedene Leistungsbereiche${categoryNames ? ` wie ${categoryNames}` : ""}.`
+        : `Derzeit gibt es keine offenen Ausschreibungen von ${matchingClient}. ${totalCount} bereits veröffentlichte Vergaben von ${matchingClient} finden Sie im Archiv dieser Seite mit Fristen und Details.`,
     },
     {
       q: `Wie oft werden die Ausschreibungen von ${matchingClient} aktualisiert?`,
@@ -312,10 +330,10 @@ export default async function AuftraggeberPage({ params, searchParams }: PagePro
               Ausschreibungen von {matchingClient}{currentPage > 1 ? `, Seite ${currentPage}` : ""}
             </Typography>
             <Typography variant="body1" color="text.secondary" sx={{ mb: 2 }}>
-              {totalCount} aktuelle öffentliche Ausschreibungen und Vergabebekanntmachungen von {matchingClient}
+              {totalCount} öffentliche Ausschreibungen und Vergabebekanntmachungen von {matchingClient}{openCount > 0 ? `, davon ${openCount} aktuell` : " (Archiv)"}
             </Typography>
             <Typography variant="body1" color="text.secondary" sx={{ maxWidth: "70ch", lineHeight: 1.7 }}>
-              Alle aktuellen Ausschreibungen und Vergabebekanntmachungen von {matchingClient} — Übersicht mit Fristen, Anforderungen und Details. Täglich aktualisiert.
+              Alle Ausschreibungen und Vergabebekanntmachungen von {matchingClient} — Übersicht mit Fristen, Anforderungen und Details. Laufende Vergaben zuerst, archivierte Vergaben bleiben einsehbar. Täglich aktualisiert.
             </Typography>
           </Box>
 
