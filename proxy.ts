@@ -222,13 +222,15 @@ export async function proxy(request: NextRequest): Promise<NextResponse | Respon
   if (resource === "auftraggeber") {
     if (segments.length !== 2) return new Response(null, { status: 404 });
     try {
-      const now = new Date();
+      // SEO: Same rule as the page itself — a client profile stays reachable
+      // while the client has at least one qualified tender, open OR archived.
+      // Requiring an open tender here 404-ed indexed profiles once their last
+      // tender's deadline passed.
       const rows = await db
         .select({ client: sql<string>`(${tenders.metadataJson}::jsonb->>'client')`.as("client") })
         .from(tenders)
         .where(and(
           eq(tenders.qualityStatus, "qualified"),
-          or(isNull(tenders.deadlineAt), gt(tenders.deadlineAt, now)),
           sql`(${tenders.metadataJson}::jsonb->>'client') IS NOT NULL`,
         ))
         .groupBy(sql`(${tenders.metadataJson}::jsonb->>'client')`);
