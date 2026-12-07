@@ -493,7 +493,12 @@ export async function POST(request: Request): Promise<Response> {
       source: tender.source,
       sourceUrl: tender.url,
       fallbackFacts,
-       summaryFallbacks: [accessFallback?.description, fallbackFacts.scope],
+      // Same validated summary fallback chain as SSR and the Meilisearch index:
+      // an access fallback, then fallbackFacts.summary (validated metadata
+      // description), then the portal scope. Without fallbackFacts.summary the
+      // instant (uncached) modal answer could diverge from the cached modal and
+      // the detail page.
+      summaryFallbacks: [accessFallback?.description, fallbackFacts.summary, fallbackFacts.scope],
       descriptionMarkdownFallbacks: [
         accessLimited ? accessFallback?.descriptionMarkdown : undefined,
         tenderMeta.descriptionMarkdown,

@@ -1838,6 +1838,41 @@ const cachedPathSsrDisplay = projectPublicTenderRecord({
 assert.equal(cachedPathSsrDisplay.summary, cachedPathDisplay.summary, "modal and detail page must agree on the same fixture");
 assert.equal(cachedPathSsrDisplay.location, cachedPathDisplay.location, "modal and detail page must agree on the location for the same fixture");
 
+// Uncached detail path (instant answer while LLM enrichment runs): the call
+// site must use the exact same summary fallback chain as the SSR page and the
+// Meilisearch index ([accessFallback, fallbackFacts.summary, fallbackFacts.scope]).
+// Regression guard: without fallbackFacts.summary the instant modal answer can
+// diverge from the cached modal and the detail page.
+assert.match(
+  detailRouteSource,
+  /summaryFallbacks:\s*\[accessFallback\?\.description,\s*fallbackFacts\.summary,\s*fallbackFacts\.scope\]/,
+  "the uncached detail path must include fallbackFacts.summary in its summary fallback chain, like SSR and the Meilisearch index",
+);
+
+// Projection-level regression: on the uncached fallback shape, a metadata
+// description that cleans to empty falls through to the validated
+// fallbackFacts.summary and agrees with the cached modal and the SSR page.
+const uncachedPathDisplay = projectPublicTenderDetailFallback({
+  title: cachedPathTitle,
+  metadataJson: { description: "## Bekanntmachung", location: "##" },
+  staleStructuredJson: null,
+  source: "dtvp",
+  sourceUrl: "https://example.test/tender",
+  fallbackFacts: cachedPathFacts,
+  summaryFallbacks: [null, cachedPathFacts.summary, cachedPathFacts.scope],
+  descriptionMarkdownFallbacks: [cachedPathMeta.descriptionMarkdown],
+  accessLimited: false,
+  accessLimitedDescriptionMarkdown: null,
+});
+assert.equal(
+  uncachedPathDisplay.display.summary,
+  cachedPathSummary,
+  "the uncached instant modal path must fall through to the validated fallbackFacts.summary",
+);
+assert.equal(uncachedPathDisplay.display.summary, cachedPathDisplay.summary);
+assert.equal(uncachedPathDisplay.display.summary, cachedPathSsrDisplay.summary, "all three surfaces must agree on the same fixture");
+assert.equal(uncachedPathDisplay.display.location, cachedPathDisplay.location, "a stored `##` location must not surface on the uncached instant path either");
+
 // SEO metadata projection: `<meta>` location must match the rendered body's
 // Standort, falling through an invalid stored `##` location.
 const seoFacts = projectPublicTenderSeoFacts({
