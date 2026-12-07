@@ -42,6 +42,7 @@
     "test:public-fallback": "tsx scripts/test-public-fallback.ts",
     "test:public-deterministic-fallback": "tsx scripts/test-public-deterministic-fallback.ts",
     "test:seo-indexability": "tsx scripts/test-seo-indexability.ts",
+    "test:cleanup-expired": "tsx scripts/test-cleanup-expired-tenders.ts",
     "test:seo-http": "tsx scripts/test-seo-http.ts",
     "test:compose-database": "tsx scripts/test-compose-database.ts",
     "test:public-proxy": "tsx scripts/test-public-proxy.ts",

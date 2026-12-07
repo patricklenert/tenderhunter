@@ -5696,6 +5696,16 @@ export const seedManualTender = async (source: string, url: string, title: strin
   return upserted.id;
 };
 
+/**
+ * SEO: published (qualified) tender detail URLs are indexed while a tender is
+ * open; deleting the row once its deadline passes turns every one of those
+ * URLs into a permanent 404 (GSC "Not found (404)" grew from 127 to 832 URL
+ * samples between 2026-08-18 and 2026-09-14, dominated by
+ * /ausschreibung/<id>/<slug>). Keep qualified rows as stable archive pages —
+ * the detail route renders an explicit expired state, and sitemap and search
+ * index already exclude expired rows — and hard-delete only rows that were
+ * never publicly reachable (rejected, candidate, duplicate).
+ */
 export const cleanupExpiredTenders = async (): Promise<{ deleted: number }> => {
   const now = new Date();
   let deleted = 0;
@@ -5704,7 +5714,11 @@ export const cleanupExpiredTenders = async (): Promise<{ deleted: number }> => {
     const expired = await db
       .select({ id: tenders.id })
       .from(tenders)
-      .where(and(isNotNull(tenders.deadlineAt), lt(tenders.deadlineAt, now)))
+      .where(and(
+        isNotNull(tenders.deadlineAt),
+        lt(tenders.deadlineAt, now),
+        ne(tenders.qualityStatus, "qualified"),
+      ))
       .orderBy(asc(tenders.id))
       .limit(CLEANUP_BATCH_SIZE);
     if (expired.length === 0) break;
