@@ -5949,7 +5949,13 @@ export async function scrapeAllPublicTenders(
   sourceCursors: Record<string, PublicSourceCursor | null> = {},
   scraperEntries?: readonly PublicScraperEntry[],
 ): Promise<ScrapeResult> {
-  console.log("[public-scraper] Starte vollstaendigen Scrape aller Quellen...");
+  // A source filter is a single-source continuation run, not a full scrape;
+  // logging both identically made the worker log look like endless full runs.
+  console.log(
+    sourceFilter
+      ? `[public-scraper] Starte Continuation-Scrape: Quelle ${sourceFilter}...`
+      : "[public-scraper] Starte vollstaendigen Scrape aller Quellen...",
+  );
 
   const scrapers: readonly PublicScraperEntry[] = scraperEntries ?? [
     { name: "berlin-html", fn: scrapeBerlinHtml },

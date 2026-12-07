@@ -1606,6 +1606,25 @@ export const recoverIncompleteTenderPipelines = async (limit = 50): Promise<numb
               AND ${currentPipelineVersionSql("parse_job")}
           )
         )
+        OR (
+          -- Legacy/inconsistent artifact: structured data exists while the
+          -- tender is still a candidate. Only the structure stage evaluates
+          -- the quality, so a persisted structure without a matching done
+          -- structure stage of the current version means the quality was
+          -- never assessed and no other branch covers this state — the
+          -- tender would stay stranded in candidate/pending forever.
+          ${structuredData.tenderId} IS NOT NULL
+          AND ${tenders.qualityStatus} = 'candidate'
+          AND ${tenders.rawText} IS NOT NULL
+          AND BTRIM(${tenders.rawText}) <> ''
+          AND NOT EXISTS (
+            SELECT 1 FROM jobs stranded_structure
+            WHERE stranded_structure.type = 'structure_tender'
+              AND stranded_structure.status = 'done'
+              AND stranded_structure.payload ->> 'tender_id' = ${tenders.id}::text
+              AND ${currentPipelineVersionSql("stranded_structure")}
+          )
+        )
         )
       )`,
     ))
