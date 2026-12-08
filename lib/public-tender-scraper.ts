@@ -5236,7 +5236,7 @@ async function scrapeBayernApi(cursor: PublicSourceCursor | null): Promise<Publi
 
 // --- deutsche-eVergabe JSON API (bundesweit, alle Plattform-Kunden außer Bayern) ---
 
-const EVERGABE_DE_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+export const EVERGABE_DE_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
 const evergabeDeApiUrl = (startId: string, bundeslandCode: string): string =>
   `https://portal.deutsche-evergabe.de/dashboards/GetPresentationTenderList?id=V&BL=${bundeslandCode}&CPV=&startid=${encodeURIComponent(startId)}&UID=`;
@@ -5445,6 +5445,17 @@ export interface ItAusschreibungDetail {
 export function parseItAusschreibungDetail(html: string): ItAusschreibungDetail | null {
   if (!html || html.trim().length < 300) return null;
   const $ = cheerio.load(html);
+  // Titel (<h1>) und Frist (<dl> mit Angebotsfrist) liegen innerhalb des
+  // <header>-Blocks und müssen gelesen werden, bevor dieser entfernt wird.
+  const h1Text = normalizePublicMarkupText($("h1").first().text());
+  const deadlineFromDefinitionList = (() => {
+    const fristDt = $("dt")
+      .toArray()
+      .find((element) => /angebotsfrist/i.test($(element).text()));
+    if (!fristDt) return null;
+    const ddText = normalizePublicMarkupText($(fristDt).next("dd").text());
+    return ddText.match(/\d{1,2}\.\d{1,2}\.\d{4}/)?.[0] ?? null;
+  })();
   $("script, style, nav, header, footer").remove();
   const sectionAfterHeading = (heading: RegExp): string | null => {
     const headingEl = $("h3")
@@ -5455,12 +5466,27 @@ export function parseItAusschreibungDetail(html: string): ItAusschreibungDetail 
   };
 
   const firstHeading = normalizePublicMarkupText($("h3").first().text());
-  const rawTitle = normalizePublicMarkupText($("h3").first().next("p").text());
-  const fallbackTitle = normalizePublicMarkupText($("h1").first().text()).replace(/^Ausschreibung für Auftrag:\s*/i, "").replace(/\s*\|\s*IT-Ausschreibung\s*$/i, "");
-  const title = cleanTenderTitle(rawTitle || fallbackTitle);
+
+  // Der öffentliche Titel steht im <h1> („Ausschreibung „…"“ bzw.
+  // „Ausschreibung für Auftrag: …“). Der Absatz nach dem ersten <h3> ist der
+  // Gegenstandstext: ihn als Titel zu übernehmen macht Titel und Beschreibung
+  // identisch, und die öffentliche Projektion verwirft dann die Beschreibung
+  // als Titel-Duplikat (leerer raw_text, Tenders stranden in manual_review).
+  // Der Gegenstandstext dient daher nur noch als letzter Fallback.
+  const fallbackTitle = h1Text
+    .replace(/^Ausschreibung(?:\s+für\s+Auftrag)?\s*:?\s*/i, "")
+    .replace(/\s*\|\s*IT-Ausschreibung\s*$/i, "")
+    .replace(/^„/, "")
+    .replace(/^"|^“/, "")
+    .replace(/„$/, "")
+    .replace(/”$|"$/, "")
+    .trim();
+  const subjectTitle = normalizePublicMarkupText($("h3").first().next("p").text());
+  const title = cleanTenderTitle(fallbackTitle || subjectTitle);
   if (title.length < 5) return null;
 
   const performanceLocation = sectionAfterHeading(/^Erfüllungsort/i);
+  // Älteres <strong>Angebotsfrist:</strong>-Muster als Fallback.
   const deadlineMatch = html.match(/Angebotsfrist:<\/strong>\s*(\d{2}\.\d{2}\.\d{4})/);
 
   return {
@@ -5470,7 +5496,7 @@ export function parseItAusschreibungDetail(html: string): ItAusschreibungDetail 
     contractType: sectionAfterHeading(/^Art des Auftrags/i),
     bundesland: performanceLocation,
     location: performanceLocation,
-    deadlineText: deadlineMatch?.[1] ?? null,
+    deadlineText: deadlineFromDefinitionList ?? deadlineMatch?.[1] ?? null,
   };
 }
 

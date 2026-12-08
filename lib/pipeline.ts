@@ -659,7 +659,7 @@ export const mergeMetadata = (
   return merged as Record<string, JsonValue>;
 };
 
-const upsertTender = async ({ source, sourceKey, url, title, externalId, metadata, deadlineAt, category, rawText, llmRelevant }: UpsertTenderInput): Promise<UpsertTenderResult> => {
+export const upsertTender = async ({ source, sourceKey, url, title, externalId, metadata, deadlineAt, category, rawText, llmRelevant }: UpsertTenderInput): Promise<UpsertTenderResult> => {
   const normalizedTitle = pickValidatedPublicCandidate(title) || null;
   const boundedRawText = rawText === undefined || rawText === null
     ? rawText

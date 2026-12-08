@@ -93,4 +93,49 @@ assert.equal(getPublicSourceDefinition("it-ausschreibung")?.label, "IT-Ausschrei
 assert.equal(getPublicSourceDefinition("it-ausschreibung")?.supportsContinuation, true);
 assert.equal(getTenderSourceDefinition("it-ausschreibung.de")?.key, "it-ausschreibung");
 
+// Neues Markup (beobachtet ab ~Dezember 2026): Titel steht im <h1> innerhalb
+// von <header> („Ausschreibung „…"“), die Frist als <dt>/<dd>, und der erste
+// <h3> ist der Gegenstandstext. Der Titel darf nicht aus dem Gegenstandsabsatz
+// stammen — Titel == Beschreibung lässt die öffentliche Projektion die
+// Beschreibung als Titel-Duplikat verwerfen, raw_text bleibt leer und die
+// Tenders stranden in manual_review.
+const detailHtmlNew = `
+<html><body>
+<header>
+  <div class="col col-md-8"><h1 class="my-3"><a href="/ausschreibung/145548/switches-und-accesspoints-an-schulen">Ausschreibung &quot;Switches und Accesspoints an Schulen&quot;</a></h1></div>
+  <dl>
+    <div class=""><dt><i class="fa fa-clock-o"></i> Angebotsfrist</dt><dd>15.12.2026</dd></div>
+  </dl>
+</header>
+<main>
+  <h3>Gegenstand der Ausschreibung</h3>
+  <p>Gegenstand der Vergabe ist die Lieferung von Accesspoints ca. 182 STk.und Switche mit Zubehör ca. 150 Stück.</p>
+  <h3>Erfüllungsort (Bundesland):</h3>
+  <p>Baden-Württemberg</p>
+  <h3>Ausführliche Beschreibung des Auftrags</h3>
+  <a href="/registrierung-produkt-auswahl">Freischalten</a>
+</main>
+</body></html>`;
+
+const detailNew = parseItAusschreibungDetail(detailHtmlNew);
+assert.ok(detailNew, "Detail-Parse (neues Markup) fehlgeschlagen");
+assert.equal(detailNew.title, "Switches und Accesspoints an Schulen");
+assert.notEqual(detailNew.title, detailNew.description);
+assert.ok(detailNew.description.startsWith("Gegenstand der Vergabe"), detailNew.description);
+assert.equal(detailNew.deadlineText, "15.12.2026");
+assert.equal(detailNew.location, "Baden-Württemberg");
+
+const mappedNew = mapItAusschreibungDetail("145548", detailNew, "https://www.it-ausschreibung.de/ausschreibung/145548/switches-und-accesspoints-an-schulen");
+assert.ok(mappedNew, "Mapping (neues Markup) fehlgeschlagen");
+assert.equal(new Date(mappedNew.deadline!).toISOString(), "2026-12-15T22:59:59.000Z");
+// Die sichtbare Beschreibung muss trotz Titel-Dedup die Projektion überleben.
+const displayNew = projectPublicDisplayFields({
+  title: mappedNew.title,
+  client: mappedNew.client,
+  location: mappedNew.location,
+  summary: [mappedNew.description, mappedNew.scope],
+});
+assert.ok(displayNew.description && displayNew.description.length >= 40, JSON.stringify(displayNew.description));
+assert.notEqual(displayNew.description, displayNew.title);
+
 console.log("test-ita: alle Pruefungen bestanden");
