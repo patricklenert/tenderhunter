@@ -1274,6 +1274,7 @@ const main = async (): Promise<void> => {
   assert.ok(normalizePublicDisplayCandidate("- Das LV wird durch die Abteilungen Central IT Service Center (B37) und Digital Adoption and Processes (B31) des Auftraggebers erstellt. - Das derzeitige Web-CMS ist veraltet und den Anforderungen nicht mehr gewachsen."));
   // Abkürzungen mit Binnen-Großbuchstaben sind keine Verkettungs-Artefakte.
   assert.ok(normalizePublicDisplayCandidate("Der Auftraggeber betreibt eine IoT-Plattform für zwei IoT-Standorte; die Leistungsbeschreibung folgt."));
+  assert.ok(normalizePublicDisplayCandidate("Ablöse der bestehenden Lösungen IBM FileNet P8 und Kofax/Tungsten Captiva durch eine cloudbasierte Enterprise-Content-Management-Plattform (ECM) als Software-as-a-Service (SaaS)."));
   assert.equal(normalizePublicDisplayCandidate("LieferungUndMontageDerSystemeUndKomponentenAmStandortDesAuftraggebers"), null);
 
   console.log("Tender-content quality tests passed.");

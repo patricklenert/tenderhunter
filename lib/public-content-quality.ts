@@ -363,12 +363,11 @@ const LEGAL_FORM_GLUE_TOKEN = /\b[a-zäöüß]?[Gg]mbH\b|\b(?:UG|AG|SE|OHG|GbR|K
 
 const looksMangled = (value: string): boolean => {
   // Fehlende Leerzeichen zwischen zwei Wörtern ("LieferungUndMontage"):
-  // mindestens zwei Kleinbuchstaben vor dem Großbuchstaben — ein einzelner
-  // Kleinbuchstaben-Großbuchstaben-Übergang innerhalb eines Tokens ist eine
-  // legitime Abkürzung ("IoT", "eMobilität", "aG" in "GbR"-Varianten) und
-  // darf nicht als Artefakt zählen; sonst scheitert jede IoT-lastige
-  // Beschreibung am glue-Check.
-  const glueMatches = value.replace(LEGAL_FORM_GLUE_TOKEN, " ").match(/[a-zäöüß]{2}[A-ZÄÖÜ]/g);
+  // ein langer Kleinbuchstaben-Lauf direkt vor dem Großbuchstaben. Kurze
+  // Übergänge sind legitime Akronyme bzw. Camelcase-Begriffe ("IoT", "SaaS",
+  // "FileNet", "eMail") und dürfen nicht als Artefakt zählen — sonst scheitert
+  // jede IT-lastige Beschreibung am glue-Check.
+  const glueMatches = value.replace(LEGAL_FORM_GLUE_TOKEN, " ").match(/[a-zäöüß]{4}[A-ZÄÖÜ]/g);
   if ((glueMatches?.length ?? 0) >= 2) return true;
   const lower = foldGerman(value.toLowerCase());
   // ≥3 Feld-Keyword-Erwähnungen deuten auf einen gepasten Portal-Feldblock;
