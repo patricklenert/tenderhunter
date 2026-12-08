@@ -201,7 +201,7 @@ export async function fetchWithCookieHandoff(
   return { ok: false, status: lastStatus, html: "", finalUrl: current };
 }
 
-function normalizePublicMarkupText(value: string): string {
+export function normalizePublicMarkupText(value: string): string {
   return decodeHtmlEntities(value)
     .replace(/\u00ad/g, "")
     .replace(/\s+/g, " ")

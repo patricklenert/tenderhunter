@@ -362,7 +362,13 @@ const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\
 const LEGAL_FORM_GLUE_TOKEN = /\b[a-zäöüß]?[Gg]mbH\b|\b(?:UG|AG|SE|OHG|GbR|KGaA|gAG|AöR|KdöR)\b|\be\.?\s?V\.?\b/gu;
 
 const looksMangled = (value: string): boolean => {
-  const glueMatches = value.replace(LEGAL_FORM_GLUE_TOKEN, " ").match(/[a-zäöüß][A-ZÄÖÜ]/g);
+  // Fehlende Leerzeichen zwischen zwei Wörtern ("LieferungUndMontage"):
+  // mindestens zwei Kleinbuchstaben vor dem Großbuchstaben — ein einzelner
+  // Kleinbuchstaben-Großbuchstaben-Übergang innerhalb eines Tokens ist eine
+  // legitime Abkürzung ("IoT", "eMobilität", "aG" in "GbR"-Varianten) und
+  // darf nicht als Artefakt zählen; sonst scheitert jede IoT-lastige
+  // Beschreibung am glue-Check.
+  const glueMatches = value.replace(LEGAL_FORM_GLUE_TOKEN, " ").match(/[a-zäöüß]{2}[A-ZÄÖÜ]/g);
   if ((glueMatches?.length ?? 0) >= 2) return true;
   const lower = foldGerman(value.toLowerCase());
   // ≥3 Feld-Keyword-Erwähnungen deuten auf einen gepasten Portal-Feldblock;
@@ -539,8 +545,22 @@ const SEPARATOR_TOKEN_SPLIT = /(?:^|\s)[-–—_=|]{1,3}(?=\s|$)/;
 const isMarkdownRemnant = (value: string): boolean => {
   const lines = value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
   const separatorTokens = value.match(/(?:^|\s)[-–—_=|]{1,3}(?=\s|$)/g) ?? [];
+  // Eine dash-geführte Zeile ist ein Rest, wenn sie kurz ist (Listen-Marker)
+  // oder mehrere Standalone-Separatoren zwischen lauter kurzen Segmenten
+  // trägt (Navigationsreste wie "- Verfahren - - - Lose - Ergebnisse - …").
+  // Lange dash-geführte Prosa-Absätze (Portale schreiben Aufzählungen als
+  // "- Satz …" in den Fließtext) sind reguläre Beschreibungen.
+  const dashLedLineIsRemnant = (line: string): boolean => {
+    if (line.length < 60) return true;
+    const separators = line.match(/(?:^|\s)[-–—_=|]{1,3}(?=\s|$)/g) ?? [];
+    if (separators.length < 3) return false;
+    const longestSegment = Math.max(0, ...line.split(SEPARATOR_TOKEN_SPLIT)
+      .map((segment) => segment.trim().length));
+    return longestSegment < 60;
+  };
   return lines.length === 0
-    || lines.some((line) => /^#{1,6}(?:\s|$)/.test(line) || /^[-*+]\s/.test(line))
+    || lines.some((line) => /^#{1,6}(?:\s|$)/.test(line)
+      || (/^[-*+]\s/.test(line) && dashLedLineIsRemnant(line)))
     || lines.some((line) => /^[-–—_=|#*+:\s]+$/u.test(line))
     // Several standalone separators alone are not proof of a remnant: real
     // German scope text such as "Neubau … - Los 20 - Tischlerarbeiten" or

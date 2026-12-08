@@ -1266,6 +1266,16 @@ const main = async (): Promise<void> => {
   assert.equal(basic.title, title);
   assert.equal(basic.client, "Stadtverwaltung Worms, Abt. 6.4 Zentrale Ausschreibungsstelle und Dienste");
 
+  // Markdown-Rest-Gate: kurze Dash-Listen-Zeilen und dash-geführte
+  // Navigationsreste ("- Verfahren - - - Lose - …") sind Reste; lange
+  // dash-geführte Prosa-Absätze (Portale schreiben Aufzählungen als
+  // "- Satz …" in den Fließtext) sind reguläre Beschreibungen.
+  assert.equal(normalizePublicDisplayCandidate("- Verfahren - - - Lose - Ergebnisse - Verträge - - - - Teilnahme am Vergabeverfahren erforderlich."), null);
+  assert.ok(normalizePublicDisplayCandidate("- Das LV wird durch die Abteilungen Central IT Service Center (B37) und Digital Adoption and Processes (B31) des Auftraggebers erstellt. - Das derzeitige Web-CMS ist veraltet und den Anforderungen nicht mehr gewachsen."));
+  // Abkürzungen mit Binnen-Großbuchstaben sind keine Verkettungs-Artefakte.
+  assert.ok(normalizePublicDisplayCandidate("Der Auftraggeber betreibt eine IoT-Plattform für zwei IoT-Standorte; die Leistungsbeschreibung folgt."));
+  assert.equal(normalizePublicDisplayCandidate("LieferungUndMontageDerSystemeUndKomponentenAmStandortDesAuftraggebers"), null);
+
   console.log("Tender-content quality tests passed.");
 };
 
