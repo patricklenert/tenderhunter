@@ -1278,6 +1278,21 @@ const main = async (): Promise<void> => {
   // Akronym-Nahtformen: "PostgreSQL" ("tgre" + SQL) ist Produktname, kein
   // fehlendes Leerzeichen.
   assert.ok(normalizePublicDisplayCandidate("Der Auftraggeber betreibt produktive PostgreSQL-Datenbankumgebungen, teilweise in containerbasierten Umgebungen. Gesucht wird ein Dienstleister für die Betriebsunterstützung."));
+  // Produktnamen mit Binnen-Großbuchstaben ("PowerEdge", "SentinelOne",
+  // "PowerVault") sind keine Verkettungs-Artefakte, auch mehrfach erwähnt.
+  assert.ok(normalizePublicDisplayCandidate("Die Beschaffung von drei Dell PowerEdge R7725 dient der Erweiterung des produktiv betriebenen Proxmox-VE-Enterprise-Hochverfügbarkeitsclusters. Die Infrastruktur umfasst PowerEdge-R7715-Server, ein zentrales PowerVault-ME5284-Storage-System sowie Lizenzen des Herstellers SentinelOne."));
+  // Gender-Stern ist reguläre Prosa, kein Markdown-Kursiv-Paar.
+  assert.ok(normalizePublicDisplayCandidate("Die Kooperationspartner*innen und Mitarbeiter*innen des Auftraggebers werden einbezogen."));
+  // Trennlinien aus Unterstrichen sind keine Markdown-Betonung.
+  assert.ok(normalizePublicDisplayCandidate("Betriebsdokumentation - Entwicklerdokumentation ________________________________________ 4.4 Zusammenarbeit Die Zusammenarbeit erfolgt innerhalb des Projekts."));
+  // Eine überzählige schließende Klammer (Tippfehler im Portal) verhindert
+  // nicht die Beschreibung; restlich offene Klammern (Abschneidung) schon.
+  assert.ok(normalizePublicDisplayCandidate("Externe Beratungsleistung - Arbeitsgebiet Application Connectivity Services (ACS), Teilbereich MQ (Los 1) - ) und Externe Beratungsleistung im Bereich Datenmodellierung und Datenbankadministration (Los 2)"));
+  assert.equal(normalizePublicDisplayCandidate("Fliesenarbeiten Epoxidharzbeschichtung (GTL"), null);
+  // Portal-Prosa-Sätze mit Vergabeplattform-Bezug sind kein Portal-Resttext.
+  assert.ok(normalizePublicDisplayCandidate("Gegenstand der ausgeschriebenen Leistungen sind die Lieferung, Montage und betriebsbereite Einrichtung der Medientechnik. Zu beachten ist, dass Bieteranfragen bis spätestens zum 14.12.2026 über die Vergabeplattform gestellt werden müssen."));
+  // ALL-CAPS-Genitiv ("… des AUFTRAGGEBERS …") ist keine Verkettung.
+  assert.ok(normalizePublicDisplayCandidate("S) für die Mandanten des AUFTRAGGEBERS sowie deren Vertreter und Beauftragte gelten die vereinbarten Rahmenbedingungen."));
   assert.equal(normalizePublicDisplayCandidate("LieferungUndMontageDerSystemeUndKomponentenAmStandortDesAuftraggebers"), null);
 
   console.log("Tender-content quality tests passed.");

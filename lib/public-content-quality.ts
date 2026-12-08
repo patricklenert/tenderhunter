@@ -115,7 +115,7 @@ const INLINE_MARKDOWN_HEADING = /(?:^#{1,6}(?=\S)|(?:^|\s)#{1,6}(?=\s|$))/u;
 const INLINE_ESCAPED_MARKDOWN_HEADING = /(?:^|\s)\\#(?:\\#)*(?=\s|$)/u;
 const INLINE_MARKDOWN_LINK = /!?\[[^\]\r\n]+\]\([^\r\n]*\)/gu;
 const INLINE_MARKDOWN_CODE = /(`+)[^`\r\n]+\1/gu;
-const INLINE_MARKDOWN_FORMATTING = /(~~|\*\*|__)[^\r\n]+?\1|(\*|_)[^\r\n]+?\2/gu;
+const INLINE_MARKDOWN_FORMATTING = /(~~|\*\*|__)[^\r\n]+?\1|(\*|_)[^*_\r\n]+?\2/gu;
 const UNSAFE_CANONICAL_HINT = /(?:<\/?[a-z]|&(?:#\d+|#x[\da-f]+|[a-z]+);|�|Ã.|Â.|service\.bund\.de|haupt-navigations|meta-navigation|formular|bietercockpit|login|anmelden|passwort)/iu;
 const CANONICAL_DESCRIPTION_LABELS = new Set([
   "Auftraggeber",
@@ -151,13 +151,23 @@ const isUnescapedAt = (value: string, index: number): boolean => {
 };
 
 const hasInlineMarkdown = (value: string): boolean => {
-  for (const match of value.matchAll(INLINE_MARKDOWN_LINK)) {
+  // Gender-Stern ("Kooperationspartner*innen", "Mitarbeiter*innen") ist
+  // reguläre deutsche Prosa: neutrale das Sternchen im Scan-Abbild auf
+  // gleiche Länge um, damit der Paar-Match für Markdown-Kursiv nicht zwei
+  // solcher Morpheme zu einer Betonung verbindet. Die Escapes (isUnescapedAt)
+  // bleiben am Original-Abbild unverändert wirksam.
+  // Läufe von 4+ Unterstrichen/Sternchen/Tilden sind Trennlinien
+  // ("________________"), keine Markdown-Betonung.
+  const scanned = value
+    .replace(/([\p{L}])\*(?=innen\b)/gu, "$1#")
+    .replace(/[_~*]{4,}/gu, "    ");
+  for (const match of scanned.matchAll(INLINE_MARKDOWN_LINK)) {
     const start = match.index ?? 0;
     const openBracket = start + match[0].indexOf("[");
     const closeBracket = start + match[0].indexOf("](");
     const openParenthesis = closeBracket + 1;
     const closeParenthesis = start + match[0].lastIndexOf(")");
-    if ([openBracket, closeBracket, openParenthesis, closeParenthesis].every((index) => isUnescapedAt(value, index))) {
+    if ([openBracket, closeBracket, openParenthesis, closeParenthesis].every((index) => isUnescapedAt(scanned, index))) {
       return true;
     }
   }
@@ -167,15 +177,15 @@ const hasInlineMarkdown = (value: string): boolean => {
     [INLINE_MARKDOWN_FORMATTING, 1],
     [INLINE_MARKDOWN_FORMATTING, 2],
   ] as const) {
-    for (const match of value.matchAll(pattern)) {
+    for (const match of scanned.matchAll(pattern)) {
       const delimiter = match[delimiterGroup];
       if (!delimiter) continue;
       const start = match.index ?? 0;
       const close = start + match[0].lastIndexOf(delimiter);
-      if (!isUnescapedAt(value, start) || !isUnescapedAt(value, close)) continue;
+      if (!isUnescapedAt(scanned, start) || !isUnescapedAt(scanned, close)) continue;
       if (delimiter.startsWith("_")
-        && ((start > 0 && /[\p{L}\p{N}]/u.test(value[start - 1]))
-          || /[\p{L}\p{N}]/u.test(value[close + delimiter.length] ?? ""))) continue;
+        && ((start > 0 && /[\p{L}\p{N}]/u.test(scanned[start - 1]))
+          || /[\p{L}\p{N}]/u.test(scanned[close + delimiter.length] ?? ""))) continue;
       return true;
     }
   }
@@ -362,46 +372,57 @@ const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\
 const LEGAL_FORM_GLUE_TOKEN = /\b[a-zäöüß]?[Gg]mbH\b|\b(?:UG|AG|SE|OHG|GbR|KGaA|gAG|AöR|KdöR)\b|\be\.?\s?V\.?\b/gu;
 
 const looksMangled = (value: string): boolean => {
-  // Fehlende Leerzeichen zwischen zwei Wörtern ("LieferungUndMontage"):
-  // ein langer Kleinbuchstaben-Lauf direkt vor dem Großbuchstaben. Kurze
-  // Übergänge sind legitime Akronyme bzw. Camelcase-Begriffe ("IoT", "SaaS",
-  // "FileNet", "eMail") und dürfen nicht als Artefakt zählen — sonst scheitert
-  // jede IT-lastige Beschreibung am glue-Check.
+  const dbg = (label: string, extra: unknown = "") => { if (process.env.ITA_DEBUG) console.log("[dbg]", label, String(typeof extra === "object" ? JSON.stringify(extra) : extra).slice(0, 120)); };
+  // Fehlende Leerzeichen zwischen Wörtern ("LieferungUndMontageDer…"):
+  // ein langer Kleinbuchstaben-Lauf direkt vor dem Großbuchstaben, und zwar
+  // an VIELEN verschiedenen Stellen — ein kompletter Satz ohne Leerzeichen.
+  // Kurze Übergänge sind Akronyme/Camelcase-Begriffe ("IoT", "SaaS",
+  // "FileNet", "PostgreSQL") und Produktnamen ("PowerEdge", "SentinelOne"),
+  // die in normaler IT-Prosa mehrfach vorkommen; nur VERSCHIEDENE Nahtformen
+  // zählen (≥4), damit wiederholte Erwähnungen ein und desselben Begriffs
+  // nicht als Artefakt gelten.
   const cleaned = value.replace(LEGAL_FORM_GLUE_TOKEN, " ");
-  const glueSeams: string[] = [];
+  const glueSeams = new Set<string>();
   for (const match of cleaned.matchAll(/[a-zäöüß]{4}[A-ZÄÖÜ]/gu)) {
     // Akronym-Nahtformen ausnehmen: nach dem Naht-Großbuchstaben folgt ein
     // weiterer Großbuchstabe ("Postgre**SQL**") oder das Token endet direkt
     // danach ("Saa**S**", "File**N**et").
     const after = cleaned.charAt(match.index + match[0].length);
     const seamIsAcronymShape = !/[A-Za-zÄÖÜäöüß]/u.test(after) || /[A-ZÄÖÜ]/u.test(after);
-    if (!seamIsAcronymShape) glueSeams.push(match[0]);
+    if (!seamIsAcronymShape) {
+      glueSeams.add(match[0]);
+      if (process.env.ITA_DEBUG) console.log("[dbg] seam", JSON.stringify(match[0]), "←", JSON.stringify(cleaned.slice(Math.max(0, match.index - 28), match.index + match[0].length + 28)));
+    }
   }
-  if (glueSeams.length >= 2) return true;
+  if (glueSeams.size >= 4) return true;
   const lower = foldGerman(value.toLowerCase());
-  // ≥3 Feld-Keyword-Erwähnungen deuten auf einen gepasten Portal-Feldblock;
-  // 1-2 Treffer sind normale Prosa ("… für den Auftraggeber … die
-  // Leistungsbeschreibung umfasst …") — reguläre Beschreibungen erwähnen
-  // täglich zwei dieser Begriffe und dürfen nicht als Misch-Masch-Artefakt
-  // verworfen werden. Gepaste Blöcke mit Labels scheitern zusätzlich an
+  // Feld-Keyword-Zähler entfallen: reine Begriffshäufigkeit traf auch die
+  // Kern-Kandidaten der Pipeline (ausformulierte Ausschreibungsprosa
+  // erwähnt "Auftraggeber", "Frist" und "Leistungsbeschreibung" natürlich).
+  // Gepaste Portal-Feldblöcke scheitern strukturell an
   // isRawPortalDescription (PORTAL_FIELD_MARKERS ≥ 3).
-  if (MANGLED_KEYWORDS.filter((keyword) => lower.includes(keyword)).length >= 3) return true;
-  if (MANGLED_KEYWORDS.some((keyword) =>
-    new RegExp(`[a-zäöüß]${escapeRegExp(keyword)}(?=[A-ZÄÖÜ0-9])`, "u").test(value))) return true;
+  const preHit = MANGLED_KEYWORDS.find((keyword) =>
+    new RegExp(`[a-zäöüß]${escapeRegExp(keyword)}(?=[A-ZÄÖÜ0-9])`, "u").test(value));
+  if (preHit) { dbg("preUpper", preHit); return true; }
   // Keyword (case-insensitive) gefolgt von einem echten Großbuchstaben. Das
   // Zeichen hierfür NICHT als [A-ZÄÖÜ] unter dem i-Flag prüfen: case-insensitive
   // matcht die Klasse auch Kleinbuchstaben, wodurch schon harmlose Genitiv-
   //formen ("… des Auftraggebers.", "… der Fristen.") als Misch-Masch-Artefakt
   // galten und reguläre Portalbeschreibungen verworfen wurden.
-  if (MANGLED_KEYWORDS.some((keyword) => {
+  for (const keyword of MANGLED_KEYWORDS) {
     const pattern = new RegExp(escapeRegExp(keyword), "giu");
     for (const match of value.matchAll(pattern)) {
-      if (/[A-ZÄÖÜ]/u.test(value.charAt(match.index + match[0].length))) return true;
+      // Vorkommen in reiner Großschreibung ausnehmen: in ALL-CAPS-Text
+      // ("… des AUFTRAGGEBERS …") ist jedes Folgezeichen groß; die
+      // Verkettungs-Heuristik gilt nur für Mischschreibungs-Vorkommen.
+      if (match[0] === match[0].toUpperCase()) continue;
+      if (/[A-ZÄÖÜ]/u.test(value.charAt(match.index + match[0].length))) { dbg("postUpper", `${keyword} ← ${value.slice(Math.max(0, match.index - 25), match.index + match[0].length + 3)}`); return true; }
     }
-    return false;
-  })) return true;
+  }
   const compact = lower.replace(/\s+/g, "");
-  return GLUED_PORTAL_MARKERS.some((marker) => compact.includes(marker));
+  const glued = GLUED_PORTAL_MARKERS.filter((marker) => compact.includes(marker));
+  if (glued.length > 0) dbg("gluedPortal", glued);
+  return glued.length > 0;
 };
 
 export const isPublicNavigationSummary = (value: string): boolean => {
@@ -792,6 +813,24 @@ const hasUnbalancedDelimiters = (value: string): boolean => {
   return stack.length > 0;
 };
 
+// Portal-Texte tragen manchmal Tippfehler-Klammern ("- ) und …"); genau eine
+// überzählige schließende Klammer darf eine reguläre Beschreibung nicht
+// komplett verwerfen. Restlich offene Klammern (abgeschnittener Text, z.B.
+// "… Epoxidharzbeschichtung (GTL") und mehrere Mismatches sind korrupt.
+const hasSeverelyUnbalancedDelimiters = (value: string): boolean => {
+  const stack: string[] = [];
+  let mismatches = 0;
+  const pairs: Record<string, string> = { ")": "(", "]": "[", "}": "{" };
+  for (const character of value) {
+    if (character === "(" || character === "[" || character === "{") {
+      stack.push(character);
+    } else if (character in pairs && stack.pop() !== pairs[character]) {
+      mismatches += 1;
+    }
+  }
+  return stack.length > 0 || mismatches >= 2;
+};
+
 const normalizePublicClientValue = (value: unknown): string => {
   if (typeof value !== "string") return "";
   const candidate = repairPublicEncoding(decodePublicHtmlEntities(value))
@@ -814,6 +853,7 @@ const normalizePublicClientValue = (value: unknown): string => {
 /** Normalize one public display candidate, returning null for unsafe or unusable text. */
 const normalizePublicDisplayCandidateInternal = (value: unknown, allowInlineMarkdown: boolean): string | null => {
   if (typeof value !== "string") return null;
+  const dbg = (label: string, extra: unknown = "") => { if (process.env.ITA_DEBUG) console.log("[dbg]", label, String(typeof extra === "object" ? JSON.stringify(extra) : extra).slice(0, 90)); };
   const decoded = repairPublicEncoding(decodePublicHtmlEntities(value))
     .replace(/\u00ad/g, "")
     .trim();
@@ -823,7 +863,7 @@ const normalizePublicDisplayCandidateInternal = (value: unknown, allowInlineMark
     || INTERNAL_DOCUMENT_MARKERS.test(decoded)
     || INLINE_MARKDOWN_HEADING.test(withoutMarkdownHeadings)
     || INLINE_ESCAPED_MARKDOWN_HEADING.test(withoutMarkdownHeadings)
-    || (!allowInlineMarkdown && hasInlineMarkdown(withoutMarkdownHeadings))) return null;
+    || (!allowInlineMarkdown && hasInlineMarkdown(withoutMarkdownHeadings))) { dbg("step3", { remnant: isMarkdownRemnant(withoutMarkdownHeadings), inline: hasInlineMarkdown(withoutMarkdownHeadings) }); return null; }
   const normalized = withoutMarkdownHeadings
     .replace(/[\u0000-\u001f\u007f]/g, " ")
     .replace(/\s+/g, " ")
@@ -833,15 +873,15 @@ const normalizePublicDisplayCandidateInternal = (value: unknown, allowInlineMark
   // facts such as "Neubau … - Los 20 - Tischlerarbeiten" contain several
   // standalone dashes and must not be rejected as markdown remnants.
   const generated = normalizeGeneratedAccessLimitedSummary(normalized);
-  if (generated === null) return null;
+  if (generated === null) { dbg("generated-null"); return null; }
   if (generated !== undefined) {
     if (generated.length > 5_000 || hasUnbalancedDelimiters(generated)) return null;
     return generated;
   }
   const procedureNormalized = normalizeProcedurePortalFragment(stripKnownPublicArtifactSuffix(normalized));
-  if (!procedureNormalized) return null;
+  if (!procedureNormalized) { dbg("procedure-null"); return null; }
   const candidate = procedureNormalized;
-  if (!candidate || candidate.length > 5_000 || hasUnbalancedDelimiters(candidate)) return null;
+  if (!candidate || candidate.length > 5_000 || hasSeverelyUnbalancedDelimiters(candidate)) return null;
   if (/�|Ã.|Â.|â[\u0080-\u00bf]|ð[\u0080-\u00bf]|&(?:#[\da-z]+|[a-z][\w-]*);/iu.test(candidate)) return null;
   if (SOURCE_ERROR.test(candidate)) return null;
   if (/<\/?[a-z][^>]*>/iu.test(candidate)) return null;
@@ -849,18 +889,21 @@ const normalizePublicDisplayCandidateInternal = (value: unknown, allowInlineMark
     || STANDALONE_PUBLIC_FRAGMENT.test(candidate)
     || STANDALONE_FORM_LABEL.test(candidate)
     || /^(?:\{\{.*\}\}|\[\[.*\]\]|\$\{.*\})$/u.test(candidate)) return null;
-  if (/^sart$/iu.test(candidate) || STANDALONE_FIELD_LABEL.test(candidate)) return null;
-  if (isPublicNavVocabularyCandidate(candidate)) return null;
-  if (FIELD_ONLY_ARTIFACT.test(candidate) || FORM_FRAGMENT.test(candidate)) return null;
+  if (/^sart$/iu.test(candidate) || STANDALONE_FIELD_LABEL.test(candidate)) { dbg("field-label"); return null; }
+  if (isPublicNavVocabularyCandidate(candidate)) { dbg("nav-vocab"); return null; }
+  if (FIELD_ONLY_ARTIFACT.test(candidate) || FORM_FRAGMENT.test(candidate)) { dbg("field-only/form", { f: FIELD_ONLY_ARTIFACT.test(candidate), fm: FORM_FRAGMENT.test(candidate) }); return null; }
   if (
     isPublicNavigationSummary(candidate)
     || isPdfFormBoilerplateFragment(candidate)
     || (isLoginOrParticipationWall(candidate) && !isGeneratedAccessLimitedSummary(candidate))
-  ) return null;
-  if (isRawPortalDescription(candidate)) return null;
-  if (looksMangled(candidate) && !isGeneratedAccessLimitedSummary(candidate)) return null;
+  ) { dbg("nav/boiler/wall", { wall: isLoginOrParticipationWall(candidate) }); return null; }
+  if (isRawPortalDescription(candidate)) { dbg("raw-portal"); return null; }
+  if (looksMangled(candidate) && !isGeneratedAccessLimitedSummary(candidate)) { dbg("mangled"); return null; }
   const lower = foldGerman(candidate.toLowerCase());
-  if (lower.includes("vergabeplattform") || PORTAL_MARKERS.filter((marker) => lower.includes(marker)).length >= 2) return null;
+  // "Vergabeplattform" taucht in normalen Anfragesätzen auf ("Bieteranfragen
+  // … über die Vergabeplattform gestellt werden müssen") — nur die
+  // ≥2-Marker-Regel entscheidet über Portal-Resttexte.
+  if (PORTAL_MARKERS.filter((marker) => lower.includes(marker)).length >= 2) return null;
   return candidate;
 };
 
