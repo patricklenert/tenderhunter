@@ -216,6 +216,11 @@ export const shouldSchedulePublicContinuation = (
   if ((lastStatus === "failed" || (lastStatus === "partial" && lastError)) && sourceFailureRetryAt) {
     const retryAt = Date.parse(sourceFailureRetryAt);
     if (Number.isFinite(retryAt) && retryAt > nowMs) return false;
+    // Ein abgelaufener Source-Backoff übersteuert die permanente Klassifika-
+    // tion: die Quelle wird genau einmal pro Backoff-Zyklus erneut versucht,
+    // damit ein reparierter Scraper (z. B. neue Feed-URL) nicht für immer an
+    // einem veralteten "HTTP 404" festhängt.
+    return true;
   }
   if (isPermanentPublicSourceError(lastError)) return false;
   const pendingDetails = cursorPendingDetails(cursor);
