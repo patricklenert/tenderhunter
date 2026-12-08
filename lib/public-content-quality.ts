@@ -881,14 +881,14 @@ const normalizePublicDisplayCandidateInternal = (value: unknown, allowInlineMark
   const procedureNormalized = normalizeProcedurePortalFragment(stripKnownPublicArtifactSuffix(normalized));
   if (!procedureNormalized) { dbg("procedure-null"); return null; }
   const candidate = procedureNormalized;
-  if (!candidate || candidate.length > 5_000 || hasSeverelyUnbalancedDelimiters(candidate)) return null;
-  if (/�|Ã.|Â.|â[\u0080-\u00bf]|ð[\u0080-\u00bf]|&(?:#[\da-z]+|[a-z][\w-]*);/iu.test(candidate)) return null;
-  if (SOURCE_ERROR.test(candidate)) return null;
-  if (/<\/?[a-z][^>]*>/iu.test(candidate)) return null;
+  if (!candidate || candidate.length > 5_000 || hasSeverelyUnbalancedDelimiters(candidate)) { dbg("len/delim"); return null; }
+  if (/�|Ã.|Â.|â[\u0080-\u00bf]|ð[\u0080-\u00bf]|&(?:#[\da-z]+|[a-z][\w-]*);/iu.test(candidate)) { dbg("entity/mojibake"); return null; }
+  if (SOURCE_ERROR.test(candidate)) { dbg("source-error"); return null; }
+  if (/<\/?[a-z][^>]*>/iu.test(candidate)) { dbg("html-tag"); return null; }
   if (PLACEHOLDER.test(candidate)
     || STANDALONE_PUBLIC_FRAGMENT.test(candidate)
     || STANDALONE_FORM_LABEL.test(candidate)
-    || /^(?:\{\{.*\}\}|\[\[.*\]\]|\$\{.*\})$/u.test(candidate)) return null;
+    || /^(?:\{\{.*\}\}|\[\[.*\]\]|\$\{.*\})$/u.test(candidate)) { dbg("placeholder/frag"); return null; }
   if (/^sart$/iu.test(candidate) || STANDALONE_FIELD_LABEL.test(candidate)) { dbg("field-label"); return null; }
   if (isPublicNavVocabularyCandidate(candidate)) { dbg("nav-vocab"); return null; }
   if (FIELD_ONLY_ARTIFACT.test(candidate) || FORM_FRAGMENT.test(candidate)) { dbg("field-only/form", { f: FIELD_ONLY_ARTIFACT.test(candidate), fm: FORM_FRAGMENT.test(candidate) }); return null; }
@@ -903,7 +903,7 @@ const normalizePublicDisplayCandidateInternal = (value: unknown, allowInlineMark
   // "Vergabeplattform" taucht in normalen Anfragesätzen auf ("Bieteranfragen
   // … über die Vergabeplattform gestellt werden müssen") — nur die
   // ≥2-Marker-Regel entscheidet über Portal-Resttexte.
-  if (PORTAL_MARKERS.filter((marker) => lower.includes(marker)).length >= 2) return null;
+  if (PORTAL_MARKERS.filter((marker) => lower.includes(marker)).length >= 2) { dbg("portal-markers"); return null; }
   return candidate;
 };
 
