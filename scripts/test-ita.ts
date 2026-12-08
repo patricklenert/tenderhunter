@@ -138,4 +138,50 @@ const displayNew = projectPublicDisplayFields({
 assert.ok(displayNew.description && displayNew.description.length >= 40, JSON.stringify(displayNew.description));
 assert.notEqual(displayNew.description, displayNew.title);
 
+// Redesign-Variante (rotiert seit ~Dezember 2026 gegen die klassische Seite):
+// Titel im <span class="wide-only"> innerhalb des <header>, Frist als
+// <time datetime>, Beschreibung als <p class="brief-lead">, Erfüllungsort als
+// <small>-Label mit Textknoten.
+const detailHtmlRedesign = `
+<html><head><meta name="description" content="Gegenstand der Vergabe ist die Lieferung von Accesspoints ca. 182 STk.und Switche mit Zubehör ca. 150 Stück."></head>
+<body>
+<header>
+  <div class="col col-md-8"><h1 class="my-3"><span class="phone-only">Ausschreibung</span><span class="wide-only"><a href="/ausschreibung/145548/switches-und-accesspoints-an-schulen">Ausschreibung &quot;Switches und Accesspoints an Schulen&quot;</a></span></h1></div>
+</header>
+<main>
+  <div class="tender-detail"><section class="card details-page">
+    <div class="card-body"><div class="brief-grid">
+      <p class="brief-lead">Gegenstand der Vergabe ist die Lieferung von Accesspoints ca. 182 STk.und Switche mit Zubehör ca. 150 Stück.</p>
+      <h3>Ausführliche Beschreibung des Auftrags</h3>
+      <a href="/registrierung-produkt-auswahl">Freischalten</a>
+      <div class="col brief-side"><div class="brief-facts"><strong>Angebotsfrist</strong>
+        <div class="brief-date"><time datetime="2026-12-15T10:00:00+01:00"><b>Dezember</b>15</time><div><strong>15.12.2026</strong></div></div>
+        <small>Erfüllungsort</small>Baden-Württemberg
+        <small>Veröffentlicht am</small>07.12.2026
+      </div>
+      <h3>Auftraggeber</h3><address>73230 Kirchheim unter Teck</address>
+    </div></div>
+  </section></div>
+</main>
+</body></html>`;
+
+const detailRedesign = parseItAusschreibungDetail(detailHtmlRedesign);
+assert.ok(detailRedesign, "Detail-Parse (Redesign) fehlgeschlagen");
+assert.equal(detailRedesign.title, "Switches und Accesspoints an Schulen");
+assert.notEqual(detailRedesign.title, detailRedesign.description);
+assert.ok(detailRedesign.description.startsWith("Gegenstand der Vergabe"), detailRedesign.description);
+assert.equal(detailRedesign.deadlineText, "2026-12-15T10:00:00+01:00");
+assert.equal(detailRedesign.location, "Baden-Württemberg");
+
+const mappedRedesign = mapItAusschreibungDetail("145548", detailRedesign, "https://www.it-ausschreibung.de/ausschreibung/145548/switches-und-accesspoints-an-schulen");
+assert.ok(mappedRedesign, "Mapping (Redesign) fehlgeschlagen");
+assert.equal(new Date(mappedRedesign.deadline!).toISOString(), "2026-12-15T09:00:00.000Z");
+const displayRedesign = projectPublicDisplayFields({
+  title: mappedRedesign.title,
+  client: mappedRedesign.client,
+  location: mappedRedesign.location,
+  summary: [mappedRedesign.description, mappedRedesign.scope],
+});
+assert.ok(displayRedesign.description && displayRedesign.description.length >= 40, JSON.stringify(displayRedesign.description));
+
 console.log("test-ita: alle Pruefungen bestanden");

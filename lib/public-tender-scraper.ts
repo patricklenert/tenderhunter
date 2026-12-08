@@ -5445,9 +5445,16 @@ export interface ItAusschreibungDetail {
 export function parseItAusschreibungDetail(html: string): ItAusschreibungDetail | null {
   if (!html || html.trim().length < 300) return null;
   const $ = cheerio.load(html);
-  // Titel (<h1>) und Frist (<dl> mit Angebotsfrist) liegen innerhalb des
+  // Titel (<h1>) und die klassische Frist-<dl> liegen innerhalb des
   // <header>-Blocks und müssen gelesen werden, bevor dieser entfernt wird.
-  const h1Text = normalizePublicMarkupText($("h1").first().text());
+  // Variante A (Klassisch): h1 ohne Unterstreichungs-Spans; Variante B
+  // (Redesign): Titel im <span class="wide-only">, daneben ein
+  // „Ausschreibung“-Label-Span (phone-only), der sonst verdoppelt.
+  const h1Text = (() => {
+    const wideOnly = normalizePublicMarkupText($("h1 .wide-only").first().text());
+    if (wideOnly) return wideOnly;
+    return normalizePublicMarkupText($("h1").first().text());
+  })();
   const deadlineFromDefinitionList = (() => {
     const fristDt = $("dt")
       .toArray()
@@ -5456,6 +5463,9 @@ export function parseItAusschreibungDetail(html: string): ItAusschreibungDetail 
     const ddText = normalizePublicMarkupText($(fristDt).next("dd").text());
     return ddText.match(/\d{1,2}\.\d{1,2}\.\d{4}/)?.[0] ?? null;
   })();
+  // Redesign-Variante: Frist als <time datetime="…"> im Brief-Kasten
+  // (ISO mit Offset, genauer als das Kurzschrift-Datum).
+  const deadlineFromTimeElement = normalizePublicMarkupText($(".brief-date time[datetime]").first().attr("datetime") ?? "") || null;
   $("script, style, nav, header, footer").remove();
   const sectionAfterHeading = (heading: RegExp): string | null => {
     const headingEl = $("h3")
@@ -5485,18 +5495,35 @@ export function parseItAusschreibungDetail(html: string): ItAusschreibungDetail 
   const title = cleanTenderTitle(fallbackTitle || subjectTitle);
   if (title.length < 5) return null;
 
-  const performanceLocation = sectionAfterHeading(/^Erfüllungsort/i);
+  // Erfüllungsort: Variante A als <h3>/<p>-Abschnitt, Variante B als
+  // <small>Erfüllungsort</small> mit Textknoten daneben im Brief-Kasten.
+  const performanceLocation = (() => {
+    const viaHeading = sectionAfterHeading(/^Erfüllungsort/i);
+    if (viaHeading) return viaHeading;
+    const label = $("small")
+      .toArray()
+      .find((element) => /erfüllungsort/i.test(normalizePublicMarkupText($(element).text())));
+    if (!label) return null;
+    const sibling = (label as unknown as { nextSibling?: { type?: string; data?: string } }).nextSibling;
+    return sibling?.type === "text" ? normalizePublicMarkupText(sibling.data ?? "") || null : null;
+  })();
   // Älteres <strong>Angebotsfrist:</strong>-Muster als Fallback.
   const deadlineMatch = html.match(/Angebotsfrist:<\/strong>\s*(\d{2}\.\d{2}\.\d{4})/);
 
+  // Beschreibung: Variante A als Gegenstands-Abschnitt; Variante B als
+  // <p class="brief-lead">; notfalls die Meta-Description (enthält denselben
+  // Gegenstandstext, aber keine Portal-Rahmenprosa).
+  const briefLead = normalizePublicMarkupText($("p.brief-lead").first().text());
+  const metaDescription = normalizePublicMarkupText($('meta[name="description"]').first().attr("content") ?? "");
+
   return {
     title,
-    description: sectionAfterHeading(/^Gegenstand der Ausschreibung/i) ?? "",
+    description: sectionAfterHeading(/^Gegenstand der Ausschreibung/i) ?? briefLead ?? metaDescription ?? "",
     procedure: /^(?:Öffentliche|Beschränkte|Freihändige|Verhandlungsverfahren|Direktauftrag)/i.test(firstHeading) ? firstHeading : null,
     contractType: sectionAfterHeading(/^Art des Auftrags/i),
     bundesland: performanceLocation,
     location: performanceLocation,
-    deadlineText: deadlineFromDefinitionList ?? deadlineMatch?.[1] ?? null,
+    deadlineText: deadlineFromTimeElement ?? deadlineFromDefinitionList ?? deadlineMatch?.[1] ?? null,
   };
 }
 
