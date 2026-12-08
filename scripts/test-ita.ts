@@ -4,7 +4,7 @@ import {
   parseItAusschreibungDetail,
   parseItAusschreibungListing,
 } from "../lib/public-tender-scraper";
-import { projectPublicDisplayFields } from "../lib/public-content-quality";
+import { projectPublicDisplayFields, normalizePublicDisplayCandidate } from "../lib/public-content-quality";
 import { getPublicSourceDefinition, inferPublicSourceKey, resolvePublicSourceKey } from "../lib/public-source-registry";
 import { getTenderSourceDefinition } from "../lib/tender-sources";
 
@@ -183,5 +183,14 @@ const displayRedesign = projectPublicDisplayFields({
   summary: [mappedRedesign.description, mappedRedesign.scope],
 });
 assert.ok(displayRedesign.description && displayRedesign.description.length >= 40, JSON.stringify(displayRedesign.description));
+
+// Der mangled-Guard darf Genitivformen nicht als Verkettungs-Artefakt werten:
+// "… des Auftraggebers." ist reguläre Portalprosa. Vor dem Fix matchte das
+// i-Flag von [A-ZÄÖÜ] auch Kleinbuchstaben und rejectete solche Beschreibungen
+// (leerer raw_text → manual_review).
+assert.ok(normalizePublicDisplayCandidate("Gegenstand der Vergabe ist die Lieferung von 825 Ubiquity Netzwerkkomponenten für die Schulen des Auftraggebers."));
+assert.ok(normalizePublicDisplayCandidate("Gegenstand der Vergabe ist die Lieferung von Accesspoints ca. 182 STk.und Switche mit Zubehör ca. 150 Stück."));
+// Echte Verkettungs-Artefakte bleiben verboten (Keyword direkt an Großbuchstaben).
+assert.equal(normalizePublicDisplayCandidate("KontaktAuftraggeberVerfahren"), null);
 
 console.log("test-ita: alle Pruefungen bestanden");

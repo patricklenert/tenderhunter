@@ -368,8 +368,18 @@ const looksMangled = (value: string): boolean => {
   if (MANGLED_KEYWORDS.filter((keyword) => lower.includes(keyword)).length >= 2) return true;
   if (MANGLED_KEYWORDS.some((keyword) =>
     new RegExp(`[a-zäöüß]${escapeRegExp(keyword)}(?=[A-ZÄÖÜ0-9])`, "u").test(value))) return true;
-  if (MANGLED_KEYWORDS.some((keyword) =>
-    new RegExp(`${escapeRegExp(keyword)}[A-ZÄÖÜ]`, "iu").test(value))) return true;
+  // Keyword (case-insensitive) gefolgt von einem echten Großbuchstaben. Das
+  // Zeichen hierfür NICHT als [A-ZÄÖÜ] unter dem i-Flag prüfen: case-insensitive
+  // matcht die Klasse auch Kleinbuchstaben, wodurch schon harmlose Genitiv-
+  //formen ("… des Auftraggebers.", "… der Fristen.") als Misch-Masch-Artefakt
+  // galten und reguläre Portalbeschreibungen verworfen wurden.
+  if (MANGLED_KEYWORDS.some((keyword) => {
+    const pattern = new RegExp(escapeRegExp(keyword), "giu");
+    for (const match of value.matchAll(pattern)) {
+      if (/[A-ZÄÖÜ]/u.test(value.charAt(match.index + match[0].length))) return true;
+    }
+    return false;
+  })) return true;
   const compact = lower.replace(/\s+/g, "");
   return GLUED_PORTAL_MARKERS.some((marker) => compact.includes(marker));
 };
