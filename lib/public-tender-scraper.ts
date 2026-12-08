@@ -5829,9 +5829,11 @@ async function scrapeBundRss(cursor: PublicSourceCursor | null): Promise<PublicS
     // und Datum reichen; Frist/Auftraggeber/Ort entnimmt die Pipeline der
     // Detailseite.
     const rssUrl = "https://www.service.bund.de/Content/Globals/Functions/RSSFeed/RSSGenerator_Ausschreibungen.xml?nn=4641956";
+    // Der Generator-Feed ist ~8 MB und generiert 40-70 s serverseitig —
+    // 30 s reichen dafür nie; 90 s give dem Portal sicherheits-Margin.
     const resp = await fetch(rssUrl, {
       headers: { "User-Agent": UA },
-      signal: AbortSignal.timeout(30000),
+      signal: AbortSignal.timeout(90_000),
     });
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
        const xml = await readPublicResponseText(resp);
