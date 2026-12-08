@@ -188,8 +188,11 @@ assert.ok(displayRedesign.description && displayRedesign.description.length >= 4
 // "… des Auftraggebers." ist reguläre Portalprosa. Vor dem Fix matchte das
 // i-Flag von [A-ZÄÖÜ] auch Kleinbuchstaben und rejectete solche Beschreibungen
 // (leerer raw_text → manual_review).
+// Auch 1-2 Feld-Keyword-Erwähnungen sind normale Prosa; erst ≥3 deuten auf
+// einen gepasten Feldblock.
 assert.ok(normalizePublicDisplayCandidate("Gegenstand der Vergabe ist die Lieferung von 825 Ubiquity Netzwerkkomponenten für die Schulen des Auftraggebers."));
 assert.ok(normalizePublicDisplayCandidate("Gegenstand der Vergabe ist die Lieferung von Accesspoints ca. 182 STk.und Switche mit Zubehör ca. 150 Stück."));
+assert.ok(normalizePublicDisplayCandidate("Es werden Unterstützungsleistungen für den Auftraggeber bei der Entwicklung und Etablierung von Cybersicherheitsstandards in drei Fachlosen ausgeschrieben. Die Leistungsbeschreibung umfasst strategische Standardisierungs- und Normungsaktivitäten."));
 // Echte Verkettungs-Artefakte bleiben verboten (Keyword direkt an Großbuchstaben).
 assert.equal(normalizePublicDisplayCandidate("KontaktAuftraggeberVerfahren"), null);
 

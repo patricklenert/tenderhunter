@@ -365,7 +365,13 @@ const looksMangled = (value: string): boolean => {
   const glueMatches = value.replace(LEGAL_FORM_GLUE_TOKEN, " ").match(/[a-zäöüß][A-ZÄÖÜ]/g);
   if ((glueMatches?.length ?? 0) >= 2) return true;
   const lower = foldGerman(value.toLowerCase());
-  if (MANGLED_KEYWORDS.filter((keyword) => lower.includes(keyword)).length >= 2) return true;
+  // ≥3 Feld-Keyword-Erwähnungen deuten auf einen gepasten Portal-Feldblock;
+  // 1-2 Treffer sind normale Prosa ("… für den Auftraggeber … die
+  // Leistungsbeschreibung umfasst …") — reguläre Beschreibungen erwähnen
+  // täglich zwei dieser Begriffe und dürfen nicht als Misch-Masch-Artefakt
+  // verworfen werden. Gepaste Blöcke mit Labels scheitern zusätzlich an
+  // isRawPortalDescription (PORTAL_FIELD_MARKERS ≥ 3).
+  if (MANGLED_KEYWORDS.filter((keyword) => lower.includes(keyword)).length >= 3) return true;
   if (MANGLED_KEYWORDS.some((keyword) =>
     new RegExp(`[a-zäöüß]${escapeRegExp(keyword)}(?=[A-ZÄÖÜ0-9])`, "u").test(value))) return true;
   // Keyword (case-insensitive) gefolgt von einem echten Großbuchstaben. Das
