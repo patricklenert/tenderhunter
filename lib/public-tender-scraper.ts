@@ -5822,7 +5822,13 @@ async function scrapeBundRss(cursor: PublicSourceCursor | null): Promise<PublicS
 
   try {
     const UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
-    const rssUrl = "https://www.service.bund.de/Content/DE/Ausschreibungen/Suche/Formular.html?nn=4641482&resultsPerPage=100&sortOrder=dateOfIssue_dt+desc&jobsrss=true";
+    // Seit dem Portal-Relaunch (Dezember 2026) liefert der formularbasierte
+    // jobsrss-Feed 404; der Generator-Feed ist die offizielle Alternative
+    // (https://service.bund.de/rss-feeds). Er enthält alle Regionen, ist
+    // aufsteigend sortiert und ohne Beschreibungstexte — Titel, Detail-Link
+    // und Datum reichen; Frist/Auftraggeber/Ort entnimmt die Pipeline der
+    // Detailseite.
+    const rssUrl = "https://www.service.bund.de/Content/Globals/Functions/RSSFeed/RSSGenerator_Ausschreibungen.xml?nn=4641956";
     const resp = await fetch(rssUrl, {
       headers: { "User-Agent": UA },
       signal: AbortSignal.timeout(30000),
@@ -5852,10 +5858,22 @@ async function scrapeBundRss(cursor: PublicSourceCursor | null): Promise<PublicS
 
     console.log(`[public-scraper] bund-rss: ${items.length} Items im Feed`);
 
+    // Der Generator-Feed listet aufsteigend; die High-Water-Logik (Marker =
+    // zuletzt gesehenes Item, Items darüber = neu) setzt absteigende
+    // Sortierung voraus — nach pubDate absteigend ordnen.
+    items.sort((left, right) => (Date.parse(right.pubDate) || 0) - (Date.parse(left.pubDate) || 0));
+
     const highWater = cursorString(cursor, "highWater");
     const itemKey = (item: { link: string; pubDate: string; guid: string }): string => item.guid || `${item.pubDate}|${item.link}`;
     const markerIndex = highWater ? items.findIndex((item) => itemKey(item) === highWater) : -1;
-    const unseenItems = markerIndex >= 0 ? items.slice(0, markerIndex) : items;
+    // Ohne gefundenen Marker (Feed-Neuaufbau oder erster Lauf) mit dem
+    // neuesten Stand starten: nur die neuesten 300 Items übernehmen und die
+    // älteren nicht nachholen — Bund-Ausschreibungen sind bereits über Jahre
+    // in der Datenbank; ein Voll-Einspielen des 8k-Feeds würde die Queue
+    // fluten.
+    const unseenItems = markerIndex >= 0
+      ? items.slice(0, markerIndex)
+      : items.slice(0, 300);
     const newestKey = items.length > 0 ? itemKey(items[0]) : highWater;
 
     // The federal RSS feed contains notices from all regions. Regional
