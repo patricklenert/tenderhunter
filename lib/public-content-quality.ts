@@ -367,8 +367,17 @@ const looksMangled = (value: string): boolean => {
   // Übergänge sind legitime Akronyme bzw. Camelcase-Begriffe ("IoT", "SaaS",
   // "FileNet", "eMail") und dürfen nicht als Artefakt zählen — sonst scheitert
   // jede IT-lastige Beschreibung am glue-Check.
-  const glueMatches = value.replace(LEGAL_FORM_GLUE_TOKEN, " ").match(/[a-zäöüß]{4}[A-ZÄÖÜ]/g);
-  if ((glueMatches?.length ?? 0) >= 2) return true;
+  const cleaned = value.replace(LEGAL_FORM_GLUE_TOKEN, " ");
+  const glueSeams: string[] = [];
+  for (const match of cleaned.matchAll(/[a-zäöüß]{4}[A-ZÄÖÜ]/gu)) {
+    // Akronym-Nahtformen ausnehmen: nach dem Naht-Großbuchstaben folgt ein
+    // weiterer Großbuchstabe ("Postgre**SQL**") oder das Token endet direkt
+    // danach ("Saa**S**", "File**N**et").
+    const after = cleaned.charAt(match.index + match[0].length);
+    const seamIsAcronymShape = !/[A-Za-zÄÖÜäöüß]/u.test(after) || /[A-ZÄÖÜ]/u.test(after);
+    if (!seamIsAcronymShape) glueSeams.push(match[0]);
+  }
+  if (glueSeams.length >= 2) return true;
   const lower = foldGerman(value.toLowerCase());
   // ≥3 Feld-Keyword-Erwähnungen deuten auf einen gepasten Portal-Feldblock;
   // 1-2 Treffer sind normale Prosa ("… für den Auftraggeber … die

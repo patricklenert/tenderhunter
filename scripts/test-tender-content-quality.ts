@@ -1275,6 +1275,9 @@ const main = async (): Promise<void> => {
   // Abkürzungen mit Binnen-Großbuchstaben sind keine Verkettungs-Artefakte.
   assert.ok(normalizePublicDisplayCandidate("Der Auftraggeber betreibt eine IoT-Plattform für zwei IoT-Standorte; die Leistungsbeschreibung folgt."));
   assert.ok(normalizePublicDisplayCandidate("Ablöse der bestehenden Lösungen IBM FileNet P8 und Kofax/Tungsten Captiva durch eine cloudbasierte Enterprise-Content-Management-Plattform (ECM) als Software-as-a-Service (SaaS)."));
+  // Akronym-Nahtformen: "PostgreSQL" ("tgre" + SQL) ist Produktname, kein
+  // fehlendes Leerzeichen.
+  assert.ok(normalizePublicDisplayCandidate("Der Auftraggeber betreibt produktive PostgreSQL-Datenbankumgebungen, teilweise in containerbasierten Umgebungen. Gesucht wird ein Dienstleister für die Betriebsunterstützung."));
   assert.equal(normalizePublicDisplayCandidate("LieferungUndMontageDerSystemeUndKomponentenAmStandortDesAuftraggebers"), null);
 
   console.log("Tender-content quality tests passed.");
