@@ -24,28 +24,66 @@ function escapeXml(str: string): string {
 export async function GET() {
   const now = new Date();
 
-  const rows = await db
-    .select({
-      id: tenders.id,
-      title: tenders.title,
-      source: tenders.source,
-      url: tenders.url,
-      metadataJson: tenders.metadataJson,
-      category: tenders.category,
-      deadlineAt: tenders.deadlineAt,
-      updatedAt: tenders.updatedAt,
-      createdAt: tenders.createdAt,
-      slug: tenders.slug,
-    })
-    .from(tenders)
-    .where(
-      and(
-        eq(tenders.qualityStatus, "qualified"),
-        or(isNull(tenders.deadlineAt), gt(tenders.deadlineAt, now)),
-      ),
-    )
-    .orderBy(desc(tenders.createdAt))
-    .limit(50);
+  let rows: Array<{
+    id: number;
+    title: string | null;
+    source: string;
+    url: string | null;
+    metadataJson: unknown;
+    category: string | null;
+    deadlineAt: Date | null;
+    updatedAt: Date | null;
+    createdAt: Date | null;
+    slug: string | null;
+  }> = [];
+
+  try {
+    rows = await db
+      .select({
+        id: tenders.id,
+        title: tenders.title,
+        source: tenders.source,
+        url: tenders.url,
+        metadataJson: tenders.metadataJson,
+        category: tenders.category,
+        deadlineAt: tenders.deadlineAt,
+        updatedAt: tenders.updatedAt,
+        createdAt: tenders.createdAt,
+        slug: tenders.slug,
+      })
+      .from(tenders)
+      .where(
+        and(
+          eq(tenders.qualityStatus, "qualified"),
+          or(isNull(tenders.deadlineAt), gt(tenders.deadlineAt, now)),
+        ),
+      )
+      .orderBy(desc(tenders.createdAt))
+      .limit(50);
+  } catch {
+    // SEO: Keep this public feed URL at 200 even when the catalog is down —
+    // same fallback contract as /feeds/tender.xml. An unhandled DB failure
+    // would surface as a 5xx on a known page.
+    return new NextResponse(
+      `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Tenderhunter — Aktuelle Ausschreibungen</title>
+    <link>${SITE_URL}</link>
+    <description>Öffentliche Ausschreibungen aus Deutschland — Bau, IT, Dienstleistungen und mehr.</description>
+    <language>de-DE</language>
+    <lastBuildDate>${now.toUTCString()}</lastBuildDate>
+    <atom:link href="${SITE_URL}/feed.xml" rel="self" type="application/rss+xml" />
+  </channel>
+</rss>`,
+      {
+        headers: {
+          "Content-Type": "application/rss+xml; charset=utf-8",
+          "Cache-Control": "no-store",
+        },
+      },
+    );
+  }
 
   const items = rows.map((row) => {
     const meta = readPublicTenderMeta(row.metadataJson, {
