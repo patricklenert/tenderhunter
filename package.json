@@ -45,6 +45,7 @@
     "test:cleanup-expired": "tsx scripts/test-cleanup-expired-tenders.ts",
     "test:seo-http": "tsx scripts/test-seo-http.ts",
     "test:feed-resilience": "tsx scripts/test-feed-resilience.ts",
+    "test:meili-fallback-resilience": "tsx scripts/test-meili-fallback-resilience.ts",
     "test:compose-database": "tsx scripts/test-compose-database.ts",
     "test:public-proxy": "tsx scripts/test-public-proxy.ts",
     "test:sitemap-taxonomy": "tsx scripts/test-sitemap-taxonomy.ts",

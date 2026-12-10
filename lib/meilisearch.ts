@@ -1,7 +1,7 @@
 import { Meilisearch, type SearchResponse } from "meilisearch";
 import { db } from "@/lib/db";
 import { structuredData, tenders } from "@/lib/schema";
-import { and, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, or } from "drizzle-orm";
 import { getPublicAccessLimitedFallback } from "@/lib/public-tender-scraper";
 import { resolvePublicTenderDeadline, resolvePublicTenderDisplayFacts } from "@/lib/public-tender-display-facts";
 import { deriveBundesland, deriveCity } from "@/lib/bundesland";
@@ -35,7 +35,7 @@ export function getMeiliClient(): Meilisearch {
   return clientInstance;
 }
 
-interface TenderDocument {
+export interface TenderDocument {
   id: number;
   title: string;
   description: string;
@@ -538,26 +538,23 @@ export const selectTenderSearchFallbackResults = (
   };
 };
 
-const searchTenderDatabaseFallback = async (
-  params: MeilisearchParams,
-): Promise<{ hits: TenderDocument[]; estimatedTotalHits: number; processingTimeMs: number }> => {
-  const startedAt = Date.now();
-  const nowUnix = Math.floor(startedAt / 1000);
-  const conditions = [eq(tenders.qualityStatus, "qualified")];
+/**
+ * Building the fallback catalog is expensive: a full qualified-catalog load
+ * plus per-row public normalization measured at ~2.5 minutes for ~4k rows.
+ * Meilisearch outages are transient (the worker's indexing bursts make search
+ * intermittently time out), so one request must never pay that cost alone and
+ * concurrent requests must share one rebuild. Keep a short-lived process-wide
+ * snapshot and rebuild in single flight.
+ */
+const FALLBACK_SNAPSHOT_TTL_MS = 15 * 60_000;
+let fallbackSnapshot: { documents: TenderDocument[]; builtAt: number } | null = null;
+let fallbackSnapshotPromise: Promise<TenderDocument[]> | null = null;
 
-  // Apply filters that are already canonical database fields before building
-  // display projections. In particular, a stale Meilisearch page must not
-  // force normalization of the entire qualified catalog for an empty category.
-  if (params.category) {
-    conditions.push(params.category === "Sonstiges"
-      ? or(isNull(tenders.category), eq(tenders.category, "Sonstiges"))!
-      : eq(tenders.category, params.category));
-  }
-  if (params.source) {
-    const sources = Array.isArray(params.source) ? params.source : [params.source];
-    conditions.push(sources.length > 0 ? inArray(tenders.source, sources) : sql`FALSE`);
-  }
-
+async function buildFallbackDocuments(): Promise<TenderDocument[]> {
+  // Load the whole qualified catalog: the snapshot is shared by requests with
+  // different category/source filters, which selectTenderSearchFallbackResults
+  // applies per request on the built documents (same semantics as before — the
+  // previous SQL prefilter was redundant with that per-request JS filter).
   const rows = await db
     .select({
       id: tenders.id,
@@ -578,9 +575,33 @@ const searchTenderDatabaseFallback = async (
     })
     .from(tenders)
     .leftJoin(structuredData, eq(structuredData.tenderId, tenders.id))
-    .where(and(...conditions));
-  const documents = rows.map(buildTenderIndexDocument);
-  const result = selectTenderSearchFallbackResults(params, documents, nowUnix);
+    .where(eq(tenders.qualityStatus, "qualified"));
+  return rows.map(buildTenderIndexDocument);
+}
+
+async function getFallbackDocuments(): Promise<TenderDocument[]> {
+  if (fallbackSnapshot && Date.now() - fallbackSnapshot.builtAt < FALLBACK_SNAPSHOT_TTL_MS) {
+    return fallbackSnapshot.documents;
+  }
+  if (!fallbackSnapshotPromise) {
+    fallbackSnapshotPromise = buildFallbackDocuments()
+      .then((documents) => {
+        fallbackSnapshot = { documents, builtAt: Date.now() };
+        return documents;
+      })
+      .finally(() => {
+        fallbackSnapshotPromise = null;
+      });
+  }
+  return fallbackSnapshotPromise;
+}
+
+export const searchTenderDatabaseFallback = async (
+  params: MeilisearchParams,
+): Promise<{ hits: TenderDocument[]; estimatedTotalHits: number; processingTimeMs: number }> => {
+  const startedAt = Date.now();
+  const documents = await getFallbackDocuments();
+  const result = selectTenderSearchFallbackResults(params, documents, Math.floor(startedAt / 1000));
   return { ...result, processingTimeMs: Date.now() - startedAt };
 };
 
@@ -664,10 +685,19 @@ export async function searchTenders(
   let response: SearchResponse<TenderDocument>;
   try {
     response = await index.search(params.query ?? "", searchParams);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    console.warn(`[meilisearch] Suche fehlgeschlagen; verwende DB-Fallback: ${message}`);
-    return searchTenderDatabaseFallback(params);
+  } catch {
+    // SEO: The worker's indexing bursts make Meilisearch intermittently answer
+    // with transient timeouts. Retry once before paying the (memoized, but
+    // still expensive) DB fallback so a one-off hiccup never degrades a listing
+    // page for crawlers.
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    try {
+      response = await index.search(params.query ?? "", searchParams);
+    } catch (retryError) {
+      const message = retryError instanceof Error ? retryError.message : String(retryError);
+      console.warn(`[meilisearch] Suche fehlgeschlagen; verwende DB-Fallback: ${message}`);
+      return searchTenderDatabaseFallback(params);
+    }
   }
 
   const hits = response.hits ?? [];
