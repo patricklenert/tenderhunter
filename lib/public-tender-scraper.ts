@@ -5808,20 +5808,169 @@ export function extractBundRssLocation(description: string): string | null {
   return match?.[1]?.trim() || null;
 }
 
+/**
+ * Extrahiert einen Tender aus einer serverseitig gerenderten service.bund.de
+ * Detailseite. Der Generator-RSS-Feed enthält keine Beschreibungstexte — alle
+ * Felder (Beschreibung, Vergabestelle, Erfüllungsort, Frist, PDF-Links)
+ * kommen von der Detailseite. Exported for tests.
+ */
+export function extractBundDetailFromHtml(html: string, sourceUrl: string): ExtractedTender | null {
+  if (!html || html.trim().length < 300) return null;
+  if (detectAccessPage(html, { url: sourceUrl }).blocked) return null;
+  const $ = cheerio.load(html);
+  $("script, style, nav, header, footer, a.back-to-list, .results-detail__map-link").remove();
+  const mainEl = $("main").length > 0 ? $("main").first() : $("body").first();
+  const mainHtml = mainEl.html() ?? "";
+  if (mainHtml.trim().length < 200) return null;
+
+  const title = cleanTenderTitle($("h1").first().text().trim() || "");
+  if (title.length < 5 || /^(?:ausschreibungen?(?: detail(?:service)?)?|details?|zur liste)$/i.test(title)) return null;
+
+  const bodyText = normalizePublicMarkupText(mainEl.text() ?? " ");
+  const headerText = normalizePublicMarkupText($("main .results-detail__header").text() ?? " ");
+
+  // Strukturierte Label/Value-Paare (results-detail__label + results-detail__value)
+  // mit Fallback auf Zeilen-Paare im Kopf-Block, falls das Portal-Markup rotiert.
+  const labelValues = new Map<string, string>();
+  $("main .results-detail__label").each((_, el) => {
+    const label = ($(el).text() ?? "").replace(/:\s*$/, "").trim().toLowerCase();
+    if (!label) return;
+    const value = normalizePublicMarkupText($(el).next(".results-detail__value").text() ?? " ").trim();
+    if (value && !labelValues.has(label)) labelValues.set(label, value);
+  });
+  const headerLabelValue = (labelPattern: RegExp): string | null => {
+    const match = headerText.match(
+      new RegExp(`${labelPattern.source}\\s*:?\\s*([^\\n|;]{2,160}?)(?=\\s+(?:Ausschreibungsfrist|Angebotsfrist|Erfüllungsort|Erfuellungsort|Vergabestelle|Beschreibung)\\b|$)`, "i"),
+    );
+    return match?.[1]?.trim() || null;
+  };
+
+  const deadlineRaw = labelValues.get("ausschreibungsfrist")
+    ?? labelValues.get("angebotsfrist")
+    ?? labelValues.get("abgabefrist")
+    ?? headerLabelValue(/Ausschreibungsfrist|Angebotsfrist|Abgabefrist/)
+    ?? bodyText.match(/(?:Ausschreibungsfrist|Angebotsfrist|Abgabefrist|Einreichungsfrist|Frist)\s*:?\s*(\d{1,2}\.\d{1,2}\.\d{4})/i)?.[1]
+    ?? null;
+  const parsedDeadline = deadlineRaw ? parseDeadlineDate(deadlineRaw) : null;
+  const deadline = parsedDeadline && parsedDeadline.getTime() > Date.now() ? parsedDeadline.toISOString() : null;
+
+  const clientRaw = normalizePublicMarkupText($("main .results-detail__employer").first().text() ?? " ").trim()
+    ?? labelValues.get("vergabestelle")
+    ?? labelValues.get("auftraggeber")
+    ?? headerLabelValue(/Vergabestelle|Auftraggeber/)
+    ?? null;
+  const client = normalizeSharedPublicClient(clientRaw ?? "", "Bund");
+
+  const locationRaw = labelValues.get("erfüllungsort")
+    ?? labelValues.get("erfuellungsort")
+    ?? labelValues.get("ort der ausführung")
+    ?? headerLabelValue(/Erfüllungsort|Erfuellungsort|Ort der Ausführung/)
+    ?? null;
+
+  const tags = $("main .results-detail__tag").map((_, el) => ($(el).text() ?? "").trim()).get().filter(Boolean);
+  const procedure = pickValidatedPublicProcedure(
+    tags.find((tag) => /Ausschreibung|Verfahren|Verhandlungsverfahren|Freihändige/i.test(tag)) ?? null,
+  ) || null;
+
+  const descriptionBlock = $(".results-detail__description").first();
+  const noticeMarkdown = htmlToBasicMarkdown(
+    descriptionBlock.length > 0 ? descriptionBlock.html() ?? "" : mainHtml,
+  ).trim().slice(0, 20_000);
+  // Das <pre>-Bekanntmachungs-Dump ist bewusst KEINE gueltige oeffentliche
+  // Beschreibung (isRawPortalDescription lehnt Portal-Dumps strukturell ab) —
+  // die Beschreibung wird wie in der alten jobsrss-Feed-Aera aus den Fakten
+  // der Detailseite als Prosa gebaut; das Dump liefert Referenz/CPV/Lead.
+  const noticeHead = noticeMarkdown
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line && !/^#{1,6}\s/.test(line) && !/^[a-z]\)/i.test(line) && !/https?:\/\//i.test(line))
+    .slice(0, 2)
+    .join(" ");
+  // Portal-Label-Zeilen ("Vergabestelle: X") verwirft der Display-Validator
+  // als Portal-Fakten — die Beschreibung muss satzartig sein: Client-Lead,
+  // dann die Fakten als kurze Satzteile (Form verifiziert gegen den Validator).
+  const description = cleanPublicDescription(
+    [
+      client,
+      noticeHead ? ` — ${noticeHead}` : "",
+      tags.length > 0 ? ` (${tags.slice(0, 4).join(", ")})` : "",
+      deadline && deadlineRaw ? ` Angebotsfrist: ${deadlineRaw}.` : "",
+      locationRaw ? ` Erfüllungsort: ${locationRaw}.` : "",
+    ].filter(Boolean).join(""),
+  );
+
+  const cpvCodes = extractPublicCpvCodes(`${bodyText} ${noticeMarkdown}`);
+  const referenceNumber = noticeMarkdown.match(/(?:Vergabe-Nr\.|Vergabenummer|Bekanntmachungs-ID)\s*:?\s*\n?\s*([A-Z0-9][A-Z0-9._/-]{2,})/i)?.[1]
+    ?? bodyText.match(/(?:Vergabe-Nr\.|Vergabenummer|Bekanntmachungs-ID)\s*:?\s*([A-Z0-9][A-Z0-9._/-]{2,})/i)?.[1]
+    ?? null;
+
+  const pdfUrls: string[] = [];
+  for (const match of html.matchAll(/href=["']([^"']*\.pdf[^"']*)["']/gi)) {
+    const pdfUrl = decodeHtmlEntities(match[1]);
+    if (!pdfUrl.startsWith("http")) {
+      try {
+        pdfUrls.push(new URL(pdfUrl, sourceUrl).href);
+      } catch { /* ignore */ }
+    } else if (!pdfUrls.includes(pdfUrl)) {
+      pdfUrls.push(pdfUrl);
+    }
+  }
+
+  return withDescriptionMarkdown({
+    title,
+    client,
+    deadline,
+    description,
+    procedure,
+    referenceNumber,
+    location: pickValidatedPublicLocationForTender(title, client, locationRaw) || null,
+    category: derivePublicTenderCategory(null, cpvCodes, `${tags.join(" ")} ${title} ${description.slice(0, 2_000)}`),
+    sourceUrl,
+    source: "bund-rss",
+    externalId: null,
+    pdfUrls,
+  });
+}
+
 async function scrapeBundRss(cursor: PublicSourceCursor | null): Promise<PublicScraperResult> {
   console.log("[public-scraper] service.bund.de RSS...");
+  const UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
+  const bundDetailHandler = async (reference: PublicDetailReference): Promise<DetailOutcome> => {
+    try {
+      // Feed-Links enthalten HTML-Entities (&amp;) — fuer den fetch dekodieren.
+      const detailUrl = decodeHtmlEntities(reference.url);
+      const response = await fetch(detailUrl, {
+        headers: { "User-Agent": UA },
+        redirect: "follow",
+        signal: AbortSignal.timeout(45_000),
+      });
+      if (response.status === 404 || response.status === 410) return { tender: null, terminal: true };
+      if (!response.ok) return { tender: null, retryable: true };
+      const html = await readPublicResponseText(response);
+      if (html.trim().length < 300) return { tender: null, retryable: true };
+      if (detectAccessPage(html, { url: detailUrl }).blocked) return { tender: null, blocked: true };
+      const tender = extractBundDetailFromHtml(html, detailUrl);
+      if (!tender) return { tender: null, terminal: true };
+      tender.externalId = reference.externalId ?? tender.externalId ?? null;
+      console.log(`[public-scraper] bund-rss Detail: ${tender.title.slice(0, 60)} (Frist: ${tender.deadline ?? "keine"})`);
+      return { tender };
+    } catch (error) {
+      console.error(`[public-scraper] bund-rss Detail Fehler (${reference.key}):`, error);
+      return { tender: null, retryable: true };
+    }
+  };
 
   const pendingRun = await processDetailQueue(
     cursorPendingDetails(cursor),
     settings.publicDetailLimit,
-    async () => ({ tender: null, blocked: true }),
+    bundDetailHandler,
   );
   if (shouldPauseBeforeListing(pendingRun, settings.publicDetailLimit)) {
     return pendingOnlyResult(cursor, "bund-rss-high-water", pendingRun);
   }
 
   try {
-    const UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
     // Seit dem Portal-Relaunch (Dezember 2026) liefert der formularbasierte
     // jobsrss-Feed 404; der Generator-Feed ist die offizielle Alternative
     // (https://service.bund.de/rss-feeds). Er enthält alle Regionen, ist
@@ -5884,50 +6033,33 @@ async function scrapeBundRss(cursor: PublicSourceCursor | null): Promise<PublicS
 
     console.log(`[public-scraper] bund-rss: ${filtered.length} bundesweite Items`);
 
-    const tenders: ExtractedTender[] = [...pendingRun.tenders];
-    const now = new Date();
-
+    // Der Generator-Feed liefert keine Beschreibungstexte — jedes neue Item
+    // wird als Detail-Referenz in die Detail-Queue gestellt und holt
+    // Beschreibung, Vergabestelle, Erfüllungsort, Frist und PDF-Links von
+    // seiner service.bund.de Detailseite (serverseitig gerendert, plain fetch).
+    const detailRefs: PublicDetailReference[] = [];
+    const seenDetailKeys = new Set<string>();
     for (const item of filtered) {
-      // Parse title
-      let title = item.title.replace(/<!\[CDATA\[|\]\]>/g, "").trim();
-      title = cleanTenderTitle(title);
+      const title = cleanTenderTitle(item.title.replace(/<!\[CDATA\[|\]\]>/g, "").trim());
       if (!title || title.length < 5) continue;
-
-      // Parse description (contains Vergabestelle, Angebotsfrist, Erfuellungsort)
-      const descClean = normalizePublicMarkupText(item.description.replace(/<!\[CDATA\[|\]\]>|<[^>]+>/gi, " "));
-
-      // Extract deadline from description
-      let deadline: string | null = null;
-      const deadlineMatch = descClean.match(/Angebotsfrist:\s*(\d{1,2}\.\d{1,2}\.\d{4})/);
-      if (deadlineMatch) {
-        const parts = deadlineMatch[1].split(".");
-        const d = new Date(parseInt(parts[2]), parseInt(parts[1]) - 1, parseInt(parts[0]), 23, 59);
-        if (!isNaN(d.getTime()) && d > now) deadline = d.toISOString();
-      }
-
-      // Extract client from description
-      const client = extractBundRssClient(descClean);
-
-      // Extract location
-      let location: string | null = null;
-      location = extractBundRssLocation(descClean);
-
-      tenders.push(withDescriptionMarkdown({
-        title,
-        client,
-        deadline,
-        description: descClean.slice(0, 500),
-        referenceNumber: null,
-        location,
-        category: "Sonstiges",
-        sourceUrl: item.link || `https://www.service.bund.de`,
-        source: "bund-rss",
-        externalId: item.guid || item.link || null,
-        pdfUrls: [],
-      }));
+      const link = decodeHtmlEntities(item.link || item.guid || "");
+      if (!link.startsWith("http")) continue;
+      const key = `bund-rss:url:${item.guid || link}`;
+      if (seenDetailKeys.has(key)) continue;
+      seenDetailKeys.add(key);
+      detailRefs.push(publicDetailReference(key, link, item.guid || link || undefined));
     }
+    console.log(`[public-scraper] bund-rss: ${detailRefs.length} neue Items in der Detail-Queue`);
 
-    console.log(`[public-scraper] bund-rss: ${tenders.length} bundesweite Ausschreibungen`);
+    const detailRun = await processDetailQueue(
+      detailRefs,
+      Math.max(0, settings.publicDetailLimit - pendingRun.detailAttempted),
+      bundDetailHandler,
+    );
+    const pendingDetails = mergeDetailReferences(pendingRun.pendingDetails, detailRun.pendingDetails);
+    const tenders = [...pendingRun.tenders, ...detailRun.tenders];
+
+    console.log(`[public-scraper] bund-rss: ${tenders.length} Ausschreibungen mit Details`);
     const snapshot = new Date().toISOString();
     return sourceCursorResult(tenders, {
       cursor,
@@ -5935,12 +6067,12 @@ async function scrapeBundRss(cursor: PublicSourceCursor | null): Promise<PublicS
       position: { highWater: newestKey ?? "", snapshot },
       listingExhausted: true,
       listingComplete: true,
-      pendingDetails: pendingRun.pendingDetails,
+      pendingDetails,
       pagesFetched: items.length > 0 ? 1 : 0,
       paginationStrategy: "bund-rss-high-water",
-      listedCount: items.length,
-      detailAttempted: pendingRun.detailAttempted,
-      detailFailed: pendingRun.detailFailed,
+      listedCount: detailRefs.length,
+      detailAttempted: pendingRun.detailAttempted + detailRun.detailAttempted,
+      detailFailed: pendingRun.detailFailed + detailRun.detailFailed,
       extra: { highWater: newestKey ?? "", snapshot },
     });
   } catch (error) {
