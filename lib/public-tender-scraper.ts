@@ -3550,7 +3550,9 @@ const NRW_PORTALS: NrwPortalConfig[] = [
   },
   {
     name: "rlp-central",
-    baseUrl: "https://vergabe.rlp.de",
+    // Das Portal-Zertifikat (Let's Encrypt, erneuert 2026-12-10) deckt nur
+    // noch www.vergabe.rlp.de — Apex-Fetches scheitern an TLS-Cert-Altname.
+    baseUrl: "https://www.vergabe.rlp.de",
     overviewPath: "/VMPCenter/company/announcements/categoryOverview.do?method=showCategoryOverview",
     pathPrefix: "/VMPCenter",
     limit: 100,
