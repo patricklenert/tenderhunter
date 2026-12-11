@@ -6425,7 +6425,13 @@ export async function scrapeAllPublicTenders(
   for (const sourceRun of sourceRuns) {
     const sourceTenders = tendersBySource.get(sourceRun.sourceKey) ?? [];
     sourceRun.acceptedCount = sourceTenders.length;
-    if (sourceRun.status === "success" && sourceRun.discoveredCount === 0) sourceRun.status = "empty";
+    // A sweep that listed rows but had them all already processed (processed-
+    // detail memory) legitimately discovers 0 new tenders — keep success.
+    // 'empty' stays for runs that neither listed anything nor attempted details.
+    if (sourceRun.status === "success" && sourceRun.discoveredCount === 0
+      && (sourceRun.listedCount ?? 0) === 0 && sourceRun.detailAttempted === 0) {
+      sourceRun.status = "empty";
+    }
   }
 
   console.log(
