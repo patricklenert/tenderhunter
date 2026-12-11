@@ -93,7 +93,7 @@ export async function GET(): Promise<Response> {
     const sourceResult = await db.execute(sql`
       SELECT
         count(*) FILTER (WHERE status IN ('failed', 'timed_out')) AS failed_recent,
-        count(*) FILTER (WHERE status = 'partial') AS partial_recent,
+        count(*) FILTER (WHERE status = 'partial' AND NOT cursor_advanced) AS partial_recent,
         count(*) FILTER (WHERE status = 'empty') AS empty_recent,
         max(finished_at) AS last_finished_at
       FROM public_source_runs

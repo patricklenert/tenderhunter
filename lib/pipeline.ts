@@ -5059,8 +5059,16 @@ export const runScrapePublicTenders = async (payload: Record<string, JsonValue>)
         };
       }));
 
+      // Continuation runs split sweeps across jobs BY DESIGN: a source run
+      // that advanced its cursor and left the rest to a scheduled follow-up
+      // job ends 'partial' while being perfectly healthy. Only failed/
+      // timed_out sources, stuck 'partial' runs (cursor held) and persistence
+      // failures make a run unhealthy.
       const hasFailures = Boolean(persistenceFailure)
-        || result.sourceRuns.some((sourceRun) => ["failed", "timed_out", "partial"].includes(sourceRun.status));
+        || result.sourceRuns.some((sourceRun) =>
+          sourceRun.status === "failed"
+          || sourceRun.status === "timed_out"
+          || (sourceRun.status === "partial" && !sourceRun.cursorAdvanced));
       await tx.update(publicScrapeRuns).set({
         status: persistenceFailure ? "failed" : hasFailures ? "partial" : "success",
         totalFound: result.totalFound,

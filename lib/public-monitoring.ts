@@ -286,8 +286,13 @@ export async function getPublicScrapeMonitoring() {
 
   const healthyCompletedAt = lastHealthyFullRun?.finishedAt?.getTime() ?? 0;
   const stale = healthyCompletedAt === 0 || Date.now() - healthyCompletedAt > PUBLIC_SCRAPE_INTERVAL_HOURS * 60 * 60 * 1_000;
+  // 'partial' with cursor progress is the healthy steady state of the
+  // sweep-splitting continuation design (see pipeline hasFailures); only
+  // failed/timed_out or stuck (cursor held) runs are real failures here.
   const failedSources = sourceRuns
-    .filter((run) => ["failed", "timed_out", "partial"].includes(run.status))
+    .filter((run) => run.status === "failed"
+      || run.status === "timed_out"
+      || (run.status === "partial" && !run.cursorAdvanced))
     .map((run) => ({ sourceKey: run.sourceKey, status: run.status, errorMessage: run.errorMessage }));
   const emptySources = sourceRuns
     .filter((run) => run.status === "empty")
