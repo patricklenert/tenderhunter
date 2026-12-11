@@ -4,6 +4,7 @@ import { getCatalogState } from "@/lib/catalog";
 import { jobs, publicScrapeRuns, publicSourceCursors, publicSourceRuns, structuredData, tenders } from "@/lib/schema";
 import { JOB_SCRAPE_PUBLIC, JOB_SYNC_MEILI, type JsonValue } from "@/lib/types";
 import { summarizePublicContinuationState } from "@/lib/public-pagination";
+import { getPublicSourceDisabledReason } from "@/lib/public-source-registry";
 import {
   isCanonicalPublicDescriptionMarkdown,
   normalizePublicDisplayCandidate,
@@ -50,7 +51,12 @@ export async function getPublicContinuationMonitoringState() {
       continuationRequired: cursor.continuationRequired,
       lastStatus: cursor.lastStatus,
       lastError: cursor.lastError,
-    })),
+    })).filter((entry) => {
+      // Sources switched off in the registry (e.g. dtvp, evergabe) never get
+      // continuation jobs by design — they must not surface as "requires
+      // continuation but has no active follow-up job" false positives.
+      return !getPublicSourceDisabledReason(entry.sourceKey);
+    }),
     activeSourceKeys,
     hasActiveFullRun,
   );

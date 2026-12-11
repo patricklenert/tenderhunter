@@ -2474,6 +2474,13 @@ async function scrapeTed(cursor: PublicSourceCursor | null): Promise<PublicScrap
   }
 
   try {
+    // Details already fetched (or terminally dead) in earlier runs and refs
+    // still queued for retry must not be rebuilt as fresh attempts=0 refs —
+    // without this filter a source that drains below the detail limit re-walks
+    // its listing pages and re-adds every row forever.
+    const processedKeys = new Set(cursorProcessedDetailKeys(cursor));
+    for (const reference of pendingRun.pendingDetails) processedKeys.add(reference.key);
+
     const noticeIds: PublicDetailReference[] = [];
     const seenIds = new Set<string>();
     let apiFailed = false;
@@ -2488,7 +2495,9 @@ async function scrapeTed(cursor: PublicSourceCursor | null): Promise<PublicScrap
         for (const noticeId of listing.ids) {
           if (seenIds.has(noticeId)) continue;
           seenIds.add(noticeId);
-          noticeIds.push(publicDetailReference(`ted:notice:${noticeId}`, `https://ted.europa.eu/en/notice/-/detail/${noticeId}`, noticeId));
+          const key = `ted:notice:${noticeId}`;
+          if (processedKeys.has(key)) continue;
+          noticeIds.push(publicDetailReference(key, `https://ted.europa.eu/en/notice/-/detail/${noticeId}`, noticeId));
         }
         hasMore = listing.total > pageNumber * 100;
         if (!hasMore || listing.ids.length === 0) break;
@@ -2519,7 +2528,9 @@ async function scrapeTed(cursor: PublicSourceCursor | null): Promise<PublicScrap
           const noticeId = match[2];
           if (!seenIds.has(noticeId)) {
             seenIds.add(noticeId);
-            noticeIds.push(publicDetailReference(`ted:notice:${noticeId}`, `https://ted.europa.eu/en/notice/-/detail/${noticeId}`, noticeId));
+            const key = `ted:notice:${noticeId}`;
+            if (processedKeys.has(key)) continue;
+            noticeIds.push(publicDetailReference(key, `https://ted.europa.eu/en/notice/-/detail/${noticeId}`, noticeId));
           }
         }
 
@@ -2529,7 +2540,9 @@ async function scrapeTed(cursor: PublicSourceCursor | null): Promise<PublicScrap
           if (!seenIds.has(match[1])) {
             seenIds.add(match[1]);
             const noticeId = match[1];
-            noticeIds.push(publicDetailReference(`ted:notice:${noticeId}`, `https://ted.europa.eu/en/notice/-/detail/${noticeId}`, noticeId));
+            const key = `ted:notice:${noticeId}`;
+            if (processedKeys.has(key)) continue;
+            noticeIds.push(publicDetailReference(key, `https://ted.europa.eu/en/notice/-/detail/${noticeId}`, noticeId));
           }
         }
 
@@ -2559,6 +2572,7 @@ async function scrapeTed(cursor: PublicSourceCursor | null): Promise<PublicScrap
         listedCount: 0,
         detailAttempted: pendingRun.detailAttempted,
         detailFailed: pendingRun.detailFailed,
+        processedDetailKeys: [...pendingRun.succeededKeys],
         extra: { page: hasMore ? startPage + pagesFetched : 1 },
       });
     }
@@ -2585,6 +2599,7 @@ async function scrapeTed(cursor: PublicSourceCursor | null): Promise<PublicScrap
       listedCount: noticeIds.length,
       detailAttempted: pendingRun.detailAttempted + detailRun.detailAttempted,
       detailFailed: pendingRun.detailFailed + detailRun.detailFailed,
+      processedDetailKeys: [...pendingRun.succeededKeys, ...detailRun.succeededKeys],
       extra: { page: nextPage },
     });
   } catch (error) {
@@ -2623,6 +2638,13 @@ async function scrapeBauportal(cursor: PublicSourceCursor | null): Promise<Publi
 
   console.log("[public-scraper] Scraping bauportal-deutschland.de...");
   try {
+    // Details already fetched (or terminally dead) in earlier runs and refs
+    // still queued for retry must not be rebuilt as fresh attempts=0 refs —
+    // without this filter a source that drains below the detail limit re-walks
+    // its listing pages and re-adds every row forever.
+    const processedKeys = new Set(cursorProcessedDetailKeys(cursor));
+    for (const reference of pendingRun.pendingDetails) processedKeys.add(reference.key);
+
     const detailRefs: PublicDetailReference[] = [];
     const fallbackTenders: ExtractedTender[] = [];
     for (let page = startPage; page < startPage + settings.publicPaginationPages; page++) {
@@ -2657,7 +2679,9 @@ async function scrapeBauportal(cursor: PublicSourceCursor | null): Promise<Publi
       }
 
       for (const detailUrl of detailUrls) {
-        detailRefs.push(publicDetailReference(`bauportal:url:${detailUrl}`, detailUrl));
+        const key = `bauportal:url:${detailUrl}`;
+        if (processedKeys.has(key)) continue;
+        detailRefs.push(publicDetailReference(key, detailUrl));
       }
 
       const nextUrls = parseGenericPaginationUrls(listPage.html, baseUrl, listUrl);
@@ -2685,6 +2709,7 @@ async function scrapeBauportal(cursor: PublicSourceCursor | null): Promise<Publi
       listedCount: detailRefs.length + fallbackTenders.length,
       detailAttempted: pendingRun.detailAttempted + detailRun.detailAttempted,
       detailFailed: pendingRun.detailFailed + detailRun.detailFailed,
+      processedDetailKeys: [...pendingRun.succeededKeys, ...detailRun.succeededKeys],
       extra: { page: nextPage },
     });
   } catch (error) {
@@ -2964,6 +2989,13 @@ async function scrapeEvergabeOnline(cursor: PublicSourceCursor | null): Promise<
   }
 
   try {
+    // Details already fetched (or terminally dead) in earlier runs and refs
+    // still queued for retry must not be rebuilt as fresh attempts=0 refs —
+    // without this filter a source that drains below the detail limit re-walks
+    // its listing pages and re-adds every row forever.
+    const processedKeys = new Set(cursorProcessedDetailKeys(cursor));
+    for (const reference of pendingRun.pendingDetails) processedKeys.add(reference.key);
+
     const detailRefs: PublicDetailReference[] = [];
     const seenIds = new Set<string>();
 
@@ -3062,7 +3094,9 @@ async function scrapeEvergabeOnline(cursor: PublicSourceCursor | null): Promise<
         for (const row of rows) {
           if (seenIds.has(row.id)) continue;
           seenIds.add(row.id);
-          detailRefs.push(publicDetailReference(`evergabe-online:id:${row.id}`, row.detailUrl, row.id));
+          const key = `evergabe-online:id:${row.id}`;
+          if (processedKeys.has(key)) continue;
+          detailRefs.push(publicDetailReference(key, row.detailUrl, row.id));
         }
 
         const nextUrl = parseEvergabeOnlineNextUrl(html, url);
@@ -3097,6 +3131,7 @@ async function scrapeEvergabeOnline(cursor: PublicSourceCursor | null): Promise<
       listedCount: detailRefs.length,
       detailAttempted: pendingRun.detailAttempted + detailRun.detailAttempted,
       detailFailed: pendingRun.detailFailed + detailRun.detailFailed,
+      processedDetailKeys: [...pendingRun.succeededKeys, ...detailRun.succeededKeys],
       extra: { page: nextPage },
     });
   } catch (error) {
@@ -3385,6 +3420,13 @@ async function scrapeEvergabeNrw(cursor: PublicSourceCursor | null): Promise<Pub
   }
 
   try {
+    // Details already fetched (or terminally dead) in earlier runs and refs
+    // still queued for retry must not be rebuilt as fresh attempts=0 refs —
+    // without this filter a source that drains below the detail limit re-walks
+    // its CPV listing pages and re-adds every row forever.
+    const processedKeys = new Set(cursorProcessedDetailKeys(cursor));
+    for (const reference of pendingRun.pendingDetails) processedKeys.add(reference.key);
+
     // Step 1: Fetch category overview to get CPV codes
     const overviewUrl = "https://www.evergabe.nrw.de/VMPCenter/company/announcements/categoryOverview.do?method=showCategoryOverview";
     const overviewResp = await fetch(overviewUrl, {
@@ -3440,8 +3482,10 @@ async function scrapeEvergabeNrw(cursor: PublicSourceCursor | null): Promise<Pub
       while ((pidMatch = pidRegex.exec(tableHtml)) !== null) {
         if (!seenPids.has(pidMatch[1])) {
           seenPids.add(pidMatch[1]);
+          const key = `evergabe-nrw:pid:${pidMatch[1]}`;
+          if (processedKeys.has(key)) continue;
           const forwardingUrl = `https://www.evergabe.nrw.de/VMPCenter/public/company/projectForwarding.do?pid=${pidMatch[1]}`;
-          forwardingLinks.push(publicDetailReference(`evergabe-nrw:pid:${pidMatch[1]}`, forwardingUrl, pidMatch[1]));
+          forwardingLinks.push(publicDetailReference(key, forwardingUrl, pidMatch[1]));
         }
       }
     }
@@ -3471,6 +3515,7 @@ async function scrapeEvergabeNrw(cursor: PublicSourceCursor | null): Promise<Pub
       listedCount: forwardingLinks.length,
       detailAttempted: pendingRun.detailAttempted + detailRun.detailAttempted,
       detailFailed: pendingRun.detailFailed + detailRun.detailFailed,
+      processedDetailKeys: [...pendingRun.succeededKeys, ...detailRun.succeededKeys],
       extra: { cpvIndex: nextCpvIndex },
     });
   } catch (error) {
@@ -3644,6 +3689,12 @@ async function scrapeNrwPortal(config: NrwPortalConfig, cursor: PublicSourceCurs
 
   try {
     const UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+    // Details already fetched (or terminally dead) in earlier runs and refs
+    // still queued for retry must not be rebuilt as fresh attempts=0 refs —
+    // without this filter a source that drains below the detail limit re-walks
+    // its CPV listing pages and re-adds every row forever.
+    const processedKeys = new Set(cursorProcessedDetailKeys(cursor));
+    for (const reference of pendingRun.pendingDetails) processedKeys.add(reference.key);
 
     // Helper: fetch with encoding detection (ISO-8859-1 for RLP/Brandenburg VMP portals)
     const fetchHtml = async (url: string): Promise<string> => {
@@ -3756,8 +3807,10 @@ async function scrapeNrwPortal(config: NrwPortalConfig, cursor: PublicSourceCurs
         while ((pidMatch = pidRegex.exec(tableHtml)) !== null) {
           if (!seenPids.has(pidMatch[1])) {
             seenPids.add(pidMatch[1]);
+            const key = `nrw:${config.name}:pid:${pidMatch[1]}`;
+            if (processedKeys.has(key)) continue;
             const forwardingUrl = `${config.baseUrl}${pathPrefix}/public/company/projectForwarding.do?pid=${pidMatch[1]}`;
-            forwardingLinks.push(publicDetailReference(`nrw:${config.name}:pid:${pidMatch[1]}`, forwardingUrl, pidMatch[1]));
+            forwardingLinks.push(publicDetailReference(key, forwardingUrl, pidMatch[1]));
           }
         }
         for (const nextUrl of parsePaginationUrls(tableHtml, currentUrl)) {
@@ -3783,8 +3836,10 @@ async function scrapeNrwPortal(config: NrwPortalConfig, cursor: PublicSourceCurs
       while ((pidMatch = pidRegex.exec(welcomeHtml)) !== null) {
         if (!seenPids.has(pidMatch[1])) {
           seenPids.add(pidMatch[1]);
+          const key = `nrw:${config.name}:pid:${pidMatch[1]}`;
+          if (processedKeys.has(key)) continue;
           const forwardingUrl = `${config.baseUrl}${pathPrefix}/public/company/projectForwarding.do?pid=${pidMatch[1]}`;
-          forwardingLinks.push(publicDetailReference(`nrw:${config.name}:pid:${pidMatch[1]}`, forwardingUrl, pidMatch[1]));
+          forwardingLinks.push(publicDetailReference(key, forwardingUrl, pidMatch[1]));
         }
       }
     } catch { /* ignore */ }
@@ -3814,6 +3869,7 @@ async function scrapeNrwPortal(config: NrwPortalConfig, cursor: PublicSourceCurs
       listedCount: forwardingLinks.length,
       detailAttempted: pendingRun.detailAttempted + detailRun.detailAttempted,
       detailFailed: pendingRun.detailFailed + detailRun.detailFailed,
+      processedDetailKeys: [...pendingRun.succeededKeys, ...detailRun.succeededKeys],
       extra: { cpvIndex: nextIndex, pageUrl: listingIncomplete ? nextPageUrl : null },
     });
   } catch (error) {
@@ -3861,6 +3917,13 @@ export async function scrapeBerlinHtml(cursor: PublicSourceCursor | null): Promi
   if (shouldPauseBeforeListing(pendingRun, settings.publicDetailLimit)) {
     return pendingOnlyResult(cursor, "berlin-offset", pendingRun);
   }
+
+  // Details already fetched (or terminally dead) in earlier runs and refs
+  // still queued for retry must not be rebuilt as fresh attempts=0 refs —
+  // without this filter a source that drains below the detail limit re-walks
+  // its listing pages and re-adds every row forever.
+  const processedKeys = new Set(cursorProcessedDetailKeys(cursor));
+  for (const reference of pendingRun.pendingDetails) processedKeys.add(reference.key);
 
   console.log(`[public-scraper] Berlin HTML: Scrape ab Seite ${startPage + 1}, ${MAX_PAGES} Seiten...`);
 
@@ -3971,8 +4034,10 @@ export async function scrapeBerlinHtml(cursor: PublicSourceCursor | null): Promi
           tenders.push(listingTender);
           listedCount += 1;
           if (detailLink && detailLink.includes("meinauftrag.rib.de")) {
+            const key = `berlin:data:${dataId ?? detailLink}`;
+            if (processedKeys.has(key)) return;
             detailRefs.push(publicDetailReference(
-              `berlin:data:${dataId ?? detailLink}`,
+              key,
               detailLink,
               dataId ?? undefined,
             ));
@@ -4041,6 +4106,7 @@ export async function scrapeBerlinHtml(cursor: PublicSourceCursor | null): Promi
     listedCount,
     detailAttempted: pendingRun.detailAttempted + detailRun.detailAttempted,
     detailFailed: pendingRun.detailFailed + detailRun.detailFailed,
+    processedDetailKeys: [...pendingRun.succeededKeys, ...detailRun.succeededKeys],
     cursorCommit: pageError ? "hold" : "commit",
     extra: { page: nextPage, lastPageKeys },
   });
