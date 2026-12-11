@@ -7,7 +7,7 @@ import {
   MAX_PROCESSED_DETAIL_KEYS,
   publicDetailReference,
 } from "../lib/public-pagination";
-import { processDetailQueue } from "../lib/public-tender-scraper";
+import { processDetailQueue, type DetailOutcome } from "../lib/public-tender-scraper";
 
 // Simulates the exact pattern the treadmill scrapers now use:
 // listing walk consults processedDetailKeys + pendingDetails before
@@ -20,9 +20,23 @@ const listingRows = ["100001", "100002", "100003"];
 const detailKey = (pid: string) => `nrw:test:pid:${pid}`;
 
 // The handler accepts every reference that is actually attempted.
-const handler = async (reference: { key: string }) => {
+const handler = async (reference: { key: string }): Promise<DetailOutcome> => {
   assert.equal(detailKeyHasPrefix(reference.key), true);
-  return { tender: { title: `Tender ${reference.key}`, sourceUrl: "https://example.test/detail" } };
+  return {
+    tender: {
+      title: `Tender ${reference.key}`,
+      client: "",
+      deadline: null,
+      description: "test",
+      descriptionMarkdown: "test",
+      referenceNumber: null,
+      location: null,
+      category: "Sonstiges",
+      sourceUrl: "https://example.test/detail",
+      source: "test",
+      pdfUrls: [],
+    },
+  };
 };
 const detailKeyHasPrefix = (key: string) => key.startsWith("nrw:test:pid:");
 

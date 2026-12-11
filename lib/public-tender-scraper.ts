@@ -2483,6 +2483,9 @@ async function scrapeTed(cursor: PublicSourceCursor | null): Promise<PublicScrap
 
     const noticeIds: PublicDetailReference[] = [];
     const seenIds = new Set<string>();
+    // Rows the listing actually showed (before the processed-detail filter):
+    // a sweep over known notices discovers 0 new refs but still listed rows.
+    let listedNoticeCount = 0;
     let apiFailed = false;
 
     // Primary listing: official TED search API (stable JSON, no SPA rendering).
@@ -2495,6 +2498,7 @@ async function scrapeTed(cursor: PublicSourceCursor | null): Promise<PublicScrap
         for (const noticeId of listing.ids) {
           if (seenIds.has(noticeId)) continue;
           seenIds.add(noticeId);
+          listedNoticeCount += 1;
           const key = `ted:notice:${noticeId}`;
           if (processedKeys.has(key)) continue;
           noticeIds.push(publicDetailReference(key, `https://ted.europa.eu/en/notice/-/detail/${noticeId}`, noticeId));
@@ -2528,6 +2532,7 @@ async function scrapeTed(cursor: PublicSourceCursor | null): Promise<PublicScrap
           const noticeId = match[2];
           if (!seenIds.has(noticeId)) {
             seenIds.add(noticeId);
+            listedNoticeCount += 1;
             const key = `ted:notice:${noticeId}`;
             if (processedKeys.has(key)) continue;
             noticeIds.push(publicDetailReference(key, `https://ted.europa.eu/en/notice/-/detail/${noticeId}`, noticeId));
@@ -2540,6 +2545,7 @@ async function scrapeTed(cursor: PublicSourceCursor | null): Promise<PublicScrap
           if (!seenIds.has(match[1])) {
             seenIds.add(match[1]);
             const noticeId = match[1];
+            listedNoticeCount += 1;
             const key = `ted:notice:${noticeId}`;
             if (processedKeys.has(key)) continue;
             noticeIds.push(publicDetailReference(key, `https://ted.europa.eu/en/notice/-/detail/${noticeId}`, noticeId));
@@ -2554,9 +2560,9 @@ async function scrapeTed(cursor: PublicSourceCursor | null): Promise<PublicScrap
       }
     }
 
-    console.log(`[public-scraper] ted: ${noticeIds.length} Notice-IDs gefunden`);
+    console.log(`[public-scraper] ted: ${listedNoticeCount} Notice-IDs gelistet, ${noticeIds.length} neu`);
 
-    if (noticeIds.length === 0) {
+    if (noticeIds.length === 0 && listedNoticeCount === 0) {
       const fallback = firstSearchPage
         ? await extractTendersFromMarkdown(firstSearchPage.markdown, `https://ted.europa.eu/en/search/result?country=DE`, "TED")
         : [];
@@ -2596,7 +2602,7 @@ async function scrapeTed(cursor: PublicSourceCursor | null): Promise<PublicScrap
       pendingDetails,
       pagesFetched,
       paginationStrategy: "ted-page",
-      listedCount: noticeIds.length,
+      listedCount: listedNoticeCount,
       detailAttempted: pendingRun.detailAttempted + detailRun.detailAttempted,
       detailFailed: pendingRun.detailFailed + detailRun.detailFailed,
       processedDetailKeys: [...pendingRun.succeededKeys, ...detailRun.succeededKeys],
@@ -2647,6 +2653,8 @@ async function scrapeBauportal(cursor: PublicSourceCursor | null): Promise<Publi
 
     const detailRefs: PublicDetailReference[] = [];
     const fallbackTenders: ExtractedTender[] = [];
+    // Rows the portal actually listed (before the processed-detail filter).
+    let listedUrlCount = 0;
     for (let page = startPage; page < startPage + settings.publicPaginationPages; page++) {
       const listUrl = `${baseUrl}/ausschreibungen_fuer_Facility_Management_Hausverwaltung_gid_1000009_seite_${page}.html`;
       console.log(`[public-scraper] bauportal page ${page}...`);
@@ -2677,6 +2685,9 @@ async function scrapeBauportal(cursor: PublicSourceCursor | null): Promise<Publi
         hasMore = false;
         break;
       }
+      // Rows listed before the processed-detail filter: a sweep over known
+      // rows discovers 0 new refs but still listed rows.
+      listedUrlCount += detailUrls.length;
 
       for (const detailUrl of detailUrls) {
         const key = `bauportal:url:${detailUrl}`;
@@ -2706,7 +2717,7 @@ async function scrapeBauportal(cursor: PublicSourceCursor | null): Promise<Publi
       pendingDetails,
       pagesFetched,
       paginationStrategy: "bauportal-page",
-      listedCount: detailRefs.length + fallbackTenders.length,
+      listedCount: listedUrlCount + fallbackTenders.length,
       detailAttempted: pendingRun.detailAttempted + detailRun.detailAttempted,
       detailFailed: pendingRun.detailFailed + detailRun.detailFailed,
       processedDetailKeys: [...pendingRun.succeededKeys, ...detailRun.succeededKeys],
@@ -3101,7 +3112,9 @@ async function scrapeEvergabeOnline(cursor: PublicSourceCursor | null): Promise<
 
         const nextUrl = parseEvergabeOnlineNextUrl(html, url);
         hasMore = Boolean(nextUrl);
-        if (!nextUrl || detailRefs.length === 0) break;
+        // A page whose rows are all already processed still counts as listed —
+        // the sweep must pass through it instead of stopping after page 1.
+        if (!nextUrl || rows.length === 0) break;
         currentUrl = nextUrl;
         pageNumber += 1;
       }
@@ -3109,7 +3122,7 @@ async function scrapeEvergabeOnline(cursor: PublicSourceCursor | null): Promise<
       if (context) await closeTrackedBrowserContext(context);
     }
 
-    console.log(`[public-scraper] evergabe-online: ${detailRefs.length} Detail-Links gefunden`);
+    console.log(`[public-scraper] evergabe-online: ${detailRefs.length} neue Detail-Links (${seenIds.size} gelistet)`);
     const detailRun = await processDetailQueue(
       detailRefs,
       settings.publicDetailLimit - pendingRun.detailAttempted,
@@ -3128,7 +3141,7 @@ async function scrapeEvergabeOnline(cursor: PublicSourceCursor | null): Promise<
       pendingDetails,
       pagesFetched,
       paginationStrategy: "evergabe-online-page",
-      listedCount: detailRefs.length,
+      listedCount: seenIds.size,
       detailAttempted: pendingRun.detailAttempted + detailRun.detailAttempted,
       detailFailed: pendingRun.detailFailed + detailRun.detailFailed,
       processedDetailKeys: [...pendingRun.succeededKeys, ...detailRun.succeededKeys],
@@ -3490,7 +3503,7 @@ async function scrapeEvergabeNrw(cursor: PublicSourceCursor | null): Promise<Pub
       }
     }
 
-    console.log(`[public-scraper] evergabe-nrw: ${forwardingLinks.length} einzigartige Projekt-Links`);
+    console.log(`[public-scraper] evergabe-nrw: ${forwardingLinks.length} neue Projekt-Links (${seenPids.size} gelistet)`);
 
     const detailRun = await processDetailQueue(
       forwardingLinks,
@@ -3512,7 +3525,7 @@ async function scrapeEvergabeNrw(cursor: PublicSourceCursor | null): Promise<Pub
       pendingDetails,
       pagesFetched,
       paginationStrategy: "evergabe-nrw-cpv",
-      listedCount: forwardingLinks.length,
+      listedCount: seenPids.size,
       detailAttempted: pendingRun.detailAttempted + detailRun.detailAttempted,
       detailFailed: pendingRun.detailFailed + detailRun.detailFailed,
       processedDetailKeys: [...pendingRun.succeededKeys, ...detailRun.succeededKeys],
@@ -3844,7 +3857,7 @@ async function scrapeNrwPortal(config: NrwPortalConfig, cursor: PublicSourceCurs
       }
     } catch { /* ignore */ }
 
-    console.log(`[public-scraper] ${config.name}: ${forwardingLinks.length} einzigartige Projekt-Links`);
+    console.log(`[public-scraper] ${config.name}: ${forwardingLinks.length} neue Projekt-Links (${seenPids.size} gelistet)`);
 
     const detailRun = await processDetailQueue(
       forwardingLinks,
@@ -3866,7 +3879,7 @@ async function scrapeNrwPortal(config: NrwPortalConfig, cursor: PublicSourceCurs
       pendingDetails,
       pagesFetched,
       paginationStrategy: "nrw-cpv-page",
-      listedCount: forwardingLinks.length,
+      listedCount: seenPids.size,
       detailAttempted: pendingRun.detailAttempted + detailRun.detailAttempted,
       detailFailed: pendingRun.detailFailed + detailRun.detailFailed,
       processedDetailKeys: [...pendingRun.succeededKeys, ...detailRun.succeededKeys],
@@ -3930,7 +3943,9 @@ export async function scrapeBerlinHtml(cursor: PublicSourceCursor | null): Promi
   const tenders: ExtractedTender[] = [...pendingRun.tenders];
   const detailRefs: PublicDetailReference[] = [];
   let pagesFetched = 0;
-  let listedCount = 0;
+  // Articles the portal actually listed (before any dedup/filtering): a sweep
+  // over already-known cards discovers 0 new tenders but still listed rows.
+  let listedArticleCount = 0;
   let hasMore = false;
   let pageError = false;
   const previousPageKeys = Array.isArray(cursor?.lastPageKeys)
@@ -3966,6 +3981,7 @@ export async function scrapeBerlinHtml(cursor: PublicSourceCursor | null): Promi
         const title = $card.find("h3.title").text().trim();
         pageKeys.push(dataId || detailLink || title);
       });
+      listedArticleCount += pageKeys.length;
       const newPageKeys = new Set(getNewBerlinListingKeys(pageKeys, seenListingKeys));
       if (newPageKeys.size === 0) {
         console.log(`[public-scraper] Berlin HTML: Seite ${page + 1} wiederholt die letzte Seite, stoppe.`);
@@ -4032,7 +4048,6 @@ export async function scrapeBerlinHtml(cursor: PublicSourceCursor | null): Promi
             pdfUrls: [],
           });
           tenders.push(listingTender);
-          listedCount += 1;
           if (detailLink && detailLink.includes("meinauftrag.rib.de")) {
             const key = `berlin:data:${dataId ?? detailLink}`;
             if (processedKeys.has(key)) return;
@@ -4103,7 +4118,7 @@ export async function scrapeBerlinHtml(cursor: PublicSourceCursor | null): Promi
     pendingDetails,
     pagesFetched,
     paginationStrategy: "berlin-offset",
-    listedCount,
+    listedCount: listedArticleCount,
     detailAttempted: pendingRun.detailAttempted + detailRun.detailAttempted,
     detailFailed: pendingRun.detailFailed + detailRun.detailFailed,
     processedDetailKeys: [...pendingRun.succeededKeys, ...detailRun.succeededKeys],
@@ -6315,7 +6330,13 @@ export async function scrapeAllPublicTenders(
         ? "failed"
         : result.cursorCommit === "hold" || result.continuationRequired
         ? "partial"
-        : normalized.length > 0 ? "success" : "empty";
+        // A sweep that listed rows but had them all already processed
+        // (processed-detail memory) legitimately discovers 0 new tenders —
+        // that is success, not an empty portal. Only a run that neither
+        // listed anything nor attempted details is extraction trouble.
+        : normalized.length > 0 || ((result.listedCount ?? 0) > 0 && (result.detailAttempted ?? 0) === 0)
+        ? "success"
+        : "empty";
       if (unexpectedEmpty) {
         console.error(`[public-scraper] ${scraper.name}: abgeschlossene Quelle lieferte 0 Ausschreibungen; Cursor bleibt zur erneuten Prüfung unverändert.`);
       }
