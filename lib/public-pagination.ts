@@ -65,8 +65,11 @@ export const isUnexpectedEmptyPublicSourceResult = (input: {
   pendingCount: number;
   listedCount?: number;
   detailAttempted?: number;
+  /** The scraper reached the end of its listing from a mid-sweep cursor position — empty is the legitimate sweep end, not a portal outage. */
+  emptyIsSweepEnd?: boolean;
 }): boolean => (
   !input.emptyAllowed
+  && !input.emptyIsSweepEnd
   && input.tenderCount === 0
   && input.exhausted
   && input.pendingCount === 0
@@ -106,6 +109,8 @@ export interface PublicSourceScrapeResult<T> {
   detailAttempted: number;
   detailFailed: number;
   pendingCount: number;
+  /** True when an empty listing was reached from a mid-sweep cursor position (position past the portal's end). */
+  emptyIsSweepEnd?: boolean;
 }
 
 const isJsonObject = (value: JsonValue): value is { [key: string]: JsonValue } => (

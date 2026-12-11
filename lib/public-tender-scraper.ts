@@ -725,6 +725,8 @@ interface SourceCursorResultOptions {
   detailFailed: number;
   extra?: Record<string, JsonValue>;
   cursorCommit?: PublicCursorCommit;
+  /** True when an empty listing was reached from a mid-sweep cursor position (position past the portal's end). */
+  emptyIsSweepEnd?: boolean;
   /** Detail keys finalized in this run, merged into the cursor's processed memory. */
   processedDetailKeys?: string[];
 }
@@ -777,6 +779,7 @@ function sourceCursorResult(
     detailAttempted: options.detailAttempted,
     detailFailed: options.detailFailed,
     pendingCount,
+    emptyIsSweepEnd: options.emptyIsSweepEnd,
   });
 }
 
@@ -3948,6 +3951,7 @@ export async function scrapeBerlinHtml(cursor: PublicSourceCursor | null): Promi
   let listedArticleCount = 0;
   let hasMore = false;
   let pageError = false;
+  let emptyIsSweepEnd = false;
   const previousPageKeys = Array.isArray(cursor?.lastPageKeys)
     ? cursor.lastPageKeys.filter((key): key is string => typeof key === "string")
     : [];
@@ -3969,7 +3973,17 @@ export async function scrapeBerlinHtml(cursor: PublicSourceCursor | null): Promi
 
       const articles = $("article.modul-card");
       if (articles.length === 0) {
-        console.log(`[public-scraper] Berlin HTML: Seite ${page + 1} leer, stoppe. (HTML: ${html.length} bytes)`);
+        // An empty page at a mid-sweep position (the stored cursor page lies
+        // beyond the portal's listing end, e.g. after a sweep walked deep
+        // while pendingDetails were still cycling) is the legitimate end of
+        // the sweep — the cursor resets to page 0. An empty FIRST page is a
+        // possible portal outage and stays guarded by unexpectedEmpty.
+        if (page > 0 && listedArticleCount === 0) {
+          console.log(`[public-scraper] Berlin HTML: Seite ${page + 1} leer — Sweep-Position hinter dem Portal-Ende, Reset auf Seite 1.`);
+          emptyIsSweepEnd = true;
+        } else {
+          console.log(`[public-scraper] Berlin HTML: Seite ${page + 1} leer, stoppe. (HTML: ${html.length} bytes)`);
+        }
         hasMore = false;
         break;
       }
@@ -4123,6 +4137,7 @@ export async function scrapeBerlinHtml(cursor: PublicSourceCursor | null): Promi
     detailFailed: pendingRun.detailFailed + detailRun.detailFailed,
     processedDetailKeys: [...pendingRun.succeededKeys, ...detailRun.succeededKeys],
     cursorCommit: pageError ? "hold" : "commit",
+    emptyIsSweepEnd,
     extra: { page: nextPage, lastPageKeys },
   });
 }
@@ -6311,6 +6326,7 @@ export async function scrapeAllPublicTenders(
         pendingCount: result.pendingCount,
         listedCount: result.listedCount,
         detailAttempted: result.detailAttempted,
+        emptyIsSweepEnd: result.emptyIsSweepEnd,
       });
       const cursorAdvanced = !unexpectedEmpty && (result.cursorAdvanced ?? result.cursorCommit === "commit");
       const normalized = result.tenders.map((tender) => withDescriptionMarkdown({
