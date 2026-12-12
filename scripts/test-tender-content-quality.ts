@@ -14,6 +14,8 @@ import {
   normalizePublicDisplayCandidate,
   normalizePublicTextList,
   pickValidatedPublicCandidate,
+  pickValidatedPublicLocationForTender,
+  projectPublicDisplayFields,
   projectPublicTenderRecord,
   groundPublicTenderFields,
 } from "@/lib/public-content-quality";
@@ -1294,6 +1296,88 @@ const main = async (): Promise<void> => {
   // ALL-CAPS-Genitiv ("… des AUFTRAGGEBERS …") ist keine Verkettung.
   assert.ok(normalizePublicDisplayCandidate("S) für die Mandanten des AUFTRAGGEBERS sowie deren Vertreter und Beauftragte gelten die vereinbarten Rahmenbedingungen."));
   assert.equal(normalizePublicDisplayCandidate("LieferungUndMontageDerSystemeUndKomponentenAmStandortDesAuftraggebers"), null);
+
+  // Regression: Referenz-/Label-Dumps sind Formularboilerplate, keine
+  // Beschreibung ("Geschäftszeichen: …", "Verfahrensart: X. Geschäftszeichen: Y.").
+  assert.equal(normalizePublicDisplayCandidate("Geschäftszeichen: SLB-2026-0463"), null);
+  assert.equal(normalizePublicDisplayCandidate("Verfahrensart: Offenes Verfahren. Geschäftszeichen: SLB-2026-0463."), null);
+  assert.equal(normalizePublicDisplayCandidate("Vergabeart: Öffentliche Ausschreibung"), null);
+  // Die Referenz ohne Label bleibt ein gültiger Wert (Builder-Bullet "Referenz").
+  assert.ok(normalizePublicDisplayCandidate("SLB-2026-0463"));
+  // Abgeschnittene Fragmente mit führendem Komma werden verworfen.
+  assert.equal(normalizePublicDisplayCandidate(", ggf. aufgeteilt nach Losen"), null);
+  assert.equal(normalizePublicDisplayCandidate("; Rest der Beschreibung"), null);
+  // Interne Pipeline-Fehler sind kein öffentlicher Text.
+  assert.equal(normalizePublicDisplayCandidate("[parse_error] Invalid PDF structure"), null);
+  // Einzelne Portal-Navigationswörter sind Menü-Labels, nie Anzeige-Werte.
+  assert.equal(normalizePublicDisplayCandidate("Ausschreibungen"), null);
+  assert.equal(normalizePublicDisplayCandidate("Verfahren"), null);
+  assert.equal(normalizePublicDisplayCandidate("Lose"), null);
+  // Englische TED-Boilerplate und "siehe …"-Verweise sind keine Beschreibung.
+  assert.equal(normalizePublicDisplayCandidate("Invitation to Tender"), null);
+  assert.equal(normalizePublicDisplayCandidate("siehe Leistungsbeschreibung b)"), null);
+  // Ein führender Punkt ist reguläre IT-Prosa (".NET") und bleibt gültig.
+  assert.ok(normalizePublicDisplayCandidate(".NET-Anwendungen müssen migriert werden."));
+
+  // Standort: "Postanschrift" ist ein Formular-Label, nie ein Standort.
+  assert.equal(pickValidatedPublicLocationForTender(title, null, "Postanschrift"), "");
+  assert.equal(pickValidatedPublicLocationForTender(title, null, "Postanschrift:"), "");
+  // Mit Adresse nach dem Label bleibt die Adresse erhalten.
+  assert.equal(pickValidatedPublicLocationForTender(title, null, "Postanschrift: Europaplatz 1"), "Europaplatz 1");
+  assert.equal(pickValidatedPublicLocationForTender(title, null, "42285 Wuppertal"), "42285 Wuppertal");
+
+  // Fallback-Kette: ein bereinigt leerer erster Kandidat fällt auf den
+  // nächsten validen Kandidaten zurück — nie auf den ungeprüften ersten Wert.
+  const junkThenGood = projectPublicDisplayFields({
+    title,
+    summary: [
+      "Geschäftszeichen: SLB-2026-0463",
+      "- Verfahren - - - Lose - Ergebnisse - Verträge - - - -",
+      "## Bekanntmachung",
+      "Erneuerung der Regelungstechnik und der hydraulischen Weiche im Heizkraftwerk Mitte.",
+    ],
+  });
+  assert.equal(junkThenGood.description, "Erneuerung der Regelungstechnik und der hydraulischen Weiche im Heizkraftwerk Mitte.");
+
+  // Konsistenz: dasselbe Fixture liefert für Listenansicht (projectPublicDisplayFields),
+  // Detail-Modal und Detailseite (projectPublicTenderRecord) identische Werte.
+  const sharedFixtureMetadata = {
+    client: "Stadtwerke Wuppertal",
+    location: "42285 Wuppertal",
+    description: "Geschäftszeichen: WS-2026-11",
+    summary: "Modernisierung der Mess-, Steuer- und Regelungstechnik in zwei Wasserwerken.",
+  };
+  const sharedFixtureStructured = {
+    summary: "",
+    description: "",
+    hard_facts: { location: "42285 Wuppertal" },
+  };
+  const listProjection = projectPublicDisplayFields({
+    title,
+    client: sharedFixtureMetadata.client,
+    location: [sharedFixtureMetadata.location],
+    summary: [sharedFixtureMetadata.description, sharedFixtureMetadata.summary],
+  });
+  const recordProjection = projectPublicTenderRecord({
+    title,
+    metadata: sharedFixtureMetadata,
+    structured: sharedFixtureStructured,
+  });
+  assert.equal(listProjection.description, recordProjection.description);
+  assert.equal(listProjection.location, recordProjection.location);
+  assert.equal(listProjection.client, recordProjection.client);
+  assert.equal(recordProjection.description, "Modernisierung der Mess-, Steuer- und Regelungstechnik in zwei Wasserwerken.");
+
+  // Meilisearch-Fallback: eine vorhandene, aber nach der Bereinigung leere
+  // meta.description blockiert den Fallback auf structured.summary nicht.
+  const emptyMetaFallback = projectPublicTenderRecord({
+    title,
+    metadata: { description: "Geschäftszeichen: SLB-2026-0463", location: "Postanschrift" },
+    structured: { summary: "Rückbau der Altanlage und Neubau der Druckluftversorgung." },
+    summaryFallbacks: ["Für „Heizkraftwerk Mitte“ sind aktuell nur die öffentlich sichtbaren Verfahrensdaten verfügbar."],
+  });
+  assert.equal(emptyMetaFallback.description, "Rückbau der Altanlage und Neubau der Druckluftversorgung.");
+  assert.equal(emptyMetaFallback.location, null);
 
   console.log("Tender-content quality tests passed.");
 };

@@ -2147,10 +2147,13 @@ export function parseEvergabeOnlineDetail(html: string, sourceUrl: string): Extr
     /^Art und Umfang der Leistung$/i,
     /^(?:CPV-Codes|Ort der Leistungserbringung|Angaben zu Losen|Zulassung von Nebenangeboten|Bestimmungen über die Ausführungsfrist|Wesentliche Zahlungsbedingungen)$/i,
   );
+  // Kein synthetischer Label-Dump als Beschreibung: "Verfahrensart: …
+  // Geschäftszeichen: …" ist Formularboilerplate, kein Tender-Inhalt. Bleibt
+  // nichts anderes übrig, bleibt die Beschreibung leer und die Anzeige fällt
+  // auf den neutralen Fallback zurück.
   const description = pickPublicDescription(
     performance,
     basic?.description,
-    [procedure ? `Verfahrensart: ${procedure}` : "", referenceNumber ? `Geschäftszeichen: ${referenceNumber}` : ""].filter(Boolean).join(". "),
   );
   const resourceMetadata = extractPublicResourceMetadata(html, sourceUrl);
   const externalId = new URL(sourceUrl).searchParams.get("id");

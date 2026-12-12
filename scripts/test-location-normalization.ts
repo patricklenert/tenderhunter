@@ -80,7 +80,7 @@ assert.equal(
 );
 
 // Nackte Feld-Labels/Platzhalter dürfen nie als Stadt oder Standort durchrutschen.
-for (const junk of ["Ort:", "Ort", "Land", "Stadt:", "Standort:", "Ausführungszeitraum:"]) {
+for (const junk of ["Ort:", "Ort", "Land", "Stadt:", "Standort:", "Ausführungszeitraum:", "Postanschrift", "Postanschrift:"]) {
   assert.equal(deriveCity(junk), null, `Junk-Standort muss null ergeben: ${junk}`);
   assert.equal(deriveCity(`42285 ${junk.replace(/:$/, "")}`), null, `Junk-Stadt nach PLZ muss null ergeben: ${junk}`);
 }

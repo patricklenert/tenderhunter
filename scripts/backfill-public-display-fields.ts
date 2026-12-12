@@ -1,6 +1,10 @@
 import "dotenv/config";
 import postgres from "postgres";
-import { normalizePublicDisplayCandidate } from "../lib/public-content-quality";
+import {
+  isCanonicalPublicDescriptionMarkdown,
+  normalizePublicDisplayCandidate,
+} from "../lib/public-content-quality";
+import { buildTenderDescriptionMarkdown } from "../lib/tender-description";
 import { syncTendersToMeili } from "../lib/meilisearch";
 import { markCatalogDirty } from "../lib/catalog";
 
@@ -85,6 +89,26 @@ const repairRow = (metadata: JsonRecord, blob: JsonRecord): { changed: boolean; 
   }
   for (const record of [blob, ...NESTED_RECORDS(blob, ["hard_facts"])]) {
     if (repairRecord(record, ["summary", "description", "location", "buyer", "city"])) fields.push("structured");
+  }
+  // Stored descriptionMarkdown that no longer passes the canonical gate (e.g.
+  // bullets whose values the hardened validator now rejects) is rebuilt
+  // deterministically from the remaining cleaned facts. Empty bullets are
+  // skipped by the builder; rows with no valid facts end up without markdown,
+  // which the display pipeline already treats as "no description markdown".
+  const markdown = typeof metadata.descriptionMarkdown === "string" ? metadata.descriptionMarkdown : "";
+  if (markdown.trim() !== "" && !isCanonicalPublicDescriptionMarkdown(markdown)) {
+    const rebuilt = buildTenderDescriptionMarkdown({
+      client: metadata.client,
+      procedure: metadata.procedure,
+      location: metadata.location,
+      reference: metadata.reference_number ?? metadata.referenceNumber,
+      summary: metadata.summary,
+      subject: metadata.subject,
+    });
+    if (rebuilt !== markdown) {
+      metadata.descriptionMarkdown = rebuilt;
+      fields.push("metadata.descriptionMarkdown");
+    }
   }
   return { changed: fields.length > 0, fields: [...new Set(fields)] };
 };

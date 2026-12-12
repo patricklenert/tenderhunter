@@ -99,16 +99,16 @@ const isPublicNavTabToken = (value: string): boolean => {
 const STANDALONE_PORTAL_LABEL = /^(?:anmelden|anmeldung|registrieren|registrierung|login|log\s*in|sign\s*in|alle ausschreibungen)[.!:…]*$/iu;
 const STANDALONE_FORM_LABEL = /^formblatt\s+\d+$/iu;
 
-const PLACEHOLDER = /^(?:n\/?a|na|n\.\s*a\.|k\.?\s*a\.|tbd|unknown|unbekannt|vergessen\??|nicht bekannt|nicht verfuegbar|nicht verfügbar|entfaellt|entfällt|entfallen|zweck|null|undefined|leer|nicht angegeben|keine angabe|\?+|siehe(?:\s+(?:oben|unten|anhang|anlagen|unterlagen))?[.!?…]*|wird nachgereicht|[-–—]+)$/iu;
+const PLACEHOLDER = /^(?:n\/?a|na|n\.\s*a\.|k\.?\s*a\.|tbd|unknown|unbekannt|vergessen\??|nicht bekannt|nicht verfuegbar|nicht verfügbar|entfaellt|entfällt|entfallen|zweck|null|undefined|leer|nicht angegeben|keine angabe|\?+|siehe(?:\s+(?:oben|unten|anhang|anlagen|unterlagen|leistungsbeschreibung|ausschreibung|bekanntmachung|vergabeunterlagen))?(?:\s+[a-z]\))?[.!?…]*|wird nachgereicht|[-–—]+)$/iu;
 const FIELD_ONLY_ARTIFACT = /^(?:sart\b|verfahrensart|verfahren|auftraggeber|vergabestelle|auftragsgegenstand|leistungsumfang|leistungsort|erfüllungsort|ausführungsort|angebotsfrist|teilnahmefrist)\s*:/iu;
 const CLIENT_FIELD_LABEL = /^(?:sart|verfahrensart|verfahren|auftraggeber|vergabestelle)\s*:?[\s-]*$/iu;
 // Nackte Feld-Labels (mit/ohne Doppelpunkt) sind nie brauchbare Anzeige-Werte,
 // egal ob als Standort, Zusammenfassung oder Auftraggeber extrahiert.
-const STANDALONE_FIELD_LABEL = /^(?:bekanntmachung|beschreibung|kurzbeschreibung|auftragsgegenstand|leistungsumfang|leistungsort|erfüllungsort|ausführungsort|angebotsfrist|abgabefrist|teilnahmefrist|verfahren|verfahrensart|vergabestelle|auftraggeber|ort|standort|stadt|land|region|adresse|plz|lieferort|ausführungszeitraum|ausführungszeit)[\s:：.!?…]*$/iu;
+const STANDALONE_FIELD_LABEL = /^(?:bekanntmachung|beschreibung|kurzbeschreibung|auftragsgegenstand|leistungsumfang|leistungsort|erfüllungsort|ausführungsort|angebotsfrist|abgabefrist|teilnahmefrist|verfahren|verfahrensart|vergabestelle|auftraggeber|ort|standort|stadt|land|region|adresse|plz|postanschrift|lieferort|ausführungszeitraum|ausführungszeit|auftragsbekanntmachung|vergabebekanntmachung|invitation to tender|contract notice|prior information notice)[\s:：.!?…]*$/iu;
 const STANDALONE_PUBLIC_FRAGMENT = /^(?:beschreibt|vorinformationen|nicht\s+innerhalb(?:\s+einer)?|innerhalb\s+einer)\.?$/iu;
 const FORM_FRAGMENT = /(?:gesetzlichen vertreter|beruflichen qualifikationen|nicht erforderlich\s*$|rechtsverbindlich(?:e|en)? erklärung)/iu;
 const SOURCE_ERROR = /(?:die angegebene url.*(?:404|nicht gefunden)|keine ausschreibungsdaten vor|\bsource[\s_-]*error\b|\b(?:quell|quellen)[\s_-]*fehler\b)/iu;
-const INTERNAL_DOCUMENT_MARKERS = /\[(?:rollen|rolle|dokument\s*[-–—]?\s*id)\s*:[^\]\r\n]*\]/iu;
+const INTERNAL_DOCUMENT_MARKERS = /\[(?:rollen|rolle|dokument\s*[-–—]?\s*id)\s*:[^\]\r\n]*\]|\[\s*parse[\s_-]*error\b[^\]\r\n]*\]/iu;
 const INLINE_MARKDOWN_HEADING = /(?:^#{1,6}(?=\S)|(?:^|\s)#{1,6}(?=\s|$))/u;
 // Heading remnants that were escaped for markdown storage (`\#\# Foo`) render
 // back as literal `#` headings in react-markdown, so they are artifacts too.
@@ -831,6 +831,19 @@ const hasSeverelyUnbalancedDelimiters = (value: string): boolean => {
   return stack.length > 0 || mismatches >= 2;
 };
 
+// Ausschreibungs-Fakten können als "Label: Wert"-Paar korrekt sein — als
+// Beschreibung/Zusammenfassung sind reine Aneinanderreihungen solcher
+// Referenz-/Verfahrens-Labels jedoch Formularboilerplate, kein Tender-Inhalt
+// ("Geschäftszeichen: SLB-2026-0463", "Verfahrensart: X. Geschäftszeichen: Y.").
+const REFERENCE_LABEL_DUMP_SEGMENT = /^(?:gesch(?:ä|ae)ftszeichen|vergabenummer|vergabe\s*[-–—]?\s*nr\.?|bekanntmachungs[-\s]?id|interne\s+kennung|aktenzeichen|verfahrensart|vergabeart|verfahren)\s*:\s*\S+/iu;
+const isPublicReferenceLabelDump = (value: string): boolean => {
+  const normalized = value.replace(/\s+/g, " ").trim();
+  if (!normalized || !normalized.includes(":")) return false;
+  const segments = normalized.split(/(?<=[.!?])\s+/u).filter(Boolean);
+  return segments.length > 0
+    && segments.every((segment) => REFERENCE_LABEL_DUMP_SEGMENT.test(segment.trim()));
+};
+
 const normalizePublicClientValue = (value: unknown): string => {
   if (typeof value !== "string") return "";
   const candidate = repairPublicEncoding(decodePublicHtmlEntities(value))
@@ -890,6 +903,14 @@ const normalizePublicDisplayCandidateInternal = (value: unknown, allowInlineMark
     || STANDALONE_FORM_LABEL.test(candidate)
     || /^(?:\{\{.*\}\}|\[\[.*\]\]|\$\{.*\})$/u.test(candidate)) { dbg("placeholder/frag"); return null; }
   if (/^sart$/iu.test(candidate) || STANDALONE_FIELD_LABEL.test(candidate)) { dbg("field-label"); return null; }
+  // Einzelne Portal-Navigationswörter ("Ausschreibungen", "Verfahren") sind
+  // Menü-Labels, nie Beschreibung, Standort oder Titel.
+  if (isPublicNavTabToken(candidate)) { dbg("nav-tab"); return null; }
+  // Ein Wert, der mit `,`, `;` oder `…` beginnt, ist ein abgeschnittenes
+  // Fragment (", ggf. aufgeteilt nach Losen"), kein gültiger Textanfang. Ein
+  // führender Punkt bleibt erlaubt (".NET" ist reguläre IT-Prosa).
+  if (/^[,;…]/u.test(candidate)) { dbg("leading-punct"); return null; }
+  if (isPublicReferenceLabelDump(candidate)) { dbg("label-dump"); return null; }
   if (isPublicNavVocabularyCandidate(candidate)) { dbg("nav-vocab"); return null; }
   if (FIELD_ONLY_ARTIFACT.test(candidate) || FORM_FRAGMENT.test(candidate)) { dbg("field-only/form", { f: FIELD_ONLY_ARTIFACT.test(candidate), fm: FORM_FRAGMENT.test(candidate) }); return null; }
   if (
@@ -1417,14 +1438,14 @@ export const pickValidatedPublicProcedure = (...candidates: unknown[]): string =
   return "";
 };
 
-const LOCATION_ARTIFACTS = /(?:karte\s+anschauen|anzahl\s+lose|nuts(?:-\d+)?[-\s]code|ort\s+der\s+(?:leistung(?:serbringung)?|ausfuehrung|ausführung)|erfuellungsort|erfüllungsort|postleitzahl|hinweis\s*:|zu\s+(?:richten|senden|uebermitteln|übermitteln)\b)/iu;
+const LOCATION_ARTIFACTS = /(?:karte\s+anschauen|anzahl\s+lose|nuts(?:-\d+)?[-\s]code|ort\s+der\s+(?:leistung(?:serbringung)?|ausfuehrung|ausführung)|erfuellungsort|erfüllungsort|postleitzahl|\bpostanschrift\b|hinweis\s*:|zu\s+(?:richten|senden|uebermitteln|übermitteln)\b)/iu;
 
 /** Location fields need stricter checks because portals expose labels as values. */
 export const pickValidatedPublicLocation = (...candidates: unknown[]): string => {
   for (const candidate of candidates) {
     for (const expanded of projectionCandidates(candidate, "location")) {
       const locationCandidate = typeof expanded === "string"
-        ? expanded.replace(/^(?:Haupterfüllungsort|Erfüllungsort|Ausführungsort|Hauptleistungsort|Leistungsort)\s*:\s*/iu, "")
+        ? expanded.replace(/^(?:Haupterfüllungsort|Erfüllungsort|Ausführungsort|Hauptleistungsort|Leistungsort|Postanschrift)\s*:\s*/iu, "")
         : expanded;
       const normalized = normalizePublicDisplayCandidate(locationCandidate);
       if (normalized && !LOCATION_ARTIFACTS.test(normalized) && !isBareLocationLabel(normalized)) return normalized;
@@ -1438,7 +1459,7 @@ export const pickValidatedPublicLocation = (...candidates: unknown[]): string =>
  * Feld-Label-Wörtern bestehen ("80331 Ort", "42285 Land"), aber erhält echte
  * Ortsnamen ("42285 Wuppertal", "Land Brandenburg", "Ort der Leistung: München").
  */
-const BARE_LOCATION_LABEL_WORDS = /^(?:ort|standort|stadt|land|region|adresse|plz)(?:\s+(?:ort|standort|stadt|land|region|adresse|plz))*$/iu;
+const BARE_LOCATION_LABEL_WORDS = /^(?:ort|standort|stadt|land|region|adresse|plz|postanschrift)(?:\s+(?:ort|standort|stadt|land|region|adresse|plz|postanschrift))*$/iu;
 const isBareLocationLabel = (value: string): boolean =>
   BARE_LOCATION_LABEL_WORDS.test(
     value
