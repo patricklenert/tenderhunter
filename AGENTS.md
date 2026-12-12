@@ -4,6 +4,14 @@
 - Containers run the code baked into the image at build time (worker: `node --import tsx scripts/worker.ts`). Code changes take effect only after `docker compose build` + `docker compose up -d app worker`. Backfill/maintenance scripts that enqueue pipeline work must run only AFTER the container has the matching code.
 - Pure-logic tests run on the host: `npx tsx --tsconfig tsconfig.json scripts/test-*.ts` (`tsx -e` produces no output — write a file instead).
 
+## Public scraper queue semantics (worker)
+
+- `tenders.client_name`/`city` COLUMNS are intentionally empty product-wide; display reads `metadata_json` (`client`, `location`). Don't chase them.
+- evergabe-online is ACTIVE and healthy: 3-page rotating sweep, `listed 30/run` with 0 new is normal on quiet days. Disabled sources: evergabe, nrw-stadt-koeln, dtvp, niedersachsen (`lib/public-source-registry.ts`).
+- After a deploy, scrape jobs locked by the dead worker block continuations until the reaper frees them (15 min stale threshold, 30 s interval — `lib/queue.ts`). Wait ~15 min before judging scrape health.
+- TED is API-only since 2026-12-12 (commit 9988b24): the detail SPA renders portal chrome only since 2026-08-23 (content area stays empty; the old browser detail path inserted 0 tenders for 3.5 months while burning ~2000 attempts/day). `scrapeTed` extracts from the TED search API v3 (`https://api.ted.europa.eu/v3/notices/search`). Field semantics verified against the eForms XML: `deadline` is the QUESTIONS deadline (do not use), the binding submission deadline is `deadline-receipt-request` (fallback `deadline-receipt-tender-date-lot`, date-only `YYYY-MM-DD+01:00` needs the offset stripped); `notice-title` is strictly `Deutschland – <CPV-Label> – <Titel>` (strip the first two segments); notices without a German title are dropped. DE window ≈ 6700 notices/14 d; each upsert costs 1–2 s, so a backlog sweep runs ~5–10 min per 300-notice run.
+- The relevance decider is deliberately disabled (`apiKey = ""` in `lib/tender-relevance.ts`): instant `fallback-heuristic`, no network cost. `p=n/a` in logs is expected.
+
 ## graphify
 
 This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
