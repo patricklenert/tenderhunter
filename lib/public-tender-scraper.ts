@@ -805,26 +805,6 @@ export function pendingOnlyResult(
   });
 }
 
-function isGermanText(text: string): boolean {
-  if (!text || text.trim().length < 10) return false;
-  // Reject Cyrillic and Greek scripts
-  if (/[\u0400-\u04FF\u0370-\u03FF]/.test(text)) return false;
-  // Common German indicator words
-  const germanIndicators = [
-    "der", "die", "das", "und", "von", "mit", "fuer", "auf", "ist", "ein",
-    "Ausschreibung", "Auftrag", "Leistung", "Vergabe", "Dienstleistung",
-    "Bau", "Lieferung", "Lieferung", "Kontakt", "Frist", "Angebot",
-    "Deutschland", "Berlin", "Muenchen", "Hamburg", "Stadt", "GmbH",
-    "oeffenter", "Behoerde", "Ministerium", "Amt",
-  ];
-  const lower = text.toLowerCase();
-  let matches = 0;
-  for (const word of germanIndicators) {
-    if (lower.includes(word.toLowerCase())) matches++;
-  }
-  return matches >= 2;
-}
-
 const EXTRACTION_PROMPT = `Du bist ein Experte fuer oeffentliche Ausschreibungen in Deutschland.
 Analysiere den folgenden Website-Inhalt und extrahiere ALLE Ausschreibungen/Auftraege.
 
@@ -2411,22 +2391,57 @@ async function scrapeDtvp(cursor: PublicSourceCursor | null): Promise<PublicScra
   }
 }
 
-// --- TED API v3 Listing (offizielle JSON-Suche; SPA-Suche bleibt Fallback) ---
+// --- TED API v3 (offizielle JSON-Suche; liefert alle Detailfelder im Listing) ---
 
 interface TedApiSearchResponse {
   totalNoticeCount?: number;
   notices?: Array<Record<string, unknown>>;
 }
 
-/** Extracts German publication numbers from a TED search API response. Exported for tests. */
-export function parseTedApiListing(payload: TedApiSearchResponse): { ids: string[]; total: number } {
-  const ids = (payload.notices ?? [])
-    .map((notice) => String(notice["publication-number"] ?? "").trim())
-    .filter((id) => /^\d+-\d+$/.test(id));
-  return { ids: Array.from(new Set(ids)), total: Number(payload.totalNoticeCount ?? 0) };
+/**
+ * Fields the TED search API returns per notice so the tender can be extracted
+ * straight from the listing response. The TED detail SPA renders portal chrome
+ * only since 2026-08-23 (the notice content area stays empty even after long
+ * waits), so browser-based detail scraping inserts 0 tenders — everything is
+ * extracted from the API instead.
+ */
+const TED_API_LISTING_FIELDS = [
+  "publication-number",
+  "notice-title",
+  "contract-title",
+  "description-lot",
+  "description-proc",
+  "description-glo",
+  "deadline-receipt-request",
+  "deadline-receipt-tender-date-lot",
+  "organisation-name-buyer",
+  "buyer-city",
+  "place-of-performance-city-lot",
+  "additional-classification-lot",
+];
+
+interface TedApiListingPage {
+  ids: string[];
+  total: number;
+  notices: Array<Record<string, unknown>>;
 }
 
-async function fetchTedApiListingPage(pageNumber: number, publishedFromYyyymmdd: string): Promise<{ ids: string[]; total: number }> {
+/** Extracts German publication numbers from a TED search API response. Exported for tests. */
+export function parseTedApiListing(payload: TedApiSearchResponse): TedApiListingPage {
+  const notices = (payload.notices ?? [])
+    .filter((notice): notice is Record<string, unknown> => notice !== null && typeof notice === "object");
+  const ids: string[] = [];
+  const seen = new Set<string>();
+  for (const notice of notices) {
+    const id = String(notice["publication-number"] ?? "").trim();
+    if (!/^\d+-\d+$/.test(id) || seen.has(id)) continue;
+    seen.add(id);
+    ids.push(id);
+  }
+  return { ids, total: Number(payload.totalNoticeCount ?? 0), notices };
+}
+
+async function fetchTedApiListingPage(pageNumber: number, publishedFromYyyymmdd: string): Promise<TedApiListingPage> {
   const resp = await fetch("https://api.ted.europa.eu/v3/notices/search", {
     method: "POST",
     headers: { "Content-Type": "application/json", "Accept": "application/json" },
@@ -2435,7 +2450,7 @@ async function fetchTedApiListingPage(pageNumber: number, publishedFromYyyymmdd:
       query: `place-of-performance=DEU AND publication-date>=${publishedFromYyyymmdd}`,
       limit: 100,
       page: pageNumber,
-      fields: ["publication-number"],
+      fields: TED_API_LISTING_FIELDS,
       sortOrder: ["publication-date DESC"],
     }),
   });
@@ -2443,181 +2458,243 @@ async function fetchTedApiListingPage(pageNumber: number, publishedFromYyyymmdd:
   return parseTedApiListing(await resp.json() as TedApiSearchResponse);
 }
 
-async function scrapeTed(cursor: PublicSourceCursor | null): Promise<PublicScraperResult> {
-  console.log("[public-scraper] Scraping ted.europa.eu Detail-Seiten...");
-  const startPage = cursorBoolean(cursor, "exhausted") ? 1 : cursorNumber(cursor, "page", 1);
-  let pagesFetched = 0;
-  let hasMore = false;
-  let firstSearchPage: ScrapedPage | null = null;
-
-  const detailHandler = async (reference: PublicDetailReference): Promise<DetailOutcome> => {
-    try {
-      const page = await scrapeWebsite(reference.url, { waitMs: 2000, useBodyText: true });
-      if (!page.markdown || page.markdown.trim().length < 100) return { tender: null, retryable: true };
-      if (detectAccessPage(page.markdown, { url: page.url || reference.url, title: page.title ?? undefined }).blocked) return { tender: null, blocked: true };
-
-      const extracted = await extractDetailFromMarkdown(page.markdown, reference.url, "TED", true);
-      if (!extracted) return { tender: null };
-      if (!isGermanText(extracted.title + " " + extracted.description)) return { tender: null, terminal: true };
-      if (!extracted.pdfUrls.some((url) => url.includes("/pdf"))) {
-        extracted.pdfUrls.push(`https://ted.europa.eu/de/notice/${reference.externalId ?? ""}/pdf`);
+/** TED multilingual values: string, string[] or {deu|mul|eng: string|string[]}; prefers the given languages. Unknown language tags are only probed when `allowUnknownLanguage` is set. */
+export function tedApiLocalizedString(value: unknown, languages: readonly string[] = ["deu", "mul", "eng"], allowUnknownLanguage = true): string | null {
+  const pick = (candidate: unknown): string | null => {
+    if (typeof candidate === "string") {
+      const trimmed = candidate.trim();
+      return trimmed.length > 0 ? trimmed : null;
+    }
+    if (Array.isArray(candidate)) {
+      for (const entry of candidate) {
+        const picked = pick(entry);
+        if (picked) return picked;
       }
-      extracted.externalId = reference.externalId ?? extracted.externalId ?? null;
-      return { tender: withScrapedResources(extracted, page) };
-    } catch (error) {
-      console.error(`[public-scraper] ted Detail Fehler (${reference.key}):`, error);
-      return { tender: null, retryable: true };
+    }
+    return null;
+  };
+  if (typeof value === "string" || Array.isArray(value)) return pick(value);
+  if (value !== null && typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    for (const language of languages) {
+      const picked = pick(record[language]);
+      if (picked) return picked;
+    }
+    if (allowUnknownLanguage) {
+      for (const entry of Object.values(record)) {
+        const picked = pick(entry);
+        if (picked) return picked;
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * German string list from a TED multilingual value. Descriptions can carry one
+ * entry per lot ("description-lot": {"deu": [...]}); unknown language tags are
+ * ignored so only genuinely German content reaches the catalog.
+ */
+export function tedApiGermanStrings(value: unknown): string[] {
+  const collect = (candidate: unknown, out: string[]): void => {
+    if (typeof candidate === "string") {
+      const trimmed = candidate.trim();
+      if (trimmed) out.push(trimmed);
+      return;
+    }
+    if (Array.isArray(candidate)) {
+      for (const entry of candidate) collect(entry, out);
     }
   };
-
-  const pendingRun = await processDetailQueue(
-    cursorPendingDetails(cursor),
-    settings.publicNoticeLimit,
-    detailHandler,
-  );
-  if (shouldPauseBeforeListing(pendingRun, settings.publicNoticeLimit)) {
-    return pendingOnlyResult(cursor, "ted-page", pendingRun);
+  if (value === null || value === undefined) return [];
+  if (typeof value === "string" || Array.isArray(value)) {
+    const out: string[] = [];
+    collect(value, out);
+    return out;
   }
+  if (typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    for (const language of ["deu", "mul"]) {
+      const out: string[] = [];
+      collect(record[language], out);
+      if (out.length > 0) return out;
+    }
+  }
+  return [];
+}
+
+const TED_TITLE_COUNTRY_PREFIX = /^Deutschland\s+–\s+/;
+const TED_TITLE_SEPARATOR = " – ";
+
+/**
+ * TED displays notice titles as "Deutschland – <CPV-Label> – <Titel>" (verified
+ * over live API samples: the label is always the second segment, short category
+ * text without digits, while the title follows after it). The catalog carries
+ * the tender's own title, so the country prefix and the CPV-label segment are
+ * removed; a two-segment title has no label and is kept whole.
+ */
+export function stripTedDisplayTitle(title: string): string {
+  if (!TED_TITLE_COUNTRY_PREFIX.test(title)) return title;
+  const rest = title.replace(TED_TITLE_COUNTRY_PREFIX, "");
+  const separatorIndex = rest.indexOf(TED_TITLE_SEPARATOR);
+  if (separatorIndex <= 0) return rest;
+  const titlePart = rest.slice(separatorIndex + TED_TITLE_SEPARATOR.length);
+  return titlePart.length > 0 ? titlePart : rest;
+}
+
+const tedApiCpvCodes = (value: unknown): string[] =>
+  (Array.isArray(value) ? value : [])
+    .map((code) => String(code).trim())
+    .filter((code) => /^\d{8}(?:-\d)?$/.test(code));
+
+/**
+ * TED carries the binding submission deadline per lot as a full timestamp
+ * ("deadline-receipt-request" — verified against TenderSubmissionDeadlinePeriod
+ * in the eForms XML; the notice-level "deadline" field is the unrelated
+ * questions deadline) and as a date-only duplicate
+ * ("deadline-receipt-tender-date-lot"). Date-only values carry a timezone
+ * offset ("2027-01-21+01:00") which parseDeadlineDate cannot read; the offset
+ * is stripped so the bare date is interpreted as Berlin time.
+ */
+const tedApiDeadline = (notice: Record<string, unknown>): string | null => {
+  const normalize = (value: unknown): string | null => {
+    const raw = tedApiLocalizedString(value);
+    if (!raw) return null;
+    const dateOnlyWithOffset = raw.match(/^(\d{4}-\d{2}-\d{2})\+?\d{2}:\d{2}$/);
+    return dateOnlyWithOffset ? dateOnlyWithOffset[1] : raw;
+  };
+  const receipts = (Array.isArray(notice["deadline-receipt-request"]) ? notice["deadline-receipt-request"] : [])
+    .map(normalize)
+    .filter((value): value is string => Boolean(value));
+  if (receipts.length === 0) return normalize(notice["deadline-receipt-tender-date-lot"]);
+  // Several lots: the earliest cutoff binds the bid.
+  return receipts.reduce((earliest, value) =>
+    Date.parse(value) < Date.parse(earliest) ? value : earliest);
+};
+
+const tedApiLocation = (notice: Record<string, unknown>): string | null => {
+  const cities = (Array.isArray(notice["place-of-performance-city-lot"]) ? notice["place-of-performance-city-lot"] : [])
+    .map((city) => String(city).trim())
+    .filter(Boolean);
+  if (cities.length > 0) return Array.from(new Set(cities)).join(", ");
+  return tedApiLocalizedString(notice["buyer-city"]);
+};
+
+/**
+ * Builds an ExtractedTender from one TED search-API notice. Notices without a
+ * German title or a German description are dropped (the old detail flow
+ * dropped non-German pages the same way). Returns null when nothing is usable.
+ */
+export function tedApiNoticeToTender(notice: Record<string, unknown>, noticeId: string): ExtractedTender | null {
+  // Only German-language notices reach the catalog (the old detail flow dropped
+  // non-German pages the same way): titles must carry a German (or language-
+  // neutral mul) translation, descriptions must be German.
+  const rawTitle = tedApiLocalizedString(notice["notice-title"], ["deu", "mul"], false) ?? tedApiLocalizedString(notice["contract-title"], ["deu", "mul"], false);
+  if (!rawTitle) return null;
+  const title = stripTedDisplayTitle(rawTitle);
+  if (!title) return null;
+
+  const descriptions = tedApiGermanStrings(notice["description-lot"]);
+  if (descriptions.length === 0) descriptions.push(...tedApiGermanStrings(notice["description-proc"]));
+  if (descriptions.length === 0) descriptions.push(...tedApiGermanStrings(notice["description-glo"]));
+  const description = descriptions.join("\n\n");
+  if (!description && !title) return null;
+
+  const cpvCodes = tedApiCpvCodes(notice["additional-classification-lot"]);
+  const links = (notice["links"] ?? {}) as { html?: Record<string, string>; pdf?: Record<string, string> };
+  const sourceUrl = links.html?.DEU ?? `https://ted.europa.eu/de/notice/-/detail/${noticeId}`;
+  const pdfUrl = links.pdf?.DEU ?? `https://ted.europa.eu/de/notice/${noticeId}/pdf`;
+  const client = tedApiLocalizedString(notice["organisation-name-buyer"]) ?? "";
+
+  return withDescriptionMarkdown({
+    title,
+    client: normalizePublicClient(client),
+    deadline: tedApiDeadline(notice),
+    description,
+    procedure: null,
+    scope: null,
+    estimatedValue: null,
+    duration: null,
+    requirements: [],
+    awardCriteria: [],
+    cpvCodes,
+    referenceNumber: null,
+    location: tedApiLocation(notice),
+    category: derivePublicTenderCategory(null, cpvCodes, [title, description].filter(Boolean).join(" ")),
+    sourceUrl,
+    source: "TED",
+    externalId: noticeId,
+    pdfUrls: [pdfUrl],
+  });
+}
+
+async function scrapeTed(cursor: PublicSourceCursor | null): Promise<PublicScraperResult> {
+  // Die TED-Detail-SPA rendert seit 2026-08-23 nur noch Portal-Chrome (der
+  // Inhaltsbereich bleibt auch nach langem Warten leer) - jeder Browser-
+  // Detailversuch scheiterte, die Retry-Queue frass das gesamte Portal-Budget
+  // (2000+ Versuche pro Tag, 0 Inserts seit August) und der Listing-Sweep
+  // verhungerte. Die offizielle Such-API v3 liefert Titel, Beschreibung,
+  // Fristen und Dokument-Links direkt im Listing: die Extraktion passiert
+  // ohne Browser und ohne Retry-Treadmill. Cursor-Logik (Seitenposition +
+  // processedDetailKeys) bleibt gleich; die alte Detail-Queue fällt bei der
+  // naechsten Cursor-Commitment weg.
+  const processedKeys = new Set(cursorProcessedDetailKeys(cursor));
+  const startPage = cursorBoolean(cursor, "exhausted") ? 1 : cursorNumber(cursor, "page", 1);
+  const publishedFrom = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000)
+    .toISOString().slice(0, 10).replace(/-/g, "");
+  const tenders: ExtractedTender[] = [];
+  const processedNow: string[] = [];
+  let pagesFetched = 0;
+  let listedNoticeCount = 0;
+  let hasMore = false;
 
   try {
-    // Details already fetched (or terminally dead) in earlier runs and refs
-    // still queued for retry must not be rebuilt as fresh attempts=0 refs —
-    // without this filter a source that drains below the detail limit re-walks
-    // its listing pages and re-adds every row forever.
-    const processedKeys = new Set(cursorProcessedDetailKeys(cursor));
-    for (const reference of pendingRun.pendingDetails) processedKeys.add(reference.key);
-
-    const noticeIds: PublicDetailReference[] = [];
-    const seenIds = new Set<string>();
-    // Rows the listing actually showed (before the processed-detail filter):
-    // a sweep over known notices discovers 0 new refs but still listed rows.
-    let listedNoticeCount = 0;
-    let apiFailed = false;
-
-    // Primary listing: official TED search API (stable JSON, no SPA rendering).
-    try {
-      const publishedFrom = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000)
-        .toISOString().slice(0, 10).replace(/-/g, "");
-      for (let pageNumber = startPage; pageNumber < startPage + settings.publicPaginationPages; pageNumber++) {
-        const listing = await fetchTedApiListingPage(pageNumber, publishedFrom);
-        pagesFetched += 1;
-        for (const noticeId of listing.ids) {
-          if (seenIds.has(noticeId)) continue;
-          seenIds.add(noticeId);
-          listedNoticeCount += 1;
-          const key = `ted:notice:${noticeId}`;
-          if (processedKeys.has(key)) continue;
-          noticeIds.push(publicDetailReference(key, `https://ted.europa.eu/en/notice/-/detail/${noticeId}`, noticeId));
-        }
-        hasMore = listing.total > pageNumber * 100;
-        if (!hasMore || listing.ids.length === 0) break;
+    for (let pageNumber = startPage; pageNumber < startPage + settings.publicPaginationPages; pageNumber++) {
+      const listing = await fetchTedApiListingPage(pageNumber, publishedFrom);
+      pagesFetched += 1;
+      for (const notice of listing.notices) {
+        const noticeId = String(notice["publication-number"] ?? "").trim();
+        if (!/^\d+-\d+$/.test(noticeId)) continue;
+        listedNoticeCount += 1;
+        const key = `ted:notice:${noticeId}`;
+        if (processedKeys.has(key)) continue;
+        processedKeys.add(key);
+        // A notice without usable German content is finalized the same as an
+        // extracted one: later listing walks must not rebuild it.
+        processedNow.push(key);
+        const tender = tedApiNoticeToTender(notice, noticeId);
+        if (tender) tenders.push(tender);
       }
-      console.log(`[public-scraper] ted: ${noticeIds.length} Notice-IDs via API (page ${startPage}..${startPage + pagesFetched - 1})`);
-    } catch (error) {
-      apiFailed = true;
-      console.warn("[public-scraper] ted: API-Listing fehlgeschlagen, nutze SPA-Suche:", error);
+      hasMore = listing.total > pageNumber * 100;
+      if (!hasMore || listing.ids.length === 0) break;
     }
-
-    if (apiFailed) {
-      for (let pageNumber = startPage; pageNumber < startPage + settings.publicPaginationPages; pageNumber++) {
-        const searchUrl = `https://ted.europa.eu/en/search/result?country=DE&page=${pageNumber}`;
-        // TED is a heavy SPA - wait for result links to appear.
-        const searchPage = await scrapeWebsite(searchUrl, {
-          onlyMainContent: false,
-          waitForSelector: "a[href*='/notice']",
-          waitMs: 3000,
-        });
-        if (!searchPage.html && !searchPage.markdown) throw new Error(`ted listing page ${pageNumber} returned no content`);
-        firstSearchPage ??= searchPage;
-        pagesFetched += 1;
-
-        // Extract notice detail links from RAW HTML.
-        const noticeRegex = /href=["']([^"']*\/notice\/[^"']*?(\d+-\d+)[^"']*)["']/gi;
-        let match;
-        while ((match = noticeRegex.exec(searchPage.html)) !== null) {
-          const noticeId = match[2];
-          if (!seenIds.has(noticeId)) {
-            seenIds.add(noticeId);
-            listedNoticeCount += 1;
-            const key = `ted:notice:${noticeId}`;
-            if (processedKeys.has(key)) continue;
-            noticeIds.push(publicDetailReference(key, `https://ted.europa.eu/en/notice/-/detail/${noticeId}`, noticeId));
-          }
-        }
-
-        // Fallback: also check markdown.
-        const mdRegex = /\/notice\/[^/]*?(\d+-\d+)/gi;
-        while ((match = mdRegex.exec(searchPage.markdown)) !== null) {
-          if (!seenIds.has(match[1])) {
-            seenIds.add(match[1]);
-            const noticeId = match[1];
-            listedNoticeCount += 1;
-            const key = `ted:notice:${noticeId}`;
-            if (processedKeys.has(key)) continue;
-            noticeIds.push(publicDetailReference(key, `https://ted.europa.eu/en/notice/-/detail/${noticeId}`, noticeId));
-          }
-        }
-
-        const pageInfo = cheerio.load(searchPage.html).text().match(/Page\s+(\d+)\s+of\s+(\d+)/i);
-        hasMore = pageInfo
-          ? pageNumber < Number(pageInfo[2])
-          : noticeIds.length >= 50;
-        if (!hasMore || noticeIds.length === 0) break;
-      }
-    }
-
-    console.log(`[public-scraper] ted: ${listedNoticeCount} Notice-IDs gelistet, ${noticeIds.length} neu`);
-
-    if (noticeIds.length === 0 && listedNoticeCount === 0) {
-      const fallback = firstSearchPage
-        ? await extractTendersFromMarkdown(firstSearchPage.markdown, `https://ted.europa.eu/en/search/result?country=DE`, "TED")
-        : [];
-      return sourceCursorResult([...pendingRun.tenders, ...fallback], {
-        cursor,
-        strategy: "ted-page",
-        position: { page: hasMore ? startPage + pagesFetched : 1 },
-        listingExhausted: !hasMore,
-        listingComplete: !hasMore,
-        pendingDetails: pendingRun.pendingDetails,
-        pagesFetched,
-        paginationStrategy: "ted-page",
-        listedCount: 0,
-        detailAttempted: pendingRun.detailAttempted,
-        detailFailed: pendingRun.detailFailed,
-        processedDetailKeys: [...pendingRun.succeededKeys],
-        extra: { page: hasMore ? startPage + pagesFetched : 1 },
-      });
-    }
-
-    const detailRun = await processDetailQueue(
-      noticeIds,
-      settings.publicNoticeLimit - pendingRun.detailAttempted,
-      detailHandler,
-    );
-    const pendingDetails = mergeDetailReferences(pendingRun.pendingDetails, detailRun.pendingDetails);
-    const tenders = [...pendingRun.tenders, ...detailRun.tenders];
-
-    console.log(`[public-scraper] ted: ${tenders.length} Ausschreibungen mit Details`);
-    const nextPage = hasMore ? startPage + pagesFetched : 1;
-    return sourceCursorResult(tenders, {
-      cursor,
-      strategy: "ted-page",
-      position: { page: nextPage },
-      listingExhausted: !hasMore,
-      listingComplete: !hasMore,
-      pendingDetails,
-      pagesFetched,
-      paginationStrategy: "ted-page",
-      listedCount: listedNoticeCount,
-      detailAttempted: pendingRun.detailAttempted + detailRun.detailAttempted,
-      detailFailed: pendingRun.detailFailed + detailRun.detailFailed,
-      processedDetailKeys: [...pendingRun.succeededKeys, ...detailRun.succeededKeys],
-      extra: { page: nextPage },
-    });
   } catch (error) {
     console.error("[public-scraper] ted Fehler:", error);
     throw error;
   }
+
+  console.log(`[public-scraper] ted: ${listedNoticeCount} Notice-IDs gelistet, ${tenders.length} Ausschreibungen aus der API extrahiert`);
+  const listingExhausted = !hasMore;
+  // Eine Seite hinter dem Fenster-Ende (veraltete Cursor-Position, das 14d-
+  // Fenster schrumpft taeglich) ist das legitime Sweep-Ende, kein Portal-Ausfall.
+  const emptyIsSweepEnd = listedNoticeCount === 0 && startPage > 1;
+  const nextPage = hasMore ? startPage + pagesFetched : 1;
+  return sourceCursorResult(tenders, {
+    cursor,
+    strategy: "ted-api",
+    position: { page: nextPage },
+    listingExhausted,
+    listingComplete: listingExhausted,
+    pendingDetails: [],
+    pagesFetched,
+    paginationStrategy: "ted-api",
+    listedCount: listedNoticeCount,
+    detailAttempted: 0,
+    detailFailed: 0,
+    processedDetailKeys: processedNow,
+    emptyIsSweepEnd,
+    extra: { page: nextPage },
+  });
 }
 
 async function scrapeBauportal(cursor: PublicSourceCursor | null): Promise<PublicScraperResult> {
