@@ -639,26 +639,34 @@ const normalizeProcedurePortalFragment = (value: string): string | null => {
 // Access-page extraction can stop immediately before "Teilnahme", leaving a
 // connector such as "mit" or "ohne" at the end of the procedure. Keep the
 // factual base only; never complete the missing suffix ourselves.
+// Portal-Formen kleben das Label "Verfahrensart" zum Wert: der Rest "sart"
+// bleibt vor dem eigentlichen Wert stehen ("sart „Öffentliche Ausschreibung
+// nach VOB/A“"). Nur der klebende Label-Rest wird entfernt, niemals der Wert
+// ergänzt.
+const PUBLIC_PROCEDURE_SART_GLUE = /^sart\b\s*(?:[„“"'])?\s*(.+?)(?:[„“"'])?\s*$/iu;
+
 const normalizeProcedureCandidateValue = (value: string): string | null => {
   const normalized = normalizeProcedurePortalFragment(value);
   if (!normalized) return null;
+  const sartGlue = normalized.match(PUBLIC_PROCEDURE_SART_GLUE);
+  const base = sartGlue && sartGlue[1]?.trim() ? sartGlue[1].trim() : normalized;
   const withinProcedureLabelLimit = (candidate: string | null): string | null =>
     candidate && candidate.length <= PUBLIC_PROCEDURE_MAX_LENGTH ? candidate : null;
 
-  const withoutTrailingPunctuation = normalized.replace(/[.!?,;:]+$/u, "").trim();
+  const withoutTrailingPunctuation = base.replace(/[.!?,;:]+$/u, "").trim();
   if (/^(?:mit|ohne)$/iu.test(withoutTrailingPunctuation)) return null;
 
   const truncatedAdjectiveSuffix = withoutTrailingPunctuation.match(PUBLIC_PROCEDURE_TRUNCATED_ADJECTIVE_SUFFIX);
   if (truncatedAdjectiveSuffix?.index !== undefined) {
-    const base = withoutTrailingPunctuation.slice(0, truncatedAdjectiveSuffix.index).trim();
-    return withinProcedureLabelLimit(base ? normalizeProcedurePortalFragment(base) : null);
+    const adjectiveBase = withoutTrailingPunctuation.slice(0, truncatedAdjectiveSuffix.index).trim();
+    return withinProcedureLabelLimit(adjectiveBase ? normalizeProcedurePortalFragment(adjectiveBase) : null);
   }
 
   const danglingSuffix = withoutTrailingPunctuation.match(PUBLIC_PROCEDURE_DANGLING_SUFFIX);
-  if (!danglingSuffix || danglingSuffix.index === undefined) return withinProcedureLabelLimit(normalized);
+  if (!danglingSuffix || danglingSuffix.index === undefined) return withinProcedureLabelLimit(base);
 
-  const base = withoutTrailingPunctuation.slice(0, danglingSuffix.index).trim();
-  return withinProcedureLabelLimit(base ? normalizeProcedurePortalFragment(base) : null);
+  const danglingBase = withoutTrailingPunctuation.slice(0, danglingSuffix.index).trim();
+  return withinProcedureLabelLimit(danglingBase ? normalizeProcedurePortalFragment(danglingBase) : null);
 };
 
 const ACCESS_ONLY_PUBLIC_PROCEDURE = /^(?:zugänglich|verfügbar|nicht\s+verfügbar|nicht\s+zugänglich)\.?$/iu;

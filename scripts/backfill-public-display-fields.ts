@@ -2,7 +2,10 @@ import "dotenv/config";
 import postgres from "postgres";
 import {
   isCanonicalPublicDescriptionMarkdown,
+  normalizePublicClient,
   normalizePublicDisplayCandidate,
+  normalizePublicProcedureCandidate,
+  pickValidatedPublicLocation,
 } from "../lib/public-content-quality";
 import { buildTenderDescriptionMarkdown } from "../lib/tender-description";
 import { syncTendersToMeili } from "../lib/meilisearch";
@@ -77,6 +80,61 @@ const NESTED_RECORDS = (record: JsonRecord, keys: readonly string[]): JsonRecord
     .map((key) => (record[key] && typeof record[key] === "object" && !Array.isArray(record[key]) ? record[key] as JsonRecord : null))
     .filter((value): value is JsonRecord => value !== null);
 
+/**
+ * Repairs stored descriptionMarkdown that no longer passes the canonical
+ * gate: every `- **Label:** value` line is re-validated with the field's own
+ * validator and invalid bullets are dropped. Valid lines (e.g. a real
+ * Angebotsfrist) are preserved verbatim. When filtering leaves nothing
+ * canonical behind, the markdown is rebuilt deterministically from the
+ * remaining cleaned metadata facts — the builder skips empty facts, so no
+ * values are invented. Idempotent: repaired output passes the canonical gate.
+ */
+const CANONICAL_BULLET = /^- \*\*([^*]+):\*\* (.+)$/u;
+// Plain boolean wrapper: the exported type guard narrows `string` via its
+// predicate and would collapse the markdown variable to `never` here.
+const isCanonicalMarkdownValue = (value: string): boolean =>
+  isCanonicalPublicDescriptionMarkdown(value) === true;
+const repairDescriptionMarkdown = (metadata: JsonRecord): { changed: boolean; repaired: boolean } => {
+  const stored = metadata.descriptionMarkdown;
+  if (typeof stored !== "string") return { changed: false, repaired: false };
+  const markdown: string = stored;
+  if (markdown.trim() === "") return { changed: false, repaired: false };
+  if (isCanonicalMarkdownValue(markdown)) return { changed: false, repaired: false };
+
+  const labelValidator: Record<string, (value: string) => string | null> = {
+    Auftraggeber: (value) => normalizePublicClient(value) || null,
+    Verfahren: (value) => normalizePublicProcedureCandidate(value),
+    Leistungsort: (value) => pickValidatedPublicLocation(value) || null,
+  };
+  const filtered = markdown
+    .split(/\r?\n/u)
+    .map((line) => {
+      const match = line.match(CANONICAL_BULLET);
+      if (!match?.[1] || !match[2]) return null;
+      const value = match[2].trim();
+      const validate = labelValidator[match[1]] ?? normalizePublicDisplayCandidate;
+      const normalized = validate(value);
+      return normalized ? line : null;
+    })
+    .filter((line): line is string => line !== null)
+    .join("\n");
+
+  let repaired = filtered;
+  if (!repaired || !isCanonicalMarkdownValue(repaired)) {
+    repaired = buildTenderDescriptionMarkdown({
+      client: metadata.client,
+      procedure: metadata.procedure,
+      location: metadata.location,
+      reference: metadata.reference_number ?? metadata.referenceNumber,
+      summary: metadata.summary,
+      subject: metadata.subject,
+    });
+  }
+  if (repaired === markdown) return { changed: false, repaired: false };
+  metadata.descriptionMarkdown = repaired;
+  return { changed: true, repaired: true };
+};
+
 const repairRow = (metadata: JsonRecord, blob: JsonRecord): { changed: boolean; fields: string[] } => {
   const fields: string[] = [];
   const metadataKeys = ["client", "buyer", "subject", "scope", "description", "summary", "location", "city"];
@@ -91,24 +149,10 @@ const repairRow = (metadata: JsonRecord, blob: JsonRecord): { changed: boolean; 
     if (repairRecord(record, ["summary", "description", "location", "buyer", "city"])) fields.push("structured");
   }
   // Stored descriptionMarkdown that no longer passes the canonical gate (e.g.
-  // bullets whose values the hardened validator now rejects) is rebuilt
-  // deterministically from the remaining cleaned facts. Empty bullets are
-  // skipped by the builder; rows with no valid facts end up without markdown,
-  // which the display pipeline already treats as "no description markdown".
-  const markdown = typeof metadata.descriptionMarkdown === "string" ? metadata.descriptionMarkdown : "";
-  if (markdown.trim() !== "" && !isCanonicalPublicDescriptionMarkdown(markdown)) {
-    const rebuilt = buildTenderDescriptionMarkdown({
-      client: metadata.client,
-      procedure: metadata.procedure,
-      location: metadata.location,
-      reference: metadata.reference_number ?? metadata.referenceNumber,
-      summary: metadata.summary,
-      subject: metadata.subject,
-    });
-    if (rebuilt !== markdown) {
-      metadata.descriptionMarkdown = rebuilt;
-      fields.push("metadata.descriptionMarkdown");
-    }
+  // bullets whose values the hardened validator now rejects) is repaired:
+  // invalid bullets are dropped, valid ones preserved, otherwise rebuilt.
+  if (repairDescriptionMarkdown(metadata).changed) {
+    fields.push("metadata.descriptionMarkdown");
   }
   return { changed: fields.length > 0, fields: [...new Set(fields)] };
 };
@@ -152,11 +196,11 @@ async function main(): Promise<void> {
         if (DRY_RUN) continue;
         try {
           await sql`
-            update tenders set metadata_json = ${JSON.stringify(metadata)}::jsonb where id = ${cursor}
+            update tenders set metadata_json = ${sql.json(metadata as never)} where id = ${cursor}
           `;
           if (blob && JSON.stringify(blob) !== blobBefore) {
             await sql`
-              update structured_data set json_blob = ${JSON.stringify(blob)}::jsonb, updated_at = now() where tender_id = ${cursor}
+              update structured_data set json_blob = ${sql.json(blob as never)}, updated_at = now() where tender_id = ${cursor}
             `;
           }
         } catch (error) {

@@ -15,6 +15,7 @@ import {
   normalizePublicTextList,
   pickValidatedPublicCandidate,
   pickValidatedPublicLocationForTender,
+  pickValidatedPublicProcedure,
   projectPublicDisplayFields,
   projectPublicTenderRecord,
   groundPublicTenderFields,
@@ -1318,6 +1319,14 @@ const main = async (): Promise<void> => {
   assert.equal(normalizePublicDisplayCandidate("siehe Leistungsbeschreibung b)"), null);
   // Ein führender Punkt ist reguläre IT-Prosa (".NET") und bleibt gültig.
   assert.ok(normalizePublicDisplayCandidate(".NET-Anwendungen müssen migriert werden."));
+
+  // Verfahren: der geklebte Label-Rest "sart" ("Verfahren**sart**") wird
+  // entfernt, ohne den eigentlichen Verfahrenswert zu erfinden.
+  assert.equal(
+    pickValidatedPublicProcedure("sart „Öffentliche Ausschreibung nach VOB/A“"),
+    "Öffentliche Ausschreibung nach VOB/A",
+  );
+  assert.equal(pickValidatedPublicProcedure("sart"), "");
 
   // Standort: "Postanschrift" ist ein Formular-Label, nie ein Standort.
   assert.equal(pickValidatedPublicLocationForTender(title, null, "Postanschrift"), "");
