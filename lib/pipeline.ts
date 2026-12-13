@@ -2104,6 +2104,12 @@ const discoverTenderResources = async (
     if (candidate) metadataCandidates.push(candidate);
   }
 
+  // TED notices already carry their German notice PDF from the search API in
+  // the metadata. Their detail SPA renders portal chrome only (see scrapeTed),
+  // so page-based discovery would harvest ~80 language/login/navigation links
+  // per notice as fake resources and cost an extra SPA fetch each.
+  if (tender.sourceKey === "ted") return metadataCandidates;
+
   const pageCandidates: ResourceCandidateRecord[] = [];
   let staticPageUrl = sourcePageUrl;
   let staticResources: DiscoveredResource[] = [];
