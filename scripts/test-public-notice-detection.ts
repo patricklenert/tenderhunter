@@ -28,6 +28,9 @@ const cases: Array<{ file: string; expectBoiler: boolean; expectPopulated: boole
   // end at "Kontaktstelle" (nrw-vmp-rheinland 49510, nrw-brandenburg 50409).
   { file: "/tmp/opencode/doc-49510.txt", expectBoiler: true, expectPopulated: true },
   { file: "/tmp/opencode/doc-50409.txt", expectBoiler: true, expectPopulated: true },
+  // VHB-Bund Begleitschreiben (bund-rss, DSO Berlin): identity via
+  // "… der ausschreibenden Institution Rundfunk-Orchester und -Chöre … für".
+  { file: "/tmp/opencode/doc-53511.txt", expectBoiler: true, expectPopulated: true },
   // sachsen-sib Eigenerklärung must stay excluded
   { file: "/tmp/opencode/doc-eigenerklaerung.txt", expectBoiler: true, expectPopulated: false },
 ];

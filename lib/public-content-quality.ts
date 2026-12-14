@@ -491,7 +491,10 @@ export const isPopulatedTenderNotice = (value: string): boolean => {
   // Cosinex/UVgO "Kurzinfo" pages print "Auftraggeber Bezeichnung <Amt>
   // Postanschrift …" instead.
   const clientName = normalized.match(/(?:Öffentlicher\s+Auftraggeber|Hauptauftraggeber)\s*(?:\([^)]*\))?\s*(?:[a-z]\)\s*)?Name\s*:?\s*(.{6,120}?)(?=\s+(?:Straße|Strasse|PLZ|Ort|Telefon|Telefax|E-?Mail|Internet|Website|Hausnummer)\b)/iu)?.[1]
-    ?? normalized.match(/\b(?:Angaben\s+zum\s+)?Auftraggeber\s+Bezeichnung\s*:?\s*(.{6,120}?)(?=\s+(?:Postanschrift|Straße|Strasse|PLZ|Ort|Telefon|Telefax|E-?Mail|Internet|Website|Kontaktstelle)\b)/iu)?.[1];
+    ?? normalized.match(/\b(?:Angaben\s+zum\s+)?Auftraggeber\s+Bezeichnung\s*:?\s*(.{6,120}?)(?=\s+(?:Postanschrift|Straße|Strasse|PLZ|Ort|Telefon|Telefax|E-?Mail|Internet|Website|Kontaktstelle)\b)/iu)?.[1]
+    // VHB-Bund Begleitschreiben: "Anschrift und Ansprechpartner der
+    // ausschreibenden Institution <Name> für das <Objekt> …".
+    ?? normalized.match(/\bausschreibenden\s+Institution\s+(.{6,120}?)(?=\s+(?:für\b|Tel\b|Telefon\b|E-?Mail\b|Postanschrift\b|Ansprechpartner\b))/iu)?.[1];
   const hasClientName = isSpecificNoticeValue(clientName)
     && !/^(?:name|siehe|wie|behörde|stelle|vergabestelle|angaben)\b/iu.test(clientName?.trim() ?? "");
 
