@@ -24,6 +24,10 @@ const cases: Array<{ file: string; expectBoiler: boolean; expectPopulated: boole
   // Cosinex CSX-24 ex-post award notice (evergabe-nrw, Kreis Mettmann) —
   // real tender content, no offer deadline, unlabeled reference.
   { file: "/tmp/opencode/doc-50248.txt", expectBoiler: true, expectPopulated: true },
+  // Cosinex ex-post pages whose scope/client blocks run past 240 chars and
+  // end at "Kontaktstelle" (nrw-vmp-rheinland 49510, nrw-brandenburg 50409).
+  { file: "/tmp/opencode/doc-49510.txt", expectBoiler: true, expectPopulated: true },
+  { file: "/tmp/opencode/doc-50409.txt", expectBoiler: true, expectPopulated: true },
   // sachsen-sib Eigenerklärung must stay excluded
   { file: "/tmp/opencode/doc-eigenerklaerung.txt", expectBoiler: true, expectPopulated: false },
 ];

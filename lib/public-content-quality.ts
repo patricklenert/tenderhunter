@@ -479,9 +479,9 @@ export const isPopulatedTenderNotice = (value: string): boolean => {
   // UVgO/VHB print the label without a separator ("… der Leistung Mietvertrag
   // über …", "… nach Losen Erneuerung …"), so the separator is optional. The
   // value must still end at the next section label/period. UVgO "Kurzinfo"
-  // pages (sachsen-anhalt) often name the Auftraggeber before the first
-  // period, so the window reaches 240 chars.
-  const scope = normalized.match(/\b(?:Art\s+und\s+Umfang\s+der\s+Leistung(?:,\s*ggf\.\s*aufgeteilt\s+nach\s*Losen)?|Art\s+der\s+Leistung|Leistungsgegenstand|Auftragsgegenstand|Art\s+des\s+Auftrags)\s*[:)]?\s*(.{4,240}?)(?=\s+(?:Umfang\b|[a-z]\)|Angebotsfrist\b|Abgabefrist\b|Frist\b)|[.;]|$)/iu)?.[1];
+  // pages (sachsen-anhalt, cosinex CSX-24) often name the Auftraggeber and
+  // Leistungsort before the first period, so the window reaches 400 chars.
+  const scope = normalized.match(/\b(?:Art\s+und\s+Umfang\s+der\s+Leistung(?:,\s*ggf\.\s*aufgeteilt\s+nach\s*Losen)?|Art\s+der\s+Leistung|Leistungsgegenstand|Auftragsgegenstand|Art\s+des\s+Auftrags)\s*[:)]?\s*(.{4,400}?)(?=\s+(?:Umfang\b|[a-z]\)|Angebotsfrist\b|Abgabefrist\b|Frist\b)|[.;]|$)/iu)?.[1];
   const hasScope = isSpecificNoticeValue(scope)
     && !/\b(?:beschreibung der leistung|siehe|gemäß|laut vergabeunterlagen)\b/iu.test(scope ?? "");
   const hasDeadline = /\b(?:Angebotsfrist|Abgabefrist|Einreichungsfrist|Schlusstermin|Ablauf der Angebotsfrist)\b.{0,100}?\b\d{1,2}[./]\d{1,2}[./]\d{4}\b/iu.test(normalized);
@@ -491,7 +491,7 @@ export const isPopulatedTenderNotice = (value: string): boolean => {
   // Cosinex/UVgO "Kurzinfo" pages print "Auftraggeber Bezeichnung <Amt>
   // Postanschrift …" instead.
   const clientName = normalized.match(/(?:Öffentlicher\s+Auftraggeber|Hauptauftraggeber)\s*(?:\([^)]*\))?\s*(?:[a-z]\)\s*)?Name\s*:?\s*(.{6,120}?)(?=\s+(?:Straße|Strasse|PLZ|Ort|Telefon|Telefax|E-?Mail|Internet|Website|Hausnummer)\b)/iu)?.[1]
-    ?? normalized.match(/\b(?:Angaben\s+zum\s+)?Auftraggeber\s+Bezeichnung\s*:?\s*(.{6,120}?)(?=\s+(?:Postanschrift|Straße|Strasse|PLZ|Ort|Telefon|Telefax|E-?Mail|Internet|Website)\b)/iu)?.[1];
+    ?? normalized.match(/\b(?:Angaben\s+zum\s+)?Auftraggeber\s+Bezeichnung\s*:?\s*(.{6,120}?)(?=\s+(?:Postanschrift|Straße|Strasse|PLZ|Ort|Telefon|Telefax|E-?Mail|Internet|Website|Kontaktstelle)\b)/iu)?.[1];
   const hasClientName = isSpecificNoticeValue(clientName)
     && !/^(?:name|siehe|wie|behörde|stelle|vergabestelle|angaben)\b/iu.test(clientName?.trim() ?? "");
 
