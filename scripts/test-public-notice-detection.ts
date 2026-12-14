@@ -13,6 +13,17 @@ const cases: Array<{ file: string; expectBoiler: boolean; expectPopulated: boole
   { file: "/tmp/opencode/doc-109233.txt", expectBoiler: true, expectPopulated: true },
   // VHB-Bund bund-rss ("Öffentlicher Auftraggeber (Vergabestelle) Name Häfen und Güterverkehr Köln AG")
   { file: "/tmp/opencode/doc-57804.txt", expectBoiler: true, expectPopulated: true },
+  // TED-Export with a >160-char "Verfahren Titel" value (Universitätsklinikum
+  // des Saarlandes, Kennung des Verfahrens <uuid>): pre-fix the title window
+  // was too small and the notice was discarded as boilerplate.
+  { file: "/tmp/opencode/doc-ted-export-long-title.txt", expectBoiler: true, expectPopulated: true },
+  // UVgO "Kurzinfo"/cosinex ex-post page (sachsen-anhalt, evergabe-nrw):
+  // "Auftraggeber Bezeichnung <Amt> Postanschrift …", scope value >100 chars
+  // before the first period.
+  { file: "/tmp/opencode/doc-uvgo-kurzinfo.txt", expectBoiler: true, expectPopulated: true },
+  // Cosinex CSX-24 ex-post award notice (evergabe-nrw, Kreis Mettmann) —
+  // real tender content, no offer deadline, unlabeled reference.
+  { file: "/tmp/opencode/doc-50248.txt", expectBoiler: true, expectPopulated: true },
   // sachsen-sib Eigenerklärung must stay excluded
   { file: "/tmp/opencode/doc-eigenerklaerung.txt", expectBoiler: true, expectPopulated: false },
 ];
