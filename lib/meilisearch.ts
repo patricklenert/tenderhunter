@@ -576,7 +576,18 @@ async function buildFallbackDocuments(): Promise<TenderDocument[]> {
     .from(tenders)
     .leftJoin(structuredData, eq(structuredData.tenderId, tenders.id))
     .where(eq(tenders.qualityStatus, "qualified"));
-  return rows.map(buildTenderIndexDocument);
+  // buildTenderIndexDocument is CPU-heavy (~35ms/row measured). Mapping the
+  // whole catalog in one synchronous pass starves the Node event loop for
+  // minutes and stalls every concurrent request; yield between batches so the
+  // app keeps serving while the shared snapshot rebuilds.
+  const documents: TenderDocument[] = [];
+  for (let i = 0; i < rows.length; i++) {
+    documents.push(buildTenderIndexDocument(rows[i]));
+    // Yield every row: with ~35ms per row even 10-row batches pause the event
+    // loop for ~350ms per batch (plus GC pressure from the growing snapshot).
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+  return documents;
 }
 
 async function getFallbackDocuments(): Promise<TenderDocument[]> {
@@ -604,6 +615,12 @@ export const searchTenderDatabaseFallback = async (
   const result = selectTenderSearchFallbackResults(params, documents, Math.floor(startedAt / 1000));
   return { ...result, processingTimeMs: Date.now() - startedAt };
 };
+
+/** Test-only: drop the memoized fallback snapshot so a test can observe a rebuild. */
+export function resetFallbackSnapshotForTests(): void {
+  fallbackSnapshot = null;
+  fallbackSnapshotPromise = null;
+}
 
 export async function searchTenders(
   params: MeilisearchParams,
@@ -731,7 +748,10 @@ export async function searchTenders(
   // records were removed. The fallback preserves filters and sort, but its
   // text matching is necessarily lexical and cannot reproduce Meili typo or
   // hybrid-vector ranking.
-  if (visibleHits.length === 0 || visibleHits.length < hits.length) {
+  // SEO: fall back only when nothing at all is visible. One stale/unqualified
+  // hit among thirty is routine catalog churn; a full-catalog fallback for it
+  // starves the event loop and stalls every concurrent crawler request.
+  if (visibleHits.length === 0) {
     return searchTenderDatabaseFallback(params);
   }
 

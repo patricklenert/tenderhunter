@@ -26,6 +26,7 @@ import { getListingRobots, getPageNumber, getPaginationHref, type SeoSearchParam
 import { rethrowPublicDataError } from "@/lib/public-route-resilience";
 import { pickValidatedPublicCandidate } from "@/lib/public-content-quality";
 import { readPublicTenderMeta } from "@/lib/tender-meta";
+import { unstable_cache } from "next/cache";
 
 const PAGE_SIZE = 20;
 
@@ -57,6 +58,68 @@ function cpvMatchSql(prefix: string) {
     WHERE left(regexp_replace(cpv.value, '[^0-9]', '', 'g'), 8) LIKE ${`${prefix}%`}
   )`;
 }
+
+/**
+ * SEO: the CPV JSONB scan is a full-catalog seq scan (jsonb_array_elements_text
+ * + regexp_replace over every qualified tender) measured at ~13.5s per request.
+ * These URLs sit in the sitemap with force-dynamic, so Googlebot paid that cost
+ * on every crawl — a crawl-budget killer behind "Discovered – currently not
+ * indexed". Cache the data for an hour; only the first request per window pays.
+ */
+const getCpvPageData = unstable_cache(
+  async (prefix: string, page: number): Promise<{
+    totalCount: number;
+    rows: Array<{
+      id: number;
+      title: string | null;
+      source: string;
+      deadlineAt: Date | null;
+      metadataJson: unknown;
+      slug: string | null;
+    }>;
+  }> => {
+    const cpvMatch = cpvMatchSql(prefix);
+    const countRow = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(tenders)
+      .innerJoin(structuredData, eq(structuredData.tenderId, tenders.id))
+      .where(
+        and(
+          eq(tenders.qualityStatus, "qualified"),
+          or(isNull(tenders.deadlineAt), gt(tenders.deadlineAt, new Date())),
+          sql`${tenders.rawText} IS NOT NULL AND BTRIM(${tenders.rawText}) <> ''`,
+          cpvMatch,
+        ),
+      );
+    const totalCount = Number(countRow[0]?.count ?? 0);
+    const offset = (page - 1) * PAGE_SIZE;
+    const rows = await db
+      .select({
+        id: tenders.id,
+        title: tenders.title,
+        source: tenders.source,
+        deadlineAt: tenders.deadlineAt,
+        metadataJson: tenders.metadataJson,
+        slug: tenders.slug,
+      })
+      .from(tenders)
+      .innerJoin(structuredData, eq(structuredData.tenderId, tenders.id))
+      .where(
+        and(
+          eq(tenders.qualityStatus, "qualified"),
+          or(isNull(tenders.deadlineAt), gt(tenders.deadlineAt, new Date())),
+          sql`${tenders.rawText} IS NOT NULL AND BTRIM(${tenders.rawText}) <> ''`,
+          cpvMatch,
+        ),
+      )
+      .orderBy(desc(tenders.createdAt))
+      .limit(PAGE_SIZE)
+      .offset(offset);
+    return { totalCount, rows };
+  },
+  ["cpv-listing"],
+  { revalidate: 3600 },
+);
 
 interface PageProps {
   params: Promise<{ code: string }>;
@@ -91,7 +154,6 @@ export default async function CpvPage({ params, searchParams }: PageProps) {
   const cpvEntry = CPV_CODES[code];
   if (!cpvEntry) notFound();
 
-  const now = new Date();
   let cpvTenders: Array<{
     id: number;
     title: string;
@@ -105,52 +167,14 @@ export default async function CpvPage({ params, searchParams }: PageProps) {
   let totalPages = 1;
 
   try {
-    // Match this CPV code and all of its subdivisions, as the sitemap does.
-    const cpvMatch = cpvMatchSql(getCpvCodePrefix(code));
+    const data = await getCpvPageData(getCpvCodePrefix(code), currentPage);
 
-    const countRow = await db
-      .select({ count: sql<number>`count(*)` })
-      .from(tenders)
-      .innerJoin(structuredData, eq(structuredData.tenderId, tenders.id))
-      .where(
-        and(
-          eq(tenders.qualityStatus, "qualified"),
-          or(isNull(tenders.deadlineAt), gt(tenders.deadlineAt, now)),
-          sql`${tenders.rawText} IS NOT NULL AND BTRIM(${tenders.rawText}) <> ''`,
-          cpvMatch,
-        ),
-      );
-    totalCount = countRow[0]?.count ?? 0;
+    totalCount = data.totalCount;
     totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
     if (currentPage > totalPages) notFound();
 
-    const offset = (currentPage - 1) * PAGE_SIZE;
-
-    const rows = await db
-      .select({
-        id: tenders.id,
-        title: tenders.title,
-        source: tenders.source,
-        deadlineAt: tenders.deadlineAt,
-        metadataJson: tenders.metadataJson,
-        slug: tenders.slug,
-      })
-      .from(tenders)
-      .innerJoin(structuredData, eq(structuredData.tenderId, tenders.id))
-      .where(
-        and(
-          eq(tenders.qualityStatus, "qualified"),
-          or(isNull(tenders.deadlineAt), gt(tenders.deadlineAt, now)),
-          sql`${tenders.rawText} IS NOT NULL AND BTRIM(${tenders.rawText}) <> ''`,
-          cpvMatch,
-        ),
-      )
-      .orderBy(desc(tenders.createdAt))
-      .limit(PAGE_SIZE)
-      .offset(offset);
-
-    cpvTenders = rows.map((row) => {
+    cpvTenders = data.rows.map((row) => {
       const meta = readPublicTenderMeta(row.metadataJson, {
         title: row.title,
         source: row.source,

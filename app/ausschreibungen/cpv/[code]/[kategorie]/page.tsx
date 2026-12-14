@@ -10,6 +10,7 @@ import { getListingRobots, getPageNumber, type SeoSearchParams } from "@/lib/seo
 import { rethrowPublicDataError } from "@/lib/public-route-resilience";
 import { pickValidatedPublicCandidate } from "@/lib/public-content-quality";
 import { readPublicTenderMeta } from "@/lib/tender-meta";
+import { unstable_cache } from "next/cache";
 
 const PAGE_SIZE = 20;
 import { getSiteUrl } from "@/lib/site-config";
@@ -41,6 +42,109 @@ function cpvMatchSql(prefix: string) {
   )`;
 }
 
+/**
+ * SEO: the CPV JSONB scan is a full-catalog seq scan (jsonb_array_elements_text
+ * + regexp_replace over every qualified tender), executed up to four times per
+ * request here. These URLs sit in the sitemap, so Googlebot paid that cost on
+ * every crawl. Cache the data for an hour; only the first request per window
+ * pays.
+ */
+const getCpvCategoryPageData = unstable_cache(
+  async (prefix: string, categoryKey: string, page: number): Promise<{
+    totalCount: number;
+    rows: Array<{
+      id: number;
+      title: string | null;
+      source: string;
+      deadlineAt: Date | null;
+      metadataJson: unknown;
+      slug: string | null;
+    }>;
+    availableCategorySlugs: string[];
+  }> => {
+    const cpvMatch = cpvMatchSql(prefix);
+    const countRow = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(tenders)
+      .innerJoin(structuredData, eq(structuredData.tenderId, tenders.id))
+      .where(
+        and(
+          eq(tenders.category, categoryKey),
+          eq(tenders.qualityStatus, "qualified"),
+          or(isNull(tenders.deadlineAt), gt(tenders.deadlineAt, new Date())),
+          sql`${tenders.rawText} IS NOT NULL AND BTRIM(${tenders.rawText}) <> ''`,
+          cpvMatch,
+        ),
+      );
+    const totalCount = Number(countRow[0]?.count ?? 0);
+    const offset = (page - 1) * PAGE_SIZE;
+    const rows = await db
+      .select({
+        id: tenders.id,
+        title: tenders.title,
+        source: tenders.source,
+        deadlineAt: tenders.deadlineAt,
+        metadataJson: tenders.metadataJson,
+        slug: tenders.slug,
+      })
+      .from(tenders)
+      .innerJoin(structuredData, eq(structuredData.tenderId, tenders.id))
+      .where(
+        and(
+          eq(tenders.category, categoryKey),
+          eq(tenders.qualityStatus, "qualified"),
+          or(isNull(tenders.deadlineAt), gt(tenders.deadlineAt, new Date())),
+          sql`${tenders.rawText} IS NOT NULL AND BTRIM(${tenders.rawText}) <> ''`,
+          cpvMatch,
+        ),
+      )
+      .orderBy(desc(tenders.createdAt))
+      .limit(PAGE_SIZE)
+      .offset(offset);
+
+    const categoryRows = await db
+      .select({ category: tenders.category })
+      .from(tenders)
+      .innerJoin(structuredData, eq(structuredData.tenderId, tenders.id))
+      .where(
+        and(
+          eq(tenders.qualityStatus, "qualified"),
+          or(isNull(tenders.deadlineAt), gt(tenders.deadlineAt, new Date())),
+          sql`${tenders.category} IS NOT NULL`,
+          sql`${tenders.rawText} IS NOT NULL AND BTRIM(${tenders.rawText}) <> ''`,
+          cpvMatch,
+        ),
+      )
+      .groupBy(tenders.category);
+    const availableCategorySlugs = categoryRows
+      .map((row) => row.category ? CATEGORY_SLUGS[row.category] : null)
+      .filter((slug): slug is string => Boolean(slug));
+
+    return { totalCount, rows, availableCategorySlugs };
+  },
+  ["cpv-category-listing"],
+  { revalidate: 3600 },
+);
+
+const getCpvCategoryCount = unstable_cache(
+  async (prefix: string, categoryKey: string): Promise<number> => {
+    const countRow = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(tenders)
+      .innerJoin(structuredData, eq(structuredData.tenderId, tenders.id))
+      .where(and(
+        eq(tenders.category, categoryKey),
+        eq(tenders.qualityStatus, "qualified"),
+        or(isNull(tenders.deadlineAt), gt(tenders.deadlineAt, new Date())),
+        sql`${tenders.rawText} IS NOT NULL AND BTRIM(${tenders.rawText}) <> ''`,
+        cpvMatchSql(prefix),
+      ));
+    return Number(countRow[0]?.count ?? 0);
+  },
+  ["cpv-category-count"],
+  { revalidate: 3600 },
+);
+
 interface PageProps {
   params: Promise<{ code: string; kategorie: string }>;
   searchParams: Promise<SeoSearchParams>;
@@ -60,18 +164,7 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   const cpvPrefix = getCpvCodePrefix(code);
   let count = 0;
   try {
-    const countRow = await db
-      .select({ count: sql<number>`count(*)` })
-      .from(tenders)
-      .innerJoin(structuredData, eq(structuredData.tenderId, tenders.id))
-      .where(and(
-        eq(tenders.category, categoryKey),
-         eq(tenders.qualityStatus, "qualified"),
-         or(isNull(tenders.deadlineAt), gt(tenders.deadlineAt, new Date())),
-         sql`${tenders.rawText} IS NOT NULL AND BTRIM(${tenders.rawText}) <> ''`,
-         cpvMatchSql(cpvPrefix),
-      ));
-    count = countRow[0]?.count ?? 0;
+    count = await getCpvCategoryCount(cpvPrefix, categoryKey);
   } catch (error) {
     rethrowPublicDataError(error);
   }
@@ -93,7 +186,6 @@ export default async function CpvCategoryPage({ params, searchParams }: PageProp
   const categoryKey = SLUG_TO_CATEGORY[kategorie];
   if (!cpvEntry || !categoryKey) notFound();
 
-  const now = new Date();
   const cpvPrefix = getCpvCodePrefix(code);
 
   let cpvTenders: Array<{
@@ -110,51 +202,14 @@ export default async function CpvCategoryPage({ params, searchParams }: PageProp
   let totalPages = 1;
 
   try {
-    const countRow = await db
-      .select({ count: sql<number>`count(*)` })
-      .from(tenders)
-      .innerJoin(structuredData, eq(structuredData.tenderId, tenders.id))
-      .where(
-        and(
-          eq(tenders.category, categoryKey),
-           eq(tenders.qualityStatus, "qualified"),
-           or(isNull(tenders.deadlineAt), gt(tenders.deadlineAt, now)),
-           sql`${tenders.rawText} IS NOT NULL AND BTRIM(${tenders.rawText}) <> ''`,
-           cpvMatchSql(cpvPrefix),
-        ),
-      );
-    totalCount = countRow[0]?.count ?? 0;
+    const data = await getCpvCategoryPageData(cpvPrefix, categoryKey, currentPage);
+
+    totalCount = data.totalCount;
     totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
     if (currentPage > totalPages) notFound();
 
-    const offset = (currentPage - 1) * PAGE_SIZE;
-
-    const rows = await db
-      .select({
-        id: tenders.id,
-        title: tenders.title,
-        source: tenders.source,
-        deadlineAt: tenders.deadlineAt,
-        metadataJson: tenders.metadataJson,
-        slug: tenders.slug,
-      })
-      .from(tenders)
-      .innerJoin(structuredData, eq(structuredData.tenderId, tenders.id))
-      .where(
-        and(
-          eq(tenders.category, categoryKey),
-           eq(tenders.qualityStatus, "qualified"),
-           or(isNull(tenders.deadlineAt), gt(tenders.deadlineAt, now)),
-           sql`${tenders.rawText} IS NOT NULL AND BTRIM(${tenders.rawText}) <> ''`,
-           cpvMatchSql(cpvPrefix),
-        ),
-      )
-      .orderBy(desc(tenders.createdAt))
-      .limit(PAGE_SIZE)
-      .offset(offset);
-
-    cpvTenders = rows.map((row) => {
+    cpvTenders = data.rows.map((row) => {
       const meta = readPublicTenderMeta(row.metadataJson, {
         title: row.title,
         source: row.source,
@@ -173,23 +228,7 @@ export default async function CpvCategoryPage({ params, searchParams }: PageProp
       };
     });
 
-    const categoryRows = await db
-      .select({ category: tenders.category })
-      .from(tenders)
-      .innerJoin(structuredData, eq(structuredData.tenderId, tenders.id))
-      .where(
-        and(
-           eq(tenders.qualityStatus, "qualified"),
-           or(isNull(tenders.deadlineAt), gt(tenders.deadlineAt, now)),
-           sql`${tenders.category} IS NOT NULL`,
-           sql`${tenders.rawText} IS NOT NULL AND BTRIM(${tenders.rawText}) <> ''`,
-           cpvMatchSql(cpvPrefix),
-        ),
-      )
-      .groupBy(tenders.category);
-    availableCategorySlugs = categoryRows
-      .map((row) => row.category ? CATEGORY_SLUGS[row.category] : null)
-      .filter((slug): slug is string => Boolean(slug));
+    availableCategorySlugs = data.availableCategorySlugs;
   } catch (error) {
     rethrowPublicDataError(error);
   }
