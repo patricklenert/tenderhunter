@@ -221,7 +221,7 @@ const COVER_LETTER_BOILERPLATE = {
 };
 const BIETERCOCKPIT_MARKER = /\bbietercockpit\b|\bbieter[\s-]+cockpit\b/iu;
 const AI_BIETERCOCKPIT_MARKER = /\bai\s+bieter(?:cockpit|[\s-]+cockpit)\b/iu;
-const BIETERCOCKPIT_MANUAL_MARKER = /\b(?:benutzerhandbuch|user-handbuch|handbuch|anleitung(?:en)?|registerkarte|f(?:ü|u)r\s+die\s+bearbeitung|angebotsabgabe\s+abschließen|angebotsabgabe\s+abschliessen)\b/iu;
+const BIETERCOCKPIT_MANUAL_MARKER = /\b(?:benutzerhandbuch|user-handbuch|handbuch|anleitung(?:en)?|firmenhilfe|registerkarte|f(?:ü|u)r\s+die\s+bearbeitung|angebotsabgabe\s+abschließen|angebotsabgabe\s+abschliessen)\b/iu;
 const BIETERCOCKPIT_MANUAL_ONLY_MARKER = /\b(?:funktionsumfang|software[-\s]?dokumentation|programmstart|men(?:ü|u)leiste|vergaberecherche|leistungsverzeichnisverwaltung|mantelbogenverfahren|signaturverfahren|(?:benutzer|bieter)[-\s]?client)\b/iu;
 const BIETERCOCKPIT_CONCRETE_TENDER_SCOPE_MARKER = /\b(?:liefer\w*|reinigung\w*|wartung\w*|bau(?:arbeiten|leistungen)?|sanierung\w*|dienstleistung\w*|beschaffung\w*|entwicklung\w*|planung\w*|beratung\w*|betreuung\w*|herstellung\w*|instandhaltung\w*|durchf(?:ü|u)hrung\w*|ausf(?:ü|u)hrung\w*|software(?:entwicklung|bereitstellung|pflege|wartung))\b/iu;
 const DOCUMENT_INDEX_MARKERS = [

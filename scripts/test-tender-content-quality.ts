@@ -933,6 +933,34 @@ const main = async (): Promise<void> => {
     "an empty cleaned metadata description must not block a valid structured summary in Meilisearch",
   );
 
+  // Berlin vergabekooperation: der Scraper parste die Bietercockpit-Firmenhilfe
+  // und der Strukturer übernahm den Manual-Dump als Summary. Der Index darf
+  // ihn nicht als Beschreibung übernehmen; die Description fällt dann leer
+  // und die Oberflächen zeigen ihren neutralen Fallback.
+  const indexedFirmenhilfeDump = buildTenderIndexDocument({
+    id: 47,
+    title,
+    source: "berlin",
+    sourceKey: "berlin",
+    url: sourceUrl,
+    deadlineAt: null,
+    firstSeenAt: null,
+    category: "Facility Management",
+    metadataJson: {},
+    structuredJson: {
+      summary: "AI BIETERCOCKPIT Firmenhilfe 19 Angebotsabgabe - AI - Leistungsverzeichnis April 2018 1 1 2 2 Das AI - Leistungs - verzeichnis wird Ihnen in einer dreigeteilten Sicht (1) angezeigt. Fehlt eine Sicht, können Sie diese über die Schaltflächen der Anzeige (2) einblenden. Prüfen Sie vor dem Speichern die Gesamtsumme (1) des von Ihnen im AI - Leistungsverzeichnis abgegebenen Angebotes. Diese beinhaltet alle von Ihnen",
+    },
+    rawText: "",
+    contractValueMax: null,
+    slug: null,
+    readinessStatus: "partial",
+  });
+  assert.equal(
+    indexedFirmenhilfeDump.description,
+    "",
+    "Bietercockpit-Firmenhilfe-Boilerplate darf nicht als Meilisearch-Beschreibung landen",
+  );
+
   const indexedLegacyDescription = buildTenderIndexDocument({
     id: 43,
     title,

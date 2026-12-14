@@ -356,6 +356,24 @@ if (!isPdfFormBoilerplateFragment(appendedPdfBoilerplate)
   || normalizePublicDisplayCandidate(`${validSuffixBase} ${appendedPdfBoilerplate}`) !== validSuffixBase) {
   throw new Error("PDF-Formularboilerplate muss standalone verworfen und als abtrennbarer Suffix entfernt werden");
 }
+// Berlin vergabekooperation-Firmenhilfe (Bietercockpit-Anleitung als PDF):
+// der Scraper hatte das Help-Manual geparst und der Strukturer es als
+// Summary übernommen. Der kombinierte Bietercockpit- + Manual-Cue-Dump
+// muss verworfen werden, ohne "Firmenhilfe" außerhalb des Bietercockpit-
+// Kontexts zu disqualifizieren.
+const firmenhilfeManualDump = "AI BIETERCOCKPIT Firmenhilfe 19 Angebotsabgabe - AI - Leistungsverzeichnis April 2018 1 1 2 2 Das AI - Leistungs - verzeichnis wird Ihnen in einer dreigeteilten Sicht (1) angezeigt. Fehlt eine Sicht, können Sie diese über die Schaltflächen der Anzeige (2) einblenden. Prüfen Sie vor dem Speichern die Gesamtsumme (1) des von Ihnen im AI - Leistungsverzeichnis abgegebenen Angebotes. Diese beinhaltet alle von Ihnen";
+if (!isPdfFormBoilerplate(firmenhilfeManualDump)
+  || !isPdfFormBoilerplateFragment(firmenhilfeManualDump)
+  || normalizePublicDisplayCandidate(firmenhilfeManualDump) !== null
+  || pickValidatedPublicSummaryForTender("Lieferung von Kabel Typ N2XCH", "BVG", firmenhilfeManualDump, cleanText) !== cleanText) {
+  throw new Error("Bietercockpit-Firmenhilfe-Boilerplate muss als Zusammenfassung verworfen und der Fallback nutzbar bleiben");
+}
+if (normalizePublicDisplayCandidate("Die Bieterhilfe der Vergabestelle erklärt das Anmeldeverfahren für neue Auftragnehmer.") === null) {
+  throw new Error("Alltägliche Nennung einer Bieter- bzw. Firmenhilfe darf nicht als Boilerplate verworfen werden");
+}
+if (normalizePublicDisplayCandidate("Standort: ##") !== null) {
+  throw new Error("Standort-Wert '##' muss verworfen werden");
+}
 const summarySeparatorArtifact = "- Verfahren - - - Lose - Ergebnisse - Verträge - - - -";
 if (normalizePublicDisplayCandidate("--") !== null
   || normalizePublicDisplayCandidate("-") !== null
@@ -1699,7 +1717,7 @@ const runPublicDisplayRegressionTests = (): void => {
     structured: fixtureStructured,
     clientFallbacks: ["Stadtwerke Beispielstadt GmbH"],
     locationFallbacks: ["##"],
-    summaryFallbacks: ["Verfahren Lose Ergebnisse Verträge"],
+    summaryFallbacks: [firmenhilfeManualDump, "Verfahren Lose Ergebnisse Verträge"],
   });
   // Liste: die Suchroute projiziert die Trefferwerte ein zweites Mal.
   const listProjection = projectPublicDisplayFields({

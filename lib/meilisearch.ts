@@ -622,6 +622,31 @@ export function resetFallbackSnapshotForTests(): void {
   fallbackSnapshotPromise = null;
 }
 
+/**
+ * projectTenderSearchHit costs ~100ms per hit (full public re-normalization of
+ * the current DB row). Under crawler concurrency the same 20 hits are
+ * re-projected by every parallel listing request, which serializes the Node
+ * event loop into multi-second TTFBs. Serve projections from a short-TTL
+ * process-wide cache: display staleness of one minute is acceptable, the
+ * qualification visibility check still runs per request.
+ */
+const PROJECTION_CACHE_TTL_MS = 60_000;
+const PROJECTION_CACHE_MAX = 50_000;
+const projectionCache = new Map<number, { doc: TenderDocument; at: number }>();
+
+function getCachedProjection(
+  hit: TenderDocument,
+  current: Parameters<typeof projectTenderSearchHit>[1],
+): TenderDocument {
+  const cached = projectionCache.get(hit.id);
+  const now = Date.now();
+  if (cached && now - cached.at < PROJECTION_CACHE_TTL_MS) return cached.doc;
+  const doc = projectTenderSearchHit(hit, current);
+  if (projectionCache.size >= PROJECTION_CACHE_MAX) projectionCache.clear();
+  projectionCache.set(hit.id, { doc, at: now });
+  return doc;
+}
+
 export async function searchTenders(
   params: MeilisearchParams,
 ): Promise<{ hits: TenderDocument[]; estimatedTotalHits: number; processingTimeMs: number }> {
@@ -738,10 +763,7 @@ export async function searchTenders(
   const currentTendersById = new Map(currentTenders.map((row) => [row.id, row]));
   const visibleHits = hits
     .filter((hit) => currentTendersById.has(hit.id))
-    .map((hit) => {
-      const current = currentTendersById.get(hit.id)!;
-      return projectTenderSearchHit(hit, current);
-    })
+    .map((hit) => getCachedProjection(hit, currentTendersById.get(hit.id)!))
     .filter((hit) => !params.bundesland || hit.bundesland === params.bundesland);
 
   // DB-built documents recover a sparse page when stale or unqualified index
