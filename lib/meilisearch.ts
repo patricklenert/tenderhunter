@@ -278,7 +278,9 @@ export async function syncTendersToMeili(): Promise<{ indexed: number; skipped: 
       currentState
       && currentState.revision <= currentState.syncedRevision
       && stats.numberOfDocuments > 0
-      && stats.numberOfEmbeddedDocuments === stats.numberOfDocuments
+      // Mit deaktivierten Embeddings meldet Meili 0 eingebettete Dokumente —
+      // die Anforderung würde den Revisions-Skip sonst nie greifen.
+      && (!MEILI_EMBEDDINGS_ENABLED || stats.numberOfEmbeddedDocuments === stats.numberOfDocuments)
     ) {
       await finishCatalogSync(currentState.revision);
       console.log(`[meilisearch] Kein Sync erforderlich: ${stats.numberOfDocuments} Dokumente und Embeddings bereits aktuell (Revision ${currentState.revision})`);
@@ -286,92 +288,66 @@ export async function syncTendersToMeili(): Promise<{ indexed: number; skipped: 
     }
 
     const batchSize = 50;
-    let targetRevision = syncRevision;
-    let lastProcessed = 0;
     const desiredIds = new Set<number>();
-    for (let attempt = 0; attempt < 4; attempt += 1) {
-      // Keep the live index in place so Meilisearch can reuse cached embeddings
-      // for documents whose embedded content did not change.
-      desiredIds.clear();
-      const now = new Date();
-      let lastId = 0;
-      let indexed = 0;
-      while (true) {
-        const items = await db
-          .select({
-            id: tenders.id,
-            title: tenders.title,
-            source: tenders.source,
-            sourceKey: tenders.sourceKey,
-            url: tenders.url,
-            deadlineAt: tenders.deadlineAt,
-            firstSeenAt: tenders.firstSeenAt,
-            category: tenders.category,
-             procedureType: tenders.procedureType,
-             metadataJson: tenders.metadataJson,
-             structuredJson: structuredData.jsonBlob,
-             rawText: tenders.rawText,
-             contractValueMax: tenders.contractValueMax,
-            slug: tenders.slug,
-            readinessStatus: tenders.readinessStatus,
-          })
-          .from(tenders)
-          .leftJoin(structuredData, eq(structuredData.tenderId, tenders.id))
-          .where(
-            and(
-              eq(tenders.qualityStatus, "qualified"),
-              gt(tenders.id, lastId),
-              or(isNull(tenders.deadlineAt), gt(tenders.deadlineAt, now)),
-            ),
-          )
-          .orderBy(tenders.id)
-          .limit(batchSize);
+    // Kein Wiederholungs-Loop mehr: Ein Walk re-addet (Upsert) alle qualifizier-
+    // ten Dokumente inklusive während des Laufs geänderter/neuer Zeilen; die
+    // Abgleich-Phase entfernt Veraltetes. Inhaltliche Änderungen an bereits
+    // indizierten Dokumenten holt der nächste Sync nach (back-to-back), denn
+    // finishCatalogSync() schreibt die acquire-Revision — die Post-Done-Prüfung
+    // reiht nach, wenn der Katalog während des Walks weiterläuft. Der frühere
+    // 4-fach-Repeat hat jeden Sync auf 20–45 min aufgebläht und den 45-Min-
+    // Watchdog mit process.exit() samt aller laufenden Jobs ausgelöst.
+    const now = new Date();
+    let lastId = 0;
+    let indexed = 0;
+    while (true) {
+      const items = await db
+        .select({
+          id: tenders.id,
+          title: tenders.title,
+          source: tenders.source,
+          sourceKey: tenders.sourceKey,
+          url: tenders.url,
+          deadlineAt: tenders.deadlineAt,
+          firstSeenAt: tenders.firstSeenAt,
+          category: tenders.category,
+           procedureType: tenders.procedureType,
+           metadataJson: tenders.metadataJson,
+           structuredJson: structuredData.jsonBlob,
+           rawText: tenders.rawText,
+           contractValueMax: tenders.contractValueMax,
+          slug: tenders.slug,
+          readinessStatus: tenders.readinessStatus,
+        })
+        .from(tenders)
+        .leftJoin(structuredData, eq(structuredData.tenderId, tenders.id))
+        .where(
+          and(
+            eq(tenders.qualityStatus, "qualified"),
+            gt(tenders.id, lastId),
+            or(isNull(tenders.deadlineAt), gt(tenders.deadlineAt, now)),
+          ),
+        )
+        .orderBy(tenders.id)
+        .limit(batchSize);
 
-        if (items.length === 0) break;
-        for (const item of items) desiredIds.add(item.id);
-        const docs: TenderDocument[] = items.map(buildTenderIndexDocument);
-        await waitForMeiliTask(await index.addDocuments(docs), `Indizieren von Batch ab Tender ${docs[0].id}`);
-        await touchCatalogSync();
-        indexed += docs.length;
-        lastId = items[items.length - 1].id;
-      }
-      lastProcessed = indexed;
-
-      const state = await getCatalogState();
-      const currentRevision = state?.revision ?? targetRevision;
-      if (currentRevision <= targetRevision) {
-        const existingIds = new Set<number>();
-        let offset = 0;
-        while (true) {
-          const page = await index.getDocuments<{ id: number }>({
-            limit: 1_000,
-            offset,
-            fields: ["id"],
-          });
-          for (const document of page.results) {
-            const id = Number(document.id);
-            if (Number.isInteger(id)) existingIds.add(id);
-          }
-          if (page.results.length < 1_000) break;
-          offset += page.results.length;
-        }
-
-        const staleIds = getStaleIds(existingIds, desiredIds);
-        for (let offset = 0; offset < staleIds.length; offset += 1_000) {
-          const batch = staleIds.slice(offset, offset + 1_000);
-          await waitForMeiliTask(await index.deleteDocuments(batch), `Löschen veralteter Tender ab ${batch[0]}`);
-        }
-        await finishCatalogSync(currentRevision);
-        console.log(`[meilisearch] Sync abgeschlossen: ${indexed} Dokumente abgeglichen, ${staleIds.length} veraltete entfernt (Revision ${currentRevision})`);
-        return { indexed, skipped: staleIds.length };
-      }
-      targetRevision = currentRevision;
-      console.log(`[meilisearch] Katalog während des Syncs geändert (Revision ${currentRevision}), wiederhole.`);
+      if (items.length === 0) break;
+      for (const item of items) desiredIds.add(item.id);
+      const docs: TenderDocument[] = items.map(buildTenderIndexDocument);
+      await waitForMeiliTask(await index.addDocuments(docs), `Indizieren von Batch ab Tender ${docs[0].id}`);
+      await touchCatalogSync();
+      indexed += docs.length;
+      lastId = items[items.length - 1].id;
     }
+
     const existingIds = new Set<number>();
     let offset = 0;
     while (true) {
-      const page = await index.getDocuments<{ id: number }>({ limit: 1_000, offset, fields: ["id"] });
+      const page = await index.getDocuments<{ id: number }>({
+        limit: 1_000,
+        offset,
+        fields: ["id"],
+      });
       for (const document of page.results) {
         const id = Number(document.id);
         if (Number.isInteger(id)) existingIds.add(id);
@@ -379,14 +355,15 @@ export async function syncTendersToMeili(): Promise<{ indexed: number; skipped: 
       if (page.results.length < 1_000) break;
       offset += page.results.length;
     }
+
     const staleIds = getStaleIds(existingIds, desiredIds);
     for (let offset = 0; offset < staleIds.length; offset += 1_000) {
       const batch = staleIds.slice(offset, offset + 1_000);
       await waitForMeiliTask(await index.deleteDocuments(batch), `Löschen veralteter Tender ab ${batch[0]}`);
     }
-    await finishCatalogSync(targetRevision);
-    console.warn(`[meilisearch] Sync abgeschlossen, obwohl der Katalog weiter geändert wurde (Revision ${targetRevision}).`);
-    return { indexed: lastProcessed, skipped: staleIds.length };
+    await finishCatalogSync(syncRevision);
+    console.log(`[meilisearch] Sync abgeschlossen: ${indexed} Dokumente abgeglichen, ${staleIds.length} veraltete entfernt (Revision ${syncRevision})`);
+    return { indexed, skipped: staleIds.length };
   } catch (error) {
     await releaseCatalogSync().catch(() => undefined);
     throw error;
