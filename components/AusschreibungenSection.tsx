@@ -42,9 +42,6 @@ import {
   MapPin,
   Search,
   ExternalLink,
-  Bot,
-  Check,
-  Copy,
   LayoutGrid,
   List,
   X,
@@ -172,9 +169,6 @@ export function AusschreibungenSection({ onNavigate }: { onNavigate?: (view: Vie
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
   const loadingMoreRef = useRef(false);
   const requestGenerationRef = useRef(0);
-  const dialogContentRef = useRef<HTMLDivElement | null>(null);
-  const copyResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "error">("idle");
 
   const searchOptions = useMemo<TenderSearchOptions>(() => ({
     query: searchQuery,
@@ -197,10 +191,6 @@ export function AusschreibungenSection({ onNavigate }: { onNavigate?: (view: Vie
       })
       .catch(() => undefined);
     return () => { cancelled = true; };
-  }, []);
-
-  useEffect(() => () => {
-    if (copyResetTimerRef.current) clearTimeout(copyResetTimerRef.current);
   }, []);
 
   const GEO_RADIUS_KM = 200;
@@ -409,8 +399,6 @@ export function AusschreibungenSection({ onNavigate }: { onNavigate?: (view: Vie
 
   const fetchDetail = useCallback(async (tender: ApiTender) => {
     setSelectedTender(tender);
-    setCopyStatus("idle");
-    if (copyResetTimerRef.current) clearTimeout(copyResetTimerRef.current);
     setDetailOpen(true);
     setDetailLoading(true);
     setDetailError(null);
@@ -481,38 +469,6 @@ export function AusschreibungenSection({ onNavigate }: { onNavigate?: (view: Vie
     || deadlineTo,
   );
   const hasDeadlineRestriction = deadlineFilter !== "all";
-
-  const copyModalContent = async (): Promise<void> => {
-    if (!selectedTender) return;
-    const visibleContent = dialogContentRef.current?.innerText.trim() ?? "";
-    const copyText = [
-      "Ausschreibung",
-      visibleContent || selectedTender.title,
-      `Quelle: ${selectedTender.sourceUrl}`,
-    ].filter(Boolean).join("\n\n");
-
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(copyText);
-      } else {
-        const textarea = document.createElement("textarea");
-        textarea.value = copyText;
-        textarea.setAttribute("readonly", "");
-        textarea.style.position = "fixed";
-        textarea.style.opacity = "0";
-        document.body.appendChild(textarea);
-        textarea.select();
-        const copied = document.execCommand("copy");
-        textarea.remove();
-        if (!copied) throw new Error("Clipboard nicht verfügbar");
-      }
-      setCopyStatus("copied");
-    } catch {
-      setCopyStatus("error");
-    }
-    if (copyResetTimerRef.current) clearTimeout(copyResetTimerRef.current);
-    copyResetTimerRef.current = setTimeout(() => setCopyStatus("idle"), 2_200);
-  };
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 0 }}>
@@ -1093,25 +1049,12 @@ export function AusschreibungenSection({ onNavigate }: { onNavigate?: (view: Vie
             <Typography variant="h6" component="p" fontWeight={600} sx={{ color: "text.primary", fontSize: "1.25rem" }}>
               Ausschreibung
             </Typography>
-            <Button
-              type="button"
-              size="small"
-              variant={copyStatus === "copied" ? "contained" : "outlined"}
-              color={copyStatus === "error" ? "error" : "primary"}
-              startIcon={copyStatus === "copied" ? <Check size={16} /> : copyStatus === "error" ? <Copy size={16} /> : <Bot size={16} />}
-              onClick={() => void copyModalContent()}
-              disabled={!detailData || !selectedTender}
-              aria-label="Gesamten Inhalt der Ausschreibung für eine KI kopieren"
-              sx={{ textTransform: "none", whiteSpace: "nowrap", minHeight: 32 }}
-            >
-              {copyStatus === "copied" ? "Kopiert" : copyStatus === "error" ? "Erneut kopieren" : "Für KI kopieren"}
-            </Button>
           </Box>
           <IconButton onClick={() => setDetailOpen(false)} size="medium" aria-label="Ausschreibung schließen">
             <X size={20} />
           </IconButton>
         </DialogTitle>
-        <DialogContent ref={dialogContentRef} dividers>
+        <DialogContent dividers>
           {detailLoading && (
             <Stack spacing={3} sx={{ py: 1 }}>
               <Skeleton variant="text" width="80%" height={40} />
