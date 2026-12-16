@@ -5,7 +5,7 @@ import { enqueueJob, getCriticalJobTypeOrder, isCriticalJobType, PUBLIC_CONTINUA
 import { serializeSourceItems } from "@/lib/tender-sources";
 import { buildPublicContinuationJobKey, shouldRetryFailedPublicFullRun, shouldSchedulePublicContinuation, shouldWaitForPublicContinuations } from "@/lib/public-pagination";
 import { getPublicSourceDefinition } from "@/lib/public-source-registry";
-import { JOB_CRAWL, JOB_SCRAPE_PUBLIC, JOB_SCRAPE_US, type JsonValue } from "@/lib/types";
+import { JOB_BEMZ_IMPORT, JOB_CRAWL, JOB_SCRAPE_PUBLIC, JOB_SCRAPE_US, type JsonValue } from "@/lib/types";
 import { closeDatabase, db } from "@/lib/db";
 import { jobs, publicScrapeRuns, publicSourceCursors } from "@/lib/schema";
 import { eq, desc, and, or, isNotNull, sql } from "drizzle-orm";
@@ -15,6 +15,8 @@ const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout
 
 const US_SCHEDULE_CHECK_MS = 60 * 1000;
 const PUBLIC_SCHEDULE_CHECK_MS = 60 * 1000;
+const BEMZ_SCHEDULE_CHECK_MS = 60 * 60 * 1000;
+const BEMZ_IMPORT_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
 process.on("unhandledRejection", (reason: unknown) => {
   if (isRecoverablePdfJsFlateRejection(reason)) {
@@ -252,6 +254,39 @@ const enqueuePublicScrapeIfDue = async (): Promise<void> => {
   }
 };
 
+const shouldEnqueueBemzImport = async (): Promise<boolean> => {
+  const activeJobs = await db
+    .select({ id: jobs.id, status: jobs.status })
+    .from(jobs)
+    .where(and(eq(jobs.type, JOB_BEMZ_IMPORT), or(eq(jobs.status, "pending"), eq(jobs.status, "running"))))
+    .limit(1);
+  if (activeJobs.length > 0) return false;
+
+  const lastJob = await db
+    .select({ createdAt: jobs.createdAt, status: jobs.status, finishedAt: jobs.finishedAt })
+    .from(jobs)
+    .where(eq(jobs.type, JOB_BEMZ_IMPORT))
+    .orderBy(desc(jobs.createdAt))
+    .limit(1);
+  if (lastJob.length === 0) return true;
+  if (lastJob[0].status === "failed") {
+    return !lastJob[0].finishedAt || Date.now() - lastJob[0].finishedAt.getTime() > BEMZ_IMPORT_INTERVAL_MS;
+  }
+  return Date.now() - lastJob[0].createdAt.getTime() > BEMZ_IMPORT_INTERVAL_MS;
+};
+
+const enqueueBemzImportIfDue = async (): Promise<void> => {
+  try {
+    if (await shouldEnqueueBemzImport()) {
+      await enqueueJob(JOB_BEMZ_IMPORT, {}, { jobKey: JOB_BEMZ_IMPORT, dedupeCompleted: false });
+      console.log("[scheduler] bemz_import Job eingereiht.");
+    }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "unbekannt";
+    console.error(`[scheduler] BEMZ-Import Check fehlgeschlagen: ${message}`);
+  }
+};
+
 const initialize = async (): Promise<void> => {
   // Reap stale jobs on startup (e.g. after a crash or deploy)
   try {
@@ -270,6 +305,12 @@ const initialize = async (): Promise<void> => {
     console.warn(`[scheduler] US-Scrape-Check beim Start fehlgeschlagen: ${message}`);
   }
   await enqueuePublicContinuationsIfNeeded();
+  try {
+    await enqueueBemzImportIfDue();
+  } catch (error) {
+    const message = sanitizeErrorMessage(error instanceof Error ? error.message : "Unbekannter Fehler");
+    console.warn(`[scheduler] BEMZ-Import-Check beim Start fehlgeschlagen: ${message}`);
+  }
 
   // Cleanup expired tenders on startup
   try {
@@ -357,6 +398,7 @@ const runWorkerLoop = async (workerId: string): Promise<void> => {
   console.log(`Worker ${workerId} gestartet. Polling alle ${settings.workerPollSeconds}s.`);
   let lastUsScheduleCheckAt = Date.now();
   let lastPublicScheduleCheckAt = Date.now();
+  let lastBemzScheduleCheckAt = Date.now();
   let criticalStreak = 0;
   let lastCriticalType: string | null = null;
   const criticalBurst = 5;
@@ -380,6 +422,11 @@ const runWorkerLoop = async (workerId: string): Promise<void> => {
         const message = sanitizeErrorMessage(error instanceof Error ? error.message : "Unbekannter Fehler");
         console.warn(`[scheduler] Public-Scrape-Check fehlgeschlagen: ${message}`);
       }
+    }
+
+    if (Date.now() - lastBemzScheduleCheckAt >= BEMZ_SCHEDULE_CHECK_MS) {
+      lastBemzScheduleCheckAt = Date.now();
+      await enqueueBemzImportIfDue();
     }
 
     if (shutdownRequested) break;
