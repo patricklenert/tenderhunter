@@ -2110,6 +2110,14 @@ const discoverTenderResources = async (
   // per notice as fake resources and cost an extra SPA fetch each.
   if (tender.sourceKey === "ted") return metadataCandidates;
 
+  // service.bund.de notices are listing pages: their "attachment" endpoints
+  // (renderAnlage) all answer 404 and page-based discovery harvests ~15
+  // navigation/export links per notice (Anschriftenverzeichnis, site.webmanifest,
+  // cross-linked eVergabe listings) that burned 150-300 s of download attempts
+  // per tender and let chrome exports parse as tender documents. The RSS detail
+  // scrape already stores real external notice PDFs in metadata (pdf_urls).
+  if (tender.sourceKey === "bund-rss") return metadataCandidates;
+
   const pageCandidates: ResourceCandidateRecord[] = [];
   let staticPageUrl = sourcePageUrl;
   let staticResources: DiscoveredResource[] = [];
