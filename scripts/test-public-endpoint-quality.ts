@@ -1778,7 +1778,7 @@ assert.match(searchRouteSource, /bundesland:\s*hit\.bundesland/);
 assert.match(meiliSearchSource, /\.filter\(\(hit\) => !params\.bundesland \|\| hit\.bundesland === params\.bundesland\)/);
 assert.match(pipelineSource, /parseDeadlineDate\(tender\.deadline\)/);
 assert.match(pipelineSource, /const cachedStructuredChanged = !isDeepStrictEqual\(normalizedCached, blob\)/);
-assert.match(pipelineSource, /if \(cachedStructuredChanged\) \{[\s\S]*?markCatalogDirty\(\);[\s\S]*?enqueueJob\(JOB_SYNC_MEILI/);
+assert.match(pipelineSource, /if \(cachedStructuredChanged\) \{[\s\S]*?markCatalogDirty\(\[tenderId\]\);[\s\S]*?enqueueJob\(JOB_SYNC_MEILI/);
 assert.match(
   pipelineSource,
   /const groundedReferenceNumber = pickSourceBackedPublicCandidate\(\s*sourceEvidence,\s*meta\.reference_number,\s*meta\.referenceNumber,\s*\)\s*\|\|\s*null;/,
