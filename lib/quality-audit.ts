@@ -394,6 +394,13 @@ export type QualityAuditSummary = {
   notified: boolean;
 };
 
+/** Sendet eine Report-Mail; false ohne konfigurierten Empfänger oder bei Mailfehler. */
+export const sendQualityAuditNotification = async (generatedAt: Date, findings: QualityAuditFinding[]): Promise<boolean> => {
+  const recipients = settings.qualityAuditAlertEmails;
+  if (recipients.length === 0) return false;
+  return sendEmail({ to: recipients.join(", "), ...buildQualityAuditMail(generatedAt, findings) });
+};
+
 /** Wirft wegen Auffälligkeiten nie; ohne Empfänger oder bei Mailfehler bleibt der Report im Log. */
 export const runQualityAudit = async ({ notify = false }: { notify?: boolean } = {}): Promise<Record<string, JsonValue>> => {
   const metrics = await collectQualityAuditMetrics();
@@ -406,16 +413,15 @@ export const runQualityAudit = async ({ notify = false }: { notify?: boolean } =
   }
 
   const report = formatQualityAuditReport(metrics.generatedAt, findings);
-  const recipients = notify ? settings.qualityAuditAlertEmails : [];
-  if (recipients.length === 0) {
-    // Ohne Empfänger (oder ohne --notify) ist das Log der einzige Kanal.
-    console.warn(notify
-      ? `[quality-audit] Kein Empfänger konfiguriert (QUALITY_AUDIT_ALERT_EMAIL), Report nur im Log:\n${report}`
-      : report);
-    return summary;
+  if (notify) summary.notified = await sendQualityAuditNotification(metrics.generatedAt, findings);
+  if (summary.notified) {
+    console.log(`[quality-audit] Report per E-Mail gesendet:\n${report}`);
+  } else if (notify && settings.qualityAuditAlertEmails.length === 0) {
+    console.warn(`[quality-audit] Kein Empfänger konfiguriert (QUALITY_AUDIT_ALERT_EMAIL), Report nur im Log:\n${report}`);
+  } else if (notify) {
+    console.warn(`[quality-audit] E-Mail fehlgeschlagen, Report im Log:\n${report}`);
+  } else {
+    console.warn(report);
   }
-
-  summary.notified = await sendEmail({ to: recipients.join(", "), ...buildQualityAuditMail(metrics.generatedAt, findings) });
-  if (!summary.notified) console.warn(`[quality-audit] E-Mail fehlgeschlagen, Report im Log:\n${report}`);
   return summary;
 };
