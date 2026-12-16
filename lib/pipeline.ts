@@ -108,6 +108,7 @@ import { classifyDocumentRole, rolePriority, shouldRefineDocumentRole } from "@/
 import { buildDocumentAnalysis, withEvidenceValues, type AnalyzedDocument } from "@/lib/document-analysis";
 import { deduplicateParsedDocuments, type ParsedTenderDocument } from "@/lib/document-aggregation";
 import { evaluateTenderReadiness, isScorableReadiness } from "@/lib/tender-readiness";
+import { applyTenderDuplicateGroup, findCrossSourceDuplicates, loadCrossSourceDedupeCandidates } from "@/lib/tender-dedupe";
 import { runApiAnalysisJob } from "@/app/api/v1/analyze/route";
 import { runDeepDiveAnalysis } from "@/lib/small-vendor-deep-dive";
 import {
@@ -127,6 +128,7 @@ import {
   JOB_PREVIEW_COMPANY_URL,
   JOB_API_ANALYZE,
   JOB_SMALL_VENDOR_DEEP_DIVE,
+  JOB_DEDUPE_TENDERS,
   type JobProcessResult,
   type JobType,
   type JsonValue,
@@ -5550,6 +5552,20 @@ const runSmallVendorDeepDive = async (payload: Record<string, JsonValue>): Promi
   return { tender_id: tenderId, force };
 };
 
+const runDedupeTenders = async (_payload: Record<string, JsonValue>): Promise<Record<string, JsonValue>> => {
+  const candidates = await loadCrossSourceDedupeCandidates({ sinceDays: 30 });
+  const groups = findCrossSourceDuplicates(candidates);
+  let duplicates = 0;
+  for (const group of groups) {
+    await applyTenderDuplicateGroup(group.canonicalId, group.duplicateIds, { keepExternalId: true });
+    duplicates += group.duplicateIds.length;
+  }
+  if (groups.length > 0) {
+    console.log(`[dedupe-cross-source] ${groups.length} Gruppe(n), ${duplicates} Duplikat(e) markiert.`);
+  }
+  return { candidates: candidates.length, groups: groups.length, duplicates };
+};
+
 const handlers: Record<JobType, (payload: Record<string, JsonValue>) => Promise<Record<string, JsonValue>>> = {
   [JOB_CRAWL]: runCrawl,
   [JOB_SCRAPE_PUBLIC]: runScrapePublicTenders,
@@ -5567,6 +5583,7 @@ const handlers: Record<JobType, (payload: Record<string, JsonValue>) => Promise<
   [JOB_PREVIEW_COMPANY_URL]: runPreviewCompanyUrl,
   [JOB_API_ANALYZE]: runApiAnalyze,
   [JOB_SMALL_VENDOR_DEEP_DIVE]: runSmallVendorDeepDive,
+  [JOB_DEDUPE_TENDERS]: runDedupeTenders,
 };
 
 export const processJobById = async (jobId: number): Promise<JobProcessResult> => {

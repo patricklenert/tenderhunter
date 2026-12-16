@@ -5,7 +5,7 @@ import { enqueueJob, getCriticalJobTypeOrder, isCriticalJobType, PUBLIC_CONTINUA
 import { serializeSourceItems } from "@/lib/tender-sources";
 import { buildPublicContinuationJobKey, shouldRetryFailedPublicFullRun, shouldSchedulePublicContinuation, shouldWaitForPublicContinuations } from "@/lib/public-pagination";
 import { getPublicSourceDefinition } from "@/lib/public-source-registry";
-import { JOB_CRAWL, JOB_SCRAPE_PUBLIC, JOB_SCRAPE_US, type JsonValue } from "@/lib/types";
+import { JOB_CRAWL, JOB_DEDUPE_TENDERS, JOB_SCRAPE_PUBLIC, JOB_SCRAPE_US, type JsonValue } from "@/lib/types";
 import { closeDatabase, db } from "@/lib/db";
 import { jobs, publicScrapeRuns, publicSourceCursors } from "@/lib/schema";
 import { eq, desc, and, or, isNotNull, sql } from "drizzle-orm";
@@ -15,6 +15,8 @@ const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout
 
 const US_SCHEDULE_CHECK_MS = 60 * 1000;
 const PUBLIC_SCHEDULE_CHECK_MS = 60 * 1000;
+const DEDUPE_SCHEDULE_CHECK_MS = 60 * 1000;
+const DEDUPE_INTERVAL_MS = 60 * 60 * 1000;
 
 process.on("unhandledRejection", (reason: unknown) => {
   if (isRecoverablePdfJsFlateRejection(reason)) {
@@ -240,6 +242,40 @@ const enqueueUsScrapeIfDue = async (): Promise<void> => {
   }
 };
 
+const shouldEnqueueDedupeTenders = async (): Promise<boolean> => {
+  const activeJobs = await db
+    .select({ id: jobs.id, status: jobs.status })
+    .from(jobs)
+    .where(and(eq(jobs.type, JOB_DEDUPE_TENDERS), or(eq(jobs.status, "pending"), eq(jobs.status, "running"))))
+    .limit(1);
+  if (activeJobs.length > 0) return false;
+
+  const lastJob = await db
+    .select({ createdAt: jobs.createdAt, status: jobs.status, finishedAt: jobs.finishedAt })
+    .from(jobs)
+    .where(eq(jobs.type, JOB_DEDUPE_TENDERS))
+    .orderBy(desc(jobs.createdAt))
+    .limit(1);
+  if (lastJob.length === 0) return true;
+
+  if (lastJob[0].status === "failed") {
+    return !lastJob[0].finishedAt || Date.now() - lastJob[0].finishedAt.getTime() > DEDUPE_INTERVAL_MS;
+  }
+  return Date.now() - lastJob[0].createdAt.getTime() > DEDUPE_INTERVAL_MS;
+};
+
+const enqueueDedupeTendersIfDue = async (): Promise<void> => {
+  try {
+    if (await shouldEnqueueDedupeTenders()) {
+      await enqueueJob(JOB_DEDUPE_TENDERS, {}, { jobKey: JOB_DEDUPE_TENDERS, dedupeCompleted: false });
+      console.log("[scheduler] dedupe_tenders Job eingereiht.");
+    }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "unbekannt";
+    console.error(`[scheduler] Dedupe-Check fehlgeschlagen: ${message}`);
+  }
+};
+
 const enqueuePublicScrapeIfDue = async (): Promise<void> => {
   try {
     if (await shouldEnqueuePublicScrape()) {
@@ -357,6 +393,7 @@ const runWorkerLoop = async (workerId: string): Promise<void> => {
   console.log(`Worker ${workerId} gestartet. Polling alle ${settings.workerPollSeconds}s.`);
   let lastUsScheduleCheckAt = Date.now();
   let lastPublicScheduleCheckAt = Date.now();
+  let lastDedupeScheduleCheckAt = Date.now();
   let criticalStreak = 0;
   let lastCriticalType: string | null = null;
   const criticalBurst = 5;
@@ -379,6 +416,16 @@ const runWorkerLoop = async (workerId: string): Promise<void> => {
       } catch (error) {
         const message = sanitizeErrorMessage(error instanceof Error ? error.message : "Unbekannter Fehler");
         console.warn(`[scheduler] Public-Scrape-Check fehlgeschlagen: ${message}`);
+      }
+    }
+
+    if (Date.now() - lastDedupeScheduleCheckAt >= DEDUPE_SCHEDULE_CHECK_MS) {
+      lastDedupeScheduleCheckAt = Date.now();
+      try {
+        await enqueueDedupeTendersIfDue();
+      } catch (error) {
+        const message = sanitizeErrorMessage(error instanceof Error ? error.message : "Unbekannter Fehler");
+        console.warn(`[scheduler] Dedupe-Check fehlgeschlagen: ${message}`);
       }
     }
 

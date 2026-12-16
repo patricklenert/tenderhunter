@@ -6,6 +6,7 @@ import { settings } from "@/lib/config";
 import { releaseOrphanedCatalogSync, releaseStaleCatalogSync } from "@/lib/catalog";
 import {
   JOB_API_ANALYZE,
+  JOB_DEDUPE_TENDERS,
   JOB_CACHE_DETAIL,
   JOB_CRAWL,
   JOB_DISCOVER_COMPANY,
@@ -148,6 +149,7 @@ const JOB_MAX_RUNTIME_MS: Partial<Record<JobType, number>> = {
   [JOB_PREVIEW_COMPANY_URL]: minutes(20),
   [JOB_API_ANALYZE]: minutes(30),
   [JOB_SMALL_VENDOR_DEEP_DIVE]: minutes(15),
+  [JOB_DEDUPE_TENDERS]: minutes(15),
 };
 
 export const getJobMaxRuntimeMs = (jobType: string): number =>
@@ -276,6 +278,8 @@ export const JOB_PRIORITIES: Partial<Record<JobType, number>> = {
   [JOB_SYNC_MEILI]: 135,
   // Manual premium feature: run promptly, ahead of background ingestion.
   [JOB_SMALL_VENDOR_DEEP_DIVE]: 60,
+  // Cross-source duplicate detection runs hourly in the background lane.
+  [JOB_DEDUPE_TENDERS]: 90,
 };
 
 // Continuations must drain, but they must not indefinitely starve the older
