@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { buildJobKey, CRITICAL_JOB_TYPES, getApiAnalysisStatusAfterFailure, getCriticalJobTypeOrder, getEffectiveQueuePriority, getJobMaxRuntimeMs, isCriticalJobType, isJobRuntimeStale, JOB_PRIORITIES, PUBLIC_CONTINUATION_PRIORITY, queueJobsConflict, shouldReapJobForRuntimeTimeout, shouldReuseCompletedJob } from "../lib/queue";
+import { buildJobKey, CRITICAL_JOB_TYPES, getApiAnalysisStatusAfterFailure, getCappedJobTypes, getCriticalJobTypeOrder, getEffectiveQueuePriority, getJobMaxRuntimeMs, isCriticalJobType, isJobRuntimeStale, JOB_PRIORITIES, MAX_IN_FLIGHT_BY_TYPE, PUBLIC_CONTINUATION_PRIORITY, queueJobsConflict, shouldReapJobForRuntimeTimeout, shouldReuseCompletedJob } from "../lib/queue";
 
 assert.equal(buildJobKey("parse_documents", 42), "parse_documents:42");
 assert.equal(buildJobKey("parse_documents", 42, "refresh"), "parse_documents:42:refresh");
@@ -86,5 +86,18 @@ assert.equal(isJobRuntimeStale(new Date(Date.now() - 19 * 60 * 1_000), "fetch_do
 const staleRuntime = new Date(Date.now() - 21 * 60 * 1_000);
 assert.equal(shouldReapJobForRuntimeTimeout(staleRuntime, "fetch_documents", false), false);
 assert.equal(shouldReapJobForRuntimeTimeout(staleRuntime, "fetch_documents", true), true);
+
+assert.equal(MAX_IN_FLIGHT_BY_TYPE.cache_detail, 2);
+assert.equal(MAX_IN_FLIGHT_BY_TYPE.scrape_public_tenders, 2);
+assert.deepEqual(getCappedJobTypes(new Map()), []);
+assert.deepEqual(getCappedJobTypes(new Map([["cache_detail", 1]])), []);
+assert.deepEqual(getCappedJobTypes(new Map([["cache_detail", 2]])), ["cache_detail"]);
+assert.deepEqual(
+  getCappedJobTypes(new Map([["cache_detail", 3], ["scrape_public_tenders", 2], ["fetch_documents", 8]])),
+  ["cache_detail", "scrape_public_tenders"],
+  "only limited job types at their cap are skipped; unlisted types stay unlimited",
+);
+assert.deepEqual(getCappedJobTypes(new Map(), { cache_detail: 2 }), []);
+assert.deepEqual(getCappedJobTypes(new Map([["cache_detail", 2]]), { cache_detail: 2 }), ["cache_detail"]);
 
 console.log("Queue policy tests passed.");

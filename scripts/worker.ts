@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { settings } from "@/lib/config";
 import { processNextJob, cleanupExpiredTenders, cleanupExpiredUsTenders, recoverIncompleteTenderPipelines } from "@/lib/pipeline";
-import { enqueueJob, getCriticalJobTypeOrder, isCriticalJobType, PUBLIC_CONTINUATION_PRIORITY, reapStaleJobs, sanitizeErrorMessage, type JobLane } from "@/lib/queue";
+import { enqueueJob, getCappedJobTypes, getCriticalJobTypeOrder, isCriticalJobType, PUBLIC_CONTINUATION_PRIORITY, reapStaleJobs, sanitizeErrorMessage, type JobLane } from "@/lib/queue";
 import { serializeSourceItems } from "@/lib/tender-sources";
 import { buildPublicContinuationJobKey, shouldRetryFailedPublicFullRun, shouldSchedulePublicContinuation, shouldWaitForPublicContinuations } from "@/lib/public-pagination";
 import { getPublicSourceDefinition } from "@/lib/public-source-registry";
@@ -353,7 +353,7 @@ const requestWorkerShutdown = (signal: NodeJS.Signals): void => {
 process.on("SIGTERM", () => requestWorkerShutdown("SIGTERM"));
 process.on("SIGINT", () => requestWorkerShutdown("SIGINT"));
 
-const runWorkerLoop = async (workerId: string): Promise<void> => {
+const runWorkerLoop = async (workerId: string, inFlightByType: Map<string, number>): Promise<void> => {
   console.log(`Worker ${workerId} gestartet. Polling alle ${settings.workerPollSeconds}s.`);
   let lastUsScheduleCheckAt = Date.now();
   let lastPublicScheduleCheckAt = Date.now();
@@ -390,7 +390,16 @@ const runWorkerLoop = async (workerId: string): Promise<void> => {
       result = await processNextJob(workerId, {
         lane,
         typeOrder: getCriticalJobTypeOrder(lastCriticalType),
+        skipTypes: getCappedJobTypes(inFlightByType),
         terminateOnTimeout: true,
+        onJobClaimed: (jobType) => {
+          inFlightByType.set(jobType, (inFlightByType.get(jobType) ?? 0) + 1);
+        },
+        onJobSettled: (jobType) => {
+          const remaining = (inFlightByType.get(jobType) ?? 0) - 1;
+          if (remaining > 0) inFlightByType.set(jobType, remaining);
+          else inFlightByType.delete(jobType);
+        },
       });
     } catch (error) {
       const message = sanitizeErrorMessage(error instanceof Error ? error.message : "Unbekannter Fehler");
@@ -432,10 +441,11 @@ const run = async (): Promise<void> => {
 
   const reaperHandle = startReaper();
   const recoveryHandle = startTenderRecovery();
+  const inFlightByType = new Map<string, number>();
   try {
     await Promise.all(
       Array.from({ length: settings.workerConcurrency }, (_, index) =>
-        runWorkerLoop(`${workerIdPrefix}-${index + 1}`),
+        runWorkerLoop(`${workerIdPrefix}-${index + 1}`, inFlightByType),
       ),
     );
   } finally {

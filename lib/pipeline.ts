@@ -1074,7 +1074,7 @@ const queueTenderStage = async (
   );
 };
 
-export const queueTenderProcessing = async (tenderId: number, retryKey?: string): Promise<void> => {
+export const queueTenderProcessing = async (tenderId: number, retryKey?: string, runAfter?: Date): Promise<void> => {
   const tenderRows = await db
     .select({
       url: tenders.url,
@@ -1129,7 +1129,7 @@ export const queueTenderProcessing = async (tenderId: number, retryKey?: string)
   await enqueueJob(
     JOB_FETCH_DOCUMENTS,
     { tender_id: tenderId, resource_fingerprint: resourceFingerprint, pipeline_version: tender.version },
-    { jobKey, groupKey: buildTenderPipelineGroupKey(tenderId) },
+    { jobKey, groupKey: buildTenderPipelineGroupKey(tenderId), runAfter },
   );
 };
 
@@ -5581,6 +5581,10 @@ export const processJobById = async (jobId: number): Promise<JobProcessResult> =
 type ProcessJobOptions = ClaimJobOptions & {
   /** Worker processes terminate after a timeout so a still-running handler cannot leak a slot. */
   terminateOnTimeout?: boolean;
+  /** Called after the claim succeeded and before the handler runs, for per-process in-flight tracking. */
+  onJobClaimed?: (jobType: JobType) => void;
+  /** Called on every settlement path (done, error, timeout) after a claim succeeded. */
+  onJobSettled?: (jobType: JobType) => void;
 };
 
 export const processNextJob = async (workerId: string, options: ProcessJobOptions = {}): Promise<JobProcessResult | null> => {
@@ -5590,6 +5594,7 @@ export const processNextJob = async (workerId: string, options: ProcessJobOption
   const job = await claimNextJob(attemptWorkerId, {
     lane: options.lane,
     typeOrder: options.typeOrder,
+    skipTypes: options.skipTypes,
     enforceRuntimeTimeout: options.terminateOnTimeout ?? false,
   });
   if (!job) {
@@ -5597,6 +5602,7 @@ export const processNextJob = async (workerId: string, options: ProcessJobOption
   }
 
   const jobType = job.type as JobType;
+  options.onJobClaimed?.(jobType);
   const startedAt = Date.now();
   const maxRuntimeMs = getJobMaxRuntimeMs(jobType);
   let timedOut = false;
@@ -5684,6 +5690,8 @@ export const processNextJob = async (workerId: string, options: ProcessJobOption
       duration_ms: Date.now() - startedAt,
       error: message
     };
+  } finally {
+    options.onJobSettled?.(jobType);
   }
 };
 
