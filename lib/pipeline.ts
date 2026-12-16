@@ -100,7 +100,7 @@ import {
   type ResourceSource,
   type ResourceType,
 } from "@/lib/resource-discovery";
-import { isGenericPortalNavigationResource, isPortalActionUrl } from "@/lib/resource-url";
+import { isGenericPortalNavigationResource, isPortalActionUrl, resolveDocumentHref } from "@/lib/resource-url";
 import { documentIdentityKey, isHtmlContentType } from "@/lib/document-identity";
 import { processCompanyUrlPreview } from "@/lib/preview";
 import { getCatalogState, markCatalogDirty, releaseCatalogSync } from "@/lib/catalog";
@@ -1676,6 +1676,9 @@ const findPdfLinks = async (baseUrl: string): Promise<DiscoveredLink[]> => {
   }
   const html = await responseHtml(response);
   const $ = cheerio.load(html);
+  // Redirects (e.g. eVergabe projectForwarding.do?pid=… → /project/<id>/de/overview)
+  // change the base for the relative links on the page.
+  const pageUrl = response.url || baseUrl;
 
   const links: DiscoveredLink[] = [];
   const seen = new Set<string>();
@@ -1692,12 +1695,9 @@ const findPdfLinks = async (baseUrl: string): Promise<DiscoveredLink[]> => {
   $("a[href]").each((_, element) => {
     const href = $(element).attr("href");
     if (!href) return;
-    let absolute: string;
-    try {
-      absolute = cleanUrl(new URL(href, baseUrl).toString());
-    } catch {
-      return;
-    }
+    const resolved = resolveDocumentHref(href, baseUrl, pageUrl);
+    if (!resolved) return;
+    const absolute = cleanUrl(resolved);
     const lowerUrl = absolute.toLowerCase();
     // Match .pdf/.zip/.xlsx extensions OR /download/ endpoints with document-keyword link text
     const linkText = $(element).text().trim();
@@ -1728,13 +1728,9 @@ const findPdfLinks = async (baseUrl: string): Promise<DiscoveredLink[]> => {
           $docs("a[href*='/download/']").each((_, element) => {
            const href = $docs(element).attr("href");
            if (!href) return;
-            let absolute: string;
-            try {
-              absolute = cleanUrl(new URL(href, "https://www.evergabe.de").toString());
-            } catch {
-              return;
-            }
-            addLink(absolute, $docs(element).text().trim());
+            const resolved = resolveDocumentHref(href, docsUrl, docsResp.url);
+            if (!resolved) return;
+            addLink(cleanUrl(resolved), $docs(element).text().trim());
           });
           console.log(`[pipeline] evergabe: ${links.length} PDFs von Documents-Seite geladen`);
         }
@@ -1763,12 +1759,9 @@ const findPdfLinks = async (baseUrl: string): Promise<DiscoveredLink[]> => {
        if (!href) return;
        const text = $(element).text().toLowerCase();
        if (text.includes("vergabeunterlagen") || text.includes("documents") || text.includes("bekanntmachung")) {
-         let absolute: string;
-         try {
-           absolute = cleanUrl(new URL(href, baseUrl).toString());
-         } catch {
-           return;
-         }
+         const resolved = resolveDocumentHref(href, baseUrl, pageUrl);
+         if (!resolved) return;
+         const absolute = cleanUrl(resolved);
         if (!detailPaths.includes(absolute)) {
           detailPaths.push(absolute);
         }
@@ -1780,12 +1773,9 @@ const findPdfLinks = async (baseUrl: string): Promise<DiscoveredLink[]> => {
       $("a[href]").each((_, element) => {
          const href = $(element).attr("href");
          if (!href || !href.includes("/unterlagen/")) return;
-         let absolute: string;
-         try {
-           absolute = cleanUrl(new URL(href, baseUrl).toString());
-         } catch {
-           return;
-         }
+         const resolved = resolveDocumentHref(href, baseUrl, pageUrl);
+         if (!resolved) return;
+         const absolute = cleanUrl(resolved);
         if (!detailPaths.includes(absolute)) {
           detailPaths.push(absolute);
         }
@@ -1806,12 +1796,9 @@ const findPdfLinks = async (baseUrl: string): Promise<DiscoveredLink[]> => {
         $sub("a[href]").each((_, element) => {
            const href = $sub(element).attr("href");
            if (!href) return;
-           let absolute: string;
-           try {
-             absolute = cleanUrl(new URL(href, docsUrl).toString());
-           } catch {
-             return;
-           }
+           const resolved = resolveDocumentHref(href, docsUrl, subResponse.url);
+           if (!resolved) return;
+           const absolute = cleanUrl(resolved);
           if (!absolute.toLowerCase().includes(".pdf") && !absolute.includes("/download/")) return;
           addLink(absolute, $sub(element).text().trim());
         });
