@@ -75,6 +75,27 @@ const repairRecord = (record: JsonRecord, keys: readonly string[]): boolean => {
   return changed;
 };
 
+/**
+ * Portal-Label-Glue in Standort-Werten ("Ort : Aurich", "Land : Deutschland")
+ * wird mit dem gemeinsamen Location-Validator renormalisiert; unbrauchbare
+ * Platzhalter ("Ort im betreffenden Land") fallen auf "" zurück. Bereits
+ * saubere Werte bleiben byte-identisch (idempotent), gültige deutsche
+ * Ortsnamen werden nie angetastet.
+ */
+const renormalizeLocationRecord = (record: JsonRecord, keys: readonly string[]): boolean => {
+  let changed = false;
+  for (const key of keys) {
+    const value = record[key];
+    if (typeof value !== "string" || value.trim() === "") continue;
+    const normalized = pickValidatedPublicLocation(value);
+    if (normalized !== value) {
+      record[key] = normalized;
+      changed = true;
+    }
+  }
+  return changed;
+};
+
 const NESTED_RECORDS = (record: JsonRecord, keys: readonly string[]): JsonRecord[] =>
   keys
     .map((key) => (record[key] && typeof record[key] === "object" && !Array.isArray(record[key]) ? record[key] as JsonRecord : null))
@@ -99,27 +120,40 @@ const repairDescriptionMarkdown = (metadata: JsonRecord): { changed: boolean; re
   if (typeof stored !== "string") return { changed: false, repaired: false };
   const markdown: string = stored;
   if (markdown.trim() === "") return { changed: false, repaired: false };
-  if (isCanonicalMarkdownValue(markdown)) return { changed: false, repaired: false };
 
   const labelValidator: Record<string, (value: string) => string | null> = {
     Auftraggeber: (value) => normalizePublicClient(value) || null,
     Verfahren: (value) => normalizePublicProcedureCandidate(value),
     Leistungsort: (value) => pickValidatedPublicLocation(value) || null,
   };
-  const filtered = markdown
+  // Bullet-Zeilen mit strengem Feld-Validator ("- **Leistungsort:** Ort : Halle
+  // (Saale)") werden renormalisiert: der bereinigte Wert ersetzt den rohen
+  // Portal-Label-Glue, invalide Werte fallen weg. Andere Bullets behalten die
+  // Zeile nur, wenn ihr Wert valide ist — alte Semantik (Prosa fällt weg).
+  const renormalized = markdown
     .split(/\r?\n/u)
     .map((line) => {
       const match = line.match(CANONICAL_BULLET);
       if (!match?.[1] || !match[2]) return null;
-      const value = match[2].trim();
       const validate = labelValidator[match[1]] ?? normalizePublicDisplayCandidate;
-      const normalized = validate(value);
-      return normalized ? line : null;
+      const normalized = validate(match[2].trim());
+      if (!normalized) return null;
+      return labelValidator[match[1]] ? `- **${match[1]}:** ${normalized}` : line;
     })
     .filter((line): line is string => line !== null)
     .join("\n");
 
-  let repaired = filtered;
+  // Bereits sauberes Markdown bleibt unverändert (idempotent); wird es durch
+  // die Renormalisierung nur sauberer, ersetzt das Ergebnis den Stored-Wert.
+  if (renormalized !== markdown && isCanonicalMarkdownValue(renormalized)) {
+    metadata.descriptionMarkdown = renormalized;
+    return { changed: true, repaired: true };
+  }
+
+  // Nicht-kanonisches Markdown: bleibt nach der Validierung nichts kanonisches,
+  // baut der Builder deterministisch aus den Metadaten-Fakten neu — keine
+  // Werte werden erfunden.
+  let repaired = renormalized;
   if (!repaired || !isCanonicalMarkdownValue(repaired)) {
     repaired = buildTenderDescriptionMarkdown({
       client: metadata.client,
@@ -139,14 +173,17 @@ const repairRow = (metadata: JsonRecord, blob: JsonRecord): { changed: boolean; 
   const fields: string[] = [];
   const metadataKeys = ["client", "buyer", "subject", "scope", "description", "summary", "location", "city"];
   const hardFactKeys = ["buyer", "location", "city"];
+  const locationKeys = ["location", "city"];
   for (const record of [metadata, ...NESTED_RECORDS(metadata, ["hard_facts", "hardFacts", "structured", "portal_facts", "portalFacts"])]) {
     if (repairRecord(record, metadataKeys)) fields.push("metadata");
   }
   for (const record of [metadata, ...NESTED_RECORDS(metadata, ["hard_facts", "hardFacts"])]) {
     if (repairRecord(record, hardFactKeys)) fields.push("metadata.hard_facts");
+    if (renormalizeLocationRecord(record, locationKeys)) fields.push("metadata.location");
   }
   for (const record of [blob, ...NESTED_RECORDS(blob, ["hard_facts"])]) {
     if (repairRecord(record, ["summary", "description", "location", "buyer", "city"])) fields.push("structured");
+    if (renormalizeLocationRecord(record, locationKeys)) fields.push("structured.location");
   }
   // Stored descriptionMarkdown that no longer passes the canonical gate (e.g.
   // bullets whose values the hardened validator now rejects) is repaired:

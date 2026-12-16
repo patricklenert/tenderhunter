@@ -8,9 +8,13 @@ import { getPublicSourceDisabledReason } from "@/lib/public-source-registry";
 import {
   isCanonicalPublicDescriptionMarkdown,
   normalizePublicDisplayCandidate,
+  pickValidatedPublicLocation,
 } from "@/lib/public-content-quality";
 
 const PUBLIC_SCRAPE_INTERVAL_HOURS = Number(process.env.PUBLIC_SCRAPE_INTERVAL_HOURS ?? 48);
+
+/** Anzeige-Felder, deren Stored-Wert bereits location-normalisiert sein muss. */
+const LOCATION_FIELDS = new Set(["location", "structured.location", "structured.hard_facts.location"]);
 
 const asNumber = (value: unknown): number => Number(value ?? 0);
 
@@ -223,6 +227,12 @@ export async function getPublicDisplayArtifactScan(sampleLimit = 20): Promise<Pu
     for (const [field, value] of candidates) {
       if (value === null) continue;
       if (normalizePublicDisplayCandidate(value) === null) flag(row.id, field, value);
+      // Standort-Felder: Portal-Label-Glue ("Ort : Aurich", "Land : Deutschland")
+      // und Platzhalter normalisiert der Location-Validator auf einen anderen
+      // (oder leeren) Wert — der Stored-Wert muss bereits normalisiert sein.
+      else if (LOCATION_FIELDS.has(field) && pickValidatedPublicLocation(value) !== value) {
+        flag(row.id, field, value);
+      }
     }
     const markdown = metadata ? rawMetadataString(metadata, ["descriptionMarkdown", "description_markdown"]) : null;
     if (markdown && !isCanonicalPublicDescriptionMarkdown(markdown)) nonCanonicalMarkdown += 1;

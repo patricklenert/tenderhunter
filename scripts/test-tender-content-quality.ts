@@ -1363,6 +1363,19 @@ const main = async (): Promise<void> => {
   assert.equal(pickValidatedPublicLocationForTender(title, null, "Postanschrift: Europaplatz 1"), "Europaplatz 1");
   assert.equal(pickValidatedPublicLocationForTender(title, null, "42285 Wuppertal"), "42285 Wuppertal");
 
+  // Portal-Label-Glue mit Leerzeichen vor dem Doppelpunkt: das Formular-Label
+  // ("Ort", "Land", "Standort") wird abgestreift, der echte Wert bleibt.
+  assert.equal(pickValidatedPublicLocationForTender(title, null, "Ort : Aurich"), "Aurich");
+  assert.equal(pickValidatedPublicLocationForTender(title, null, "Land : Deutschland"), "Deutschland");
+  assert.equal(pickValidatedPublicLocationForTender(title, null, "Standort : Bonn"), "Bonn");
+  assert.equal(pickValidatedPublicLocationForTender(title, null, "Ort : 42285 Wuppertal"), "42285 Wuppertal");
+  assert.equal(pickValidatedPublicLocationForTender(title, null, "Ort : Halle (Saale)"), "Halle (Saale)");
+  // Ohne Doppelpunkt bleibt "Land Brandenburg" als gültiger Wert erhalten.
+  assert.equal(pickValidatedPublicLocationForTender(title, null, "Land Brandenburg"), "Land Brandenburg");
+  // Portal-Platzhalter, wenn kein konkreter Ort angegeben ist, sind kein Standort.
+  assert.equal(pickValidatedPublicLocationForTender(title, null, "Ort im betreffenden Land"), "");
+  assert.equal(pickValidatedPublicLocationForTender(title, null, "Ort : Aurich", "42285 Wuppertal"), "Aurich");
+
   // Fallback-Kette: ein bereinigt leerer erster Kandidat fällt auf den
   // nächsten validen Kandidaten zurück — nie auf den ungeprüften ersten Wert.
   const junkThenGood = projectPublicDisplayFields({

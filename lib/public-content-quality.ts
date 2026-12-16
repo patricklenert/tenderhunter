@@ -1458,15 +1458,28 @@ export const pickValidatedPublicProcedure = (...candidates: unknown[]): string =
 
 const LOCATION_ARTIFACTS = /(?:karte\s+anschauen|anzahl\s+lose|nuts(?:-\d+)?[-\s]code|ort\s+der\s+(?:leistung(?:serbringung)?|ausfuehrung|ausführung)|erfuellungsort|erfüllungsort|postleitzahl|\bpostanschrift\b|hinweis\s*:|zu\s+(?:richten|senden|uebermitteln|übermitteln)\b)/iu;
 
+/**
+ * Portal-Formulare kleben Feld-Labels mit Leerzeichen vor dem Doppelpunkt an
+ * den Wert ("Ort : Aurich", "Land : Deutschland") — das Label wird abgestreift,
+ * der echte Wert bleibt. Ohne Doppelpunkt bleibt "Land Brandenburg" erhalten.
+ */
+const LOCATION_LABEL_PREFIX = /^(?:Haupterfüllungsort|Erfüllungsort|Ausführungsort|Hauptleistungsort|Leistungsort|Postanschrift|Ort|Land|Standort|Region|PLZ|Postleitzahl)\s*:\s*/iu;
+
+/** Platzhalter aus Portal-Formularen, wenn kein konkreter Ort angegeben ist. */
+const LOCATION_PLACEHOLDERS = /^Ort\s+im\s+betreffenden\s+Land$/iu;
+
 /** Location fields need stricter checks because portals expose labels as values. */
 export const pickValidatedPublicLocation = (...candidates: unknown[]): string => {
   for (const candidate of candidates) {
     for (const expanded of projectionCandidates(candidate, "location")) {
       const locationCandidate = typeof expanded === "string"
-        ? expanded.replace(/^(?:Haupterfüllungsort|Erfüllungsort|Ausführungsort|Hauptleistungsort|Leistungsort|Postanschrift)\s*:\s*/iu, "")
+        ? expanded.replace(LOCATION_LABEL_PREFIX, "")
         : expanded;
       const normalized = normalizePublicDisplayCandidate(locationCandidate);
-      if (normalized && !LOCATION_ARTIFACTS.test(normalized) && !isBareLocationLabel(normalized)) return normalized;
+      if (!normalized) continue;
+      if (LOCATION_PLACEHOLDERS.test(normalized)) continue;
+      if (LOCATION_ARTIFACTS.test(normalized) || isBareLocationLabel(normalized)) continue;
+      return normalized;
     }
   }
   return "";
