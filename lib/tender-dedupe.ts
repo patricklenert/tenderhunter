@@ -141,6 +141,10 @@ const matchCandidates = (
   const sharedCpvCodes = normalizeCpvCodes(left.cpvCodes).filter((code) => rightCpv.has(code));
   const rightIdentities = new Set(right.identityKeys);
   const sharedIdentityKeys = left.identityKeys.filter((key) => rightIdentities.has(key));
+  // Both sides carry a deterministic procedure reference that disagrees -> distinct lots/procedures.
+  if (left.identityKeys.length > 0 && right.identityKeys.length > 0 && sharedIdentityKeys.length === 0) {
+    return null;
+  }
 
   const matchedByClient = sameClient && (sameDeadlineDate !== null || sharedCpvCodes.length > 0);
   const matchedByDeadlineCpv = sameDeadlineDate !== null && sharedCpvCodes.length > 0;
@@ -219,38 +223,77 @@ export const findCrossSourceDuplicates = (
 
     for (const component of components.values()) {
       if (component.length < 2) continue;
-      const memberIndexes = new Set(component);
-      const members = component.map((index) => bucket[index]).sort(compareCanonicalCandidates);
-      const canonical = members[0];
-      const reasons = new Set<string>();
-      const clients = new Set<string>();
-      const deadlineDates = new Set<string>();
-      const cpvCodes = new Set<string>();
-      const identityKeys = new Set<string>();
-      let pairCount = 0;
-      for (const pair of pairs) {
-        if (!memberIndexes.has(pair.left) || !memberIndexes.has(pair.right)) continue;
-        pairCount += 1;
-        for (const reason of pair.match.reasons) reasons.add(reason);
-        if (pair.match.sharedClient) clients.add(pair.match.sharedClient.trim());
-        if (pair.match.deadlineDate) deadlineDates.add(pair.match.deadlineDate);
-        for (const code of pair.match.sharedCpvCodes) cpvCodes.add(code);
-        for (const key of pair.match.sharedIdentityKeys) identityKeys.add(key);
+      // Split components that mix conflicting procedure identities into per-identity clusters;
+      // identity-less members (e.g. RSS copies) cannot be assigned to a specific lot and stay separate.
+      const identityClusters = new Map<number, number[]>();
+      const clusterParent = new Map<number, number>();
+      const keyOwner = new Map<string, number>();
+      const findCluster = (index: number): number => {
+        let root = index;
+        while (clusterParent.get(root) !== root) root = clusterParent.get(root) as number;
+        while (clusterParent.get(index) !== root) {
+          const next = clusterParent.get(index) as number;
+          clusterParent.set(index, root);
+          index = next;
+        }
+        return root;
+      };
+      for (const index of component) {
+        if (bucket[index].identityKeys.length === 0) continue;
+        clusterParent.set(index, index);
+        for (const key of bucket[index].identityKeys) {
+          const owner = keyOwner.get(key);
+          if (owner === undefined) {
+            keyOwner.set(key, index);
+          } else {
+            const ownerRoot = findCluster(owner);
+            const indexRoot = findCluster(index);
+            if (ownerRoot !== indexRoot) clusterParent.set(indexRoot, ownerRoot);
+          }
+        }
       }
-      if (pairCount === 0) continue;
-      groups.push({
-        canonicalId: canonical.id,
-        duplicateIds: members.slice(1).map((member) => member.id).sort((left, right) => left - right),
-        evidence: {
-          title: canonical.title ?? "",
-          normalizedTitle: titleKey,
-          reasons: [...reasons],
-          clients: [...clients],
-          deadlineDates: [...deadlineDates].sort(),
-          cpvCodes: [...cpvCodes].sort(),
-          identityKeys: [...identityKeys].sort(),
-        },
-      });
+      for (const index of clusterParent.keys()) {
+        const root = findCluster(index);
+        const cluster = identityClusters.get(root) ?? [];
+        cluster.push(index);
+        identityClusters.set(root, cluster);
+      }
+      const subComponents = identityClusters.size > 1 ? [...identityClusters.values()] : [component];
+      for (const subComponent of subComponents) {
+        if (subComponent.length < 2) continue;
+        const memberIndexes = new Set(subComponent);
+        const members = subComponent.map((index) => bucket[index]).sort(compareCanonicalCandidates);
+        const canonical = members[0];
+        const reasons = new Set<string>();
+        const clients = new Set<string>();
+        const deadlineDates = new Set<string>();
+        const cpvCodes = new Set<string>();
+        const identityKeys = new Set<string>();
+        let pairCount = 0;
+        for (const pair of pairs) {
+          if (!memberIndexes.has(pair.left) || !memberIndexes.has(pair.right)) continue;
+          pairCount += 1;
+          for (const reason of pair.match.reasons) reasons.add(reason);
+          if (pair.match.sharedClient) clients.add(pair.match.sharedClient.trim());
+          if (pair.match.deadlineDate) deadlineDates.add(pair.match.deadlineDate);
+          for (const code of pair.match.sharedCpvCodes) cpvCodes.add(code);
+          for (const key of pair.match.sharedIdentityKeys) identityKeys.add(key);
+        }
+        if (pairCount === 0) continue;
+        groups.push({
+          canonicalId: canonical.id,
+          duplicateIds: members.slice(1).map((member) => member.id).sort((left, right) => left - right),
+          evidence: {
+            title: canonical.title ?? "",
+            normalizedTitle: titleKey,
+            reasons: [...reasons],
+            clients: [...clients],
+            deadlineDates: [...deadlineDates].sort(),
+            cpvCodes: [...cpvCodes].sort(),
+            identityKeys: [...identityKeys].sort(),
+          },
+        });
+      }
     }
   }
 
@@ -319,7 +362,7 @@ export const loadCrossSourceDedupeCandidates = async (
     LEFT JOIN structured_data sd ON sd.tender_id = t.id
     WHERE t.quality_status = 'qualified'
       AND t.duplicate_of_tender_id IS NULL
-      AND t.created_at >= ${since}
+      AND t.created_at >= ${since.toISOString()}::timestamptz
     ORDER BY t.id
   `);
 

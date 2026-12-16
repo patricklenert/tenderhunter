@@ -112,13 +112,38 @@ const exampleCandidates: CrossSourceDedupeCandidate[] = [
   }),
 ];
 const exampleGroups = findCrossSourceDuplicates(exampleCandidates);
-assert.equal(exampleGroups.length, 1, "the 7-copy example is one group");
-assert.equal(exampleGroups[0].canonicalId, 71409, "longest raw_text wins when readiness and document count tie");
-assert.deepEqual(exampleGroups[0].duplicateIds, [70373, 70408, 70451, 70479, 70943, 71386]);
+assert.equal(exampleGroups.length, 3, "the 7-copy example splits into 3 lot groups; identity-less bund-rss stays separate");
+assert.deepEqual(
+  exampleGroups.map((group) => [group.canonicalId, group.duplicateIds]),
+  [
+    [70943, [70451]],
+    [71386, [70373]],
+    [71409, [70408]],
+  ],
+  "each lot merges its evergabe-online and ted copy; longest raw_text wins within a lot",
+);
 assert.ok(exampleGroups[0].evidence.reasons.includes("gleicher Titel"));
 assert.ok(exampleGroups[0].evidence.reasons.includes("gleicher Auftraggeber"));
 assert.ok(exampleGroups[0].evidence.reasons.some((reason) => reason.includes("2027-01-25")));
 assert.ok(exampleGroups[0].evidence.reasons.some((reason) => reason.includes("72000000")));
+assert.ok(exampleGroups[0].evidence.identityKeys.includes("verfahren:dec72e69-2f56-4eb8-8a8f-971d1cb348ea"));
+
+// Conflicting procedure identities veto the match even with same buyer, deadline and CPV.
+const conflictingIdentities = findCrossSourceDuplicates([
+  makeCandidate({ id: 51, client: "Stadt Musterstadt", identityKeys: ["verfahren:11111111-2222-3333-4444-555555555555"], rawTextLength: 1000 }),
+  makeCandidate({ id: 52, client: "Stadt Musterstadt", identityKeys: ["verfahren:aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"], rawTextLength: 2000 }),
+]);
+assert.equal(conflictingIdentities.length, 0, "different non-empty procedure identities never merge");
+
+// A keyless copy merging with one identity cluster still joins that cluster.
+const keylessJoinsSingleCluster = findCrossSourceDuplicates([
+  makeCandidate({ id: 53, client: "Stadt Musterstadt", identityKeys: ["verfahren:11111111-2222-3333-4444-555555555555"], rawTextLength: 1000 }),
+  makeCandidate({ id: 54, client: "Stadt Musterstadt", identityKeys: ["verfahren:11111111-2222-3333-4444-555555555555"], rawTextLength: 2000 }),
+  makeCandidate({ id: 55, client: "Stadt Musterstadt", identityKeys: [], rawTextLength: 500 }),
+]);
+assert.equal(keylessJoinsSingleCluster.length, 1);
+assert.equal(keylessJoinsSingleCluster[0].canonicalId, 54);
+assert.deepEqual(keylessJoinsSingleCluster[0].duplicateIds, [53, 55]);
 
 // Same generic title with different buyers must not merge.
 const genericTitle = "Ausführung von Bauleistungen";
