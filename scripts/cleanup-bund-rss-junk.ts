@@ -64,6 +64,14 @@ const main = async (): Promise<void> => {
     await queueTenderProcessing(tenderId);
   }
 
+  // Leftover junk resource rows on tenders that never produced a document
+  // (the rows above only cover tenders that had downloaded/attempted files).
+  const leftoverResources = await db
+    .delete(tenderResources)
+    .where(like(tenderResources.url, "%service.bund.de%"))
+    .returning({ id: tenderResources.id });
+  console.log(`cleanup-bund-rss-junk: ${leftoverResources.length} uebriggebliebene Ressourcen-Zeilen entfernt.`);
+
   console.log(
     `cleanup-bund-rss-junk: ${junkDocs.length} Dokumente in ${docIdsByTender.size} Tendern entfernt, `
     + `${pollutedTenderIds.length} Tender(s) neu eingeplant.`,
