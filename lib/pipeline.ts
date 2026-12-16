@@ -864,7 +864,7 @@ export const upsertTender = async ({ source, sourceKey, url, title, externalId, 
       await tx.update(tenders).set(updateData).where(eq(tenders.id, id));
       return { id, changed, inserted: false };
     });
-    if (result.changed) await markCatalogDirty();
+    if (result.changed) await markCatalogDirty([result.id]);
     return result;
   }
 
@@ -884,7 +884,7 @@ export const upsertTender = async ({ source, sourceKey, url, title, externalId, 
     })
     .returning({ id: tenders.id });
 
-  await markCatalogDirty();
+  await markCatalogDirty([result[0].id]);
   return { id: result[0].id, changed: true, inserted: true };
 };
 
@@ -2309,7 +2309,7 @@ const markTenderWithoutUsableContent = async (
       updatedAt: new Date(),
     }).where(eq(tenders.id, tenderId));
   });
-  if (persisted.current) await markCatalogDirty();
+  if (persisted.current) await markCatalogDirty([tenderId]);
 };
 
 const rejectBlockedTender = async (
@@ -2333,7 +2333,7 @@ const rejectBlockedTender = async (
       updatedAt: new Date(),
     }).where(eq(tenders.id, tenderId));
   });
-  if (persisted.current) await markCatalogDirty();
+  if (persisted.current) await markCatalogDirty([tenderId]);
   return persisted.current;
 };
 
@@ -3225,7 +3225,7 @@ const runParseDocuments = async (payload: Record<string, JsonValue>): Promise<Re
   if (missingStoredDocuments.length > 0) {
     if (!await ensureCurrentPipelineVersion(tenderId, payload)) return { skipped: true, reason: "veraltete Tender-Version" };
     await queueTenderProcessing(tenderId, `missing-object-${missingStoredDocuments.join("-")}-${Date.now()}`);
-    await markCatalogDirty();
+    await markCatalogDirty([tenderId]);
     return { chunks: 0, documents_refetch_queued: missingStoredDocuments.length };
   }
 
@@ -3263,7 +3263,7 @@ const runParseDocuments = async (payload: Record<string, JsonValue>): Promise<Re
     });
     if (!persisted.current) return { skipped: true, reason: "veraltete Tender-Version" };
   }
-  await markCatalogDirty();
+  await markCatalogDirty([tenderId]);
   // Do not enqueue a deterministic structure failure when every document is
   // empty/failed and the listing supplied no usable text. Recovery can retry
   // the parser when a failed document becomes available later.
@@ -3454,7 +3454,7 @@ const runStructureTender = async (payload: Record<string, JsonValue>): Promise<R
   });
   if (!persistence.current) return { skipped: true, reason: "veraltete Tender-Version" };
   const readiness = persistence.value;
-  await markCatalogDirty();
+  await markCatalogDirty([tenderId]);
   await enqueueJob(JOB_SYNC_MEILI, {}, { jobKey: JOB_SYNC_MEILI, dedupeCompleted: false });
 
   if (quality.status !== "qualified") {
@@ -3591,7 +3591,7 @@ const runCacheDetail = async (payload: Record<string, JsonValue>): Promise<Recor
       });
       if (!persisted.current) return { skipped: true, reason: "veraltete Tender-Version" };
       if (cachedStructuredChanged) {
-        await markCatalogDirty();
+        await markCatalogDirty([tenderId]);
         await enqueueJob(JOB_SYNC_MEILI, {}, { jobKey: JOB_SYNC_MEILI, dedupeCompleted: false });
       }
       return { cached: true, detail_cached: true };
@@ -4365,7 +4365,7 @@ const runCacheDetail = async (payload: Record<string, JsonValue>): Promise<Recor
   const readiness = persistence.value;
   // cache_detail can change indexed structured fields even when structure_tender
   // already completed, so make the catalog sync observe this write.
-  await markCatalogDirty();
+  await markCatalogDirty([tenderId]);
   await enqueueJob(JOB_SYNC_MEILI, {}, { jobKey: JOB_SYNC_MEILI, dedupeCompleted: false });
   if (scoringInputChanged && isScorableReadiness(readiness.status)) {
     // This distinct key queues a second score even if the initial score job is still running.
