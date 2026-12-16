@@ -5552,7 +5552,7 @@ const runSmallVendorDeepDive = async (payload: Record<string, JsonValue>): Promi
   return { tender_id: tenderId, force };
 };
 
-const BEMZ_HYDRATE_LIMIT_PER_RUN = 50;
+const BEMZ_HYDRATE_LIMIT_PER_RUN = 400;
 
 const runBemzImport = async (_payload: Record<string, JsonValue>): Promise<Record<string, JsonValue>> => {
   const state = await getBemzImportState();
