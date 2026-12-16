@@ -40,6 +40,11 @@ export const settings = {
     .split(",")
     .map((source) => source.trim())
     .filter(Boolean),
+  /** Komma-getrennte Empfänger des nächtlichen Qualitäts-Audits; leer = Report nur im Log. */
+  qualityAuditAlertEmails: (process.env.QUALITY_AUDIT_ALERT_EMAIL ?? "")
+    .split(",")
+    .map((email) => email.trim())
+    .filter(Boolean),
 };
 
 export type Settings = typeof settings;

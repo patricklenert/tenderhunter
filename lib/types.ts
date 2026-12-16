@@ -18,6 +18,7 @@ export const JOB_SCRAPE_US = "scrape_us_tenders";
 export const JOB_PREVIEW_COMPANY_URL = "preview_company_url";
 export const JOB_API_ANALYZE = "api_analyze_company";
 export const JOB_SMALL_VENDOR_DEEP_DIVE = "small_vendor_deep_dive";
+export const JOB_QUALITY_AUDIT = "quality_audit";
 
 export type JobType =
   | typeof JOB_CRAWL
@@ -35,7 +36,8 @@ export type JobType =
   | typeof JOB_SCRAPE_US
   | typeof JOB_PREVIEW_COMPANY_URL
   | typeof JOB_API_ANALYZE
-  | typeof JOB_SMALL_VENDOR_DEEP_DIVE;
+  | typeof JOB_SMALL_VENDOR_DEEP_DIVE
+  | typeof JOB_QUALITY_AUDIT;
 
 
 export type JsonValue =

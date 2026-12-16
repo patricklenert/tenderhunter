@@ -15,6 +15,7 @@ import {
   JOB_NOTIFY,
   JOB_PARSE,
   JOB_PREVIEW_COMPANY_URL,
+  JOB_QUALITY_AUDIT,
   JOB_SCORE,
   JOB_SCRAPE_PUBLIC,
   JOB_SCRAPE_US,
@@ -148,6 +149,7 @@ const JOB_MAX_RUNTIME_MS: Partial<Record<JobType, number>> = {
   [JOB_PREVIEW_COMPANY_URL]: minutes(20),
   [JOB_API_ANALYZE]: minutes(30),
   [JOB_SMALL_VENDOR_DEEP_DIVE]: minutes(15),
+  [JOB_QUALITY_AUDIT]: minutes(10),
 };
 
 export const getJobMaxRuntimeMs = (jobType: string): number =>
@@ -296,6 +298,8 @@ export const JOB_PRIORITIES: Partial<Record<JobType, number>> = {
   [JOB_SYNC_MEILI]: 135,
   // Manual premium feature: run promptly, ahead of background ingestion.
   [JOB_SMALL_VENDOR_DEEP_DIVE]: 60,
+  // Nightly audit: background work, never urgent.
+  [JOB_QUALITY_AUDIT]: 90,
 };
 
 // Continuations must drain, but they must not indefinitely starve the older

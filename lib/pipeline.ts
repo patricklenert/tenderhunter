@@ -110,6 +110,7 @@ import { deduplicateParsedDocuments, type ParsedTenderDocument } from "@/lib/doc
 import { evaluateTenderReadiness, isScorableReadiness } from "@/lib/tender-readiness";
 import { runApiAnalysisJob } from "@/app/api/v1/analyze/route";
 import { runDeepDiveAnalysis } from "@/lib/small-vendor-deep-dive";
+import { runQualityAudit } from "@/lib/quality-audit";
 import {
   JOB_CRAWL,
   JOB_FETCH_DOCUMENTS,
@@ -127,6 +128,7 @@ import {
   JOB_PREVIEW_COMPANY_URL,
   JOB_API_ANALYZE,
   JOB_SMALL_VENDOR_DEEP_DIVE,
+  JOB_QUALITY_AUDIT,
   type JobProcessResult,
   type JobType,
   type JsonValue,
@@ -5537,6 +5539,8 @@ const runSmallVendorDeepDive = async (payload: Record<string, JsonValue>): Promi
   return { tender_id: tenderId, force };
 };
 
+const runQualityAuditJob = async (): Promise<Record<string, JsonValue>> => runQualityAudit({ notify: true });
+
 const handlers: Record<JobType, (payload: Record<string, JsonValue>) => Promise<Record<string, JsonValue>>> = {
   [JOB_CRAWL]: runCrawl,
   [JOB_SCRAPE_PUBLIC]: runScrapePublicTenders,
@@ -5554,6 +5558,7 @@ const handlers: Record<JobType, (payload: Record<string, JsonValue>) => Promise<
   [JOB_PREVIEW_COMPANY_URL]: runPreviewCompanyUrl,
   [JOB_API_ANALYZE]: runApiAnalyze,
   [JOB_SMALL_VENDOR_DEEP_DIVE]: runSmallVendorDeepDive,
+  [JOB_QUALITY_AUDIT]: runQualityAuditJob,
 };
 
 export const processJobById = async (jobId: number): Promise<JobProcessResult> => {
