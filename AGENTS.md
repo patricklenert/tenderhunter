@@ -6,6 +6,8 @@
 
 ## Public scraper queue semantics (worker)
 
+- Browser: obscura bleibt; Steel (steel.dev/steel-browser) wurde am 2026-12-16 evaluiert und bewusst NICHT eingeführt — kein Durchsatzgewinn auf gleicher Hardware (ebenfalls ein Chromium), Public Beta, kein Auth-Token, schwereres Image; `cache_detail` nutzt gar keinen Browser (LLM-Pfad deaktiviert). `obscura` `mem_limit: 2g` NICHT anheben (Nutzer-Vorgabe); `MAX_ACTIVE_BROWSER_CONTEXTS = 2` pro Prozess ist darauf abgestimmt (`lib/firecrawl.ts`).
+
 - `tenders.client_name`/`city` COLUMNS are intentionally empty product-wide; display reads `metadata_json` (`client`, `location`). Don't chase them.
 - evergabe-online is ACTIVE and healthy: 3-page rotating sweep, `listed 30/run` with 0 new is normal on quiet days. Disabled sources: evergabe, nrw-stadt-koeln, dtvp, niedersachsen (`lib/public-source-registry.ts`).
 - After a deploy, scrape jobs locked by the dead worker block continuations until the reaper frees them (15 min stale threshold, 30 s interval — `lib/queue.ts`). Wait ~15 min before judging scrape health.
