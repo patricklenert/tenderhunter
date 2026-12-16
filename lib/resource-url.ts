@@ -20,8 +20,10 @@ export function isPortalActionUrl(value: string | null | undefined): boolean {
  * Returns null for hrefs that are not an http(s) URL.
  */
 export function resolveDocumentHref(href: string, baseUrl: string, finalUrl?: string | null): string | null {
+  const trimmed = href.trim();
+  if (!trimmed || trimmed.startsWith("#")) return null;
   try {
-    const resolved = new URL(href, finalUrl || baseUrl);
+    const resolved = new URL(trimmed, finalUrl || baseUrl);
     return resolved.protocol === "http:" || resolved.protocol === "https:" ? resolved.toString() : null;
   } catch {
     return null;
