@@ -7,6 +7,7 @@ import { releaseOrphanedCatalogSync, releaseStaleCatalogSync } from "@/lib/catal
 import {
   JOB_API_ANALYZE,
   JOB_BEMZ_IMPORT,
+  JOB_DEDUPE_TENDERS,
   JOB_CACHE_DETAIL,
   JOB_CRAWL,
   JOB_DISCOVER_COMPANY,
@@ -152,6 +153,7 @@ const JOB_MAX_RUNTIME_MS: Partial<Record<JobType, number>> = {
   [JOB_SMALL_VENDOR_DEEP_DIVE]: minutes(15),
   [JOB_QUALITY_AUDIT]: minutes(10),
   [JOB_BEMZ_IMPORT]: minutes(30),
+  [JOB_DEDUPE_TENDERS]: minutes(15),
 };
 
 export const getJobMaxRuntimeMs = (jobType: string): number =>
@@ -304,6 +306,8 @@ export const JOB_PRIORITIES: Partial<Record<JobType, number>> = {
   [JOB_QUALITY_AUDIT]: 90,
   // Daily BEMZ open-data import: lowest background priority.
   [JOB_BEMZ_IMPORT]: 20,
+  // Cross-source duplicate detection runs hourly in the background lane.
+  [JOB_DEDUPE_TENDERS]: 90,
 };
 
 // Continuations must drain, but they must not indefinitely starve the older
