@@ -219,9 +219,29 @@ export type ClaimJobOptions = {
   lane?: JobLane;
   /** Rotate critical job types so older backlog in one type cannot starve others. */
   typeOrder?: readonly string[];
+  /** Job types the caller must not claim now, e.g. because its process already runs its share of them. */
+  skipTypes?: readonly string[];
   /** Set only when the claiming process will terminate if the runtime is exceeded. */
   enforceRuntimeTimeout?: boolean;
 };
+
+/**
+ * Per-process in-flight limits: slow job types must not occupy every worker
+ * slot while seconds-long jobs wait behind them (measured: five cache_detail
+ * jobs held 5 of 8 slots and fetch_documents waited 251 min at p50).
+ * Types not listed are unlimited.
+ */
+export const MAX_IN_FLIGHT_BY_TYPE: Record<string, number> = {
+  cache_detail: 2,
+  scrape_public_tenders: 2,
+};
+
+/** Capped job types the calling process already runs its limit of. */
+export const getCappedJobTypes = (
+  inFlightByType: ReadonlyMap<string, number>,
+  caps: Readonly<Record<string, number>> = MAX_IN_FLIGHT_BY_TYPE,
+): string[] =>
+  Object.keys(caps).filter((type) => (inFlightByType.get(type) ?? 0) >= caps[type]);
 
 export const isCriticalJobType = (jobType: string): boolean =>
   (CRITICAL_JOB_TYPES as readonly string[]).includes(jobType);
@@ -404,6 +424,9 @@ export async function claimNextJob(workerId: string, options: ClaimJobOptions = 
         conditions.push(inArray(jobs.type, [...CRITICAL_JOB_TYPES]));
       } else if (lane === "background") {
         conditions.push(notInArray(jobs.type, [...CRITICAL_JOB_TYPES]));
+      }
+      if (options.skipTypes?.length) {
+        conditions.push(notInArray(jobs.type, [...options.skipTypes]));
       }
 
       const runningJobConflicts = tx

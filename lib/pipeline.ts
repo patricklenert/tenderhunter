@@ -100,7 +100,7 @@ import {
   type ResourceSource,
   type ResourceType,
 } from "@/lib/resource-discovery";
-import { isGenericPortalNavigationResource, isPortalActionUrl } from "@/lib/resource-url";
+import { isGenericPortalNavigationResource, isPortalActionUrl, resolveDocumentHref } from "@/lib/resource-url";
 import { documentIdentityKey, isHtmlContentType } from "@/lib/document-identity";
 import { processCompanyUrlPreview } from "@/lib/preview";
 import { getCatalogState, markCatalogDirty, releaseCatalogSync } from "@/lib/catalog";
@@ -1074,7 +1074,7 @@ const queueTenderStage = async (
   );
 };
 
-export const queueTenderProcessing = async (tenderId: number, retryKey?: string): Promise<void> => {
+export const queueTenderProcessing = async (tenderId: number, retryKey?: string, runAfter?: Date): Promise<void> => {
   const tenderRows = await db
     .select({
       url: tenders.url,
@@ -1129,7 +1129,7 @@ export const queueTenderProcessing = async (tenderId: number, retryKey?: string)
   await enqueueJob(
     JOB_FETCH_DOCUMENTS,
     { tender_id: tenderId, resource_fingerprint: resourceFingerprint, pipeline_version: tender.version },
-    { jobKey, groupKey: buildTenderPipelineGroupKey(tenderId) },
+    { jobKey, groupKey: buildTenderPipelineGroupKey(tenderId), runAfter },
   );
 };
 
@@ -1676,6 +1676,9 @@ const findPdfLinks = async (baseUrl: string): Promise<DiscoveredLink[]> => {
   }
   const html = await responseHtml(response);
   const $ = cheerio.load(html);
+  // Redirects (e.g. eVergabe projectForwarding.do?pid=… → /project/<id>/de/overview)
+  // change the base for the relative links on the page.
+  const pageUrl = response.url || baseUrl;
 
   const links: DiscoveredLink[] = [];
   const seen = new Set<string>();
@@ -1692,12 +1695,9 @@ const findPdfLinks = async (baseUrl: string): Promise<DiscoveredLink[]> => {
   $("a[href]").each((_, element) => {
     const href = $(element).attr("href");
     if (!href) return;
-    let absolute: string;
-    try {
-      absolute = cleanUrl(new URL(href, baseUrl).toString());
-    } catch {
-      return;
-    }
+    const resolved = resolveDocumentHref(href, baseUrl, pageUrl);
+    if (!resolved) return;
+    const absolute = cleanUrl(resolved);
     const lowerUrl = absolute.toLowerCase();
     // Match .pdf/.zip/.xlsx extensions OR /download/ endpoints with document-keyword link text
     const linkText = $(element).text().trim();
@@ -1728,13 +1728,9 @@ const findPdfLinks = async (baseUrl: string): Promise<DiscoveredLink[]> => {
           $docs("a[href*='/download/']").each((_, element) => {
            const href = $docs(element).attr("href");
            if (!href) return;
-            let absolute: string;
-            try {
-              absolute = cleanUrl(new URL(href, "https://www.evergabe.de").toString());
-            } catch {
-              return;
-            }
-            addLink(absolute, $docs(element).text().trim());
+            const resolved = resolveDocumentHref(href, docsUrl, docsResp.url);
+            if (!resolved) return;
+            addLink(cleanUrl(resolved), $docs(element).text().trim());
           });
           console.log(`[pipeline] evergabe: ${links.length} PDFs von Documents-Seite geladen`);
         }
@@ -1763,12 +1759,9 @@ const findPdfLinks = async (baseUrl: string): Promise<DiscoveredLink[]> => {
        if (!href) return;
        const text = $(element).text().toLowerCase();
        if (text.includes("vergabeunterlagen") || text.includes("documents") || text.includes("bekanntmachung")) {
-         let absolute: string;
-         try {
-           absolute = cleanUrl(new URL(href, baseUrl).toString());
-         } catch {
-           return;
-         }
+         const resolved = resolveDocumentHref(href, baseUrl, pageUrl);
+         if (!resolved) return;
+         const absolute = cleanUrl(resolved);
         if (!detailPaths.includes(absolute)) {
           detailPaths.push(absolute);
         }
@@ -1780,12 +1773,9 @@ const findPdfLinks = async (baseUrl: string): Promise<DiscoveredLink[]> => {
       $("a[href]").each((_, element) => {
          const href = $(element).attr("href");
          if (!href || !href.includes("/unterlagen/")) return;
-         let absolute: string;
-         try {
-           absolute = cleanUrl(new URL(href, baseUrl).toString());
-         } catch {
-           return;
-         }
+         const resolved = resolveDocumentHref(href, baseUrl, pageUrl);
+         if (!resolved) return;
+         const absolute = cleanUrl(resolved);
         if (!detailPaths.includes(absolute)) {
           detailPaths.push(absolute);
         }
@@ -1806,12 +1796,9 @@ const findPdfLinks = async (baseUrl: string): Promise<DiscoveredLink[]> => {
         $sub("a[href]").each((_, element) => {
            const href = $sub(element).attr("href");
            if (!href) return;
-           let absolute: string;
-           try {
-             absolute = cleanUrl(new URL(href, docsUrl).toString());
-           } catch {
-             return;
-           }
+           const resolved = resolveDocumentHref(href, docsUrl, subResponse.url);
+           if (!resolved) return;
+           const absolute = cleanUrl(resolved);
           if (!absolute.toLowerCase().includes(".pdf") && !absolute.includes("/download/")) return;
           addLink(absolute, $sub(element).text().trim());
         });
@@ -5594,6 +5581,10 @@ export const processJobById = async (jobId: number): Promise<JobProcessResult> =
 type ProcessJobOptions = ClaimJobOptions & {
   /** Worker processes terminate after a timeout so a still-running handler cannot leak a slot. */
   terminateOnTimeout?: boolean;
+  /** Called after the claim succeeded and before the handler runs, for per-process in-flight tracking. */
+  onJobClaimed?: (jobType: JobType) => void;
+  /** Called on every settlement path (done, error, timeout) after a claim succeeded. */
+  onJobSettled?: (jobType: JobType) => void;
 };
 
 export const processNextJob = async (workerId: string, options: ProcessJobOptions = {}): Promise<JobProcessResult | null> => {
@@ -5603,6 +5594,7 @@ export const processNextJob = async (workerId: string, options: ProcessJobOption
   const job = await claimNextJob(attemptWorkerId, {
     lane: options.lane,
     typeOrder: options.typeOrder,
+    skipTypes: options.skipTypes,
     enforceRuntimeTimeout: options.terminateOnTimeout ?? false,
   });
   if (!job) {
@@ -5610,6 +5602,7 @@ export const processNextJob = async (workerId: string, options: ProcessJobOption
   }
 
   const jobType = job.type as JobType;
+  options.onJobClaimed?.(jobType);
   const startedAt = Date.now();
   const maxRuntimeMs = getJobMaxRuntimeMs(jobType);
   let timedOut = false;
@@ -5697,6 +5690,8 @@ export const processNextJob = async (workerId: string, options: ProcessJobOption
       duration_ms: Date.now() - startedAt,
       error: message
     };
+  } finally {
+    options.onJobSettled?.(jobType);
   }
 };
 

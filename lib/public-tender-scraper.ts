@@ -2264,7 +2264,7 @@ async function scrapeDtvp(cursor: PublicSourceCursor | null): Promise<PublicScra
       let pdfMatch;
       while ((pdfMatch = pdfRegex.exec(page.html)) !== null) {
         const pdfUrl = pdfMatch[1].replace(/&amp;/g, "&");
-        const fullPdfUrl = pdfUrl.startsWith("http") ? pdfUrl : new URL(pdfUrl, reference.url).href;
+        const fullPdfUrl = pdfUrl.startsWith("http") ? pdfUrl : new URL(pdfUrl, page.url || reference.url).href;
         if (!pdfUrls.includes(fullPdfUrl)) pdfUrls.push(fullPdfUrl);
       }
 
@@ -2834,7 +2834,7 @@ async function fetchEvergabeDocumentUrls(pageHtml: string, detailUrl: string): P
           const href = $docs(el).attr("href");
           if (!href) return;
           try {
-            const fullUrl = new URL(href, "https://www.evergabe.de").href;
+            const fullUrl = new URL(href, resp.url || docsUrl).href;
             if (!allPdfUrls.includes(fullUrl)) allPdfUrls.push(fullUrl);
           } catch { /* ignore */ }
         });
@@ -2874,7 +2874,7 @@ async function fetchEvergabeDocumentUrls(pageHtml: string, detailUrl: string): P
           const href = $docs(el).attr("href");
           if (!href) return;
           try {
-            const fullUrl = new URL(href, "https://www.evergabe.de").href;
+            const fullUrl = new URL(href, resp.url || docsUrl).href;
             if (!allPdfUrls.includes(fullUrl)) allPdfUrls.push(fullUrl);
           } catch { /* ignore */ }
         });
@@ -2919,18 +2919,19 @@ async function scrapeEvergabe(cursor: PublicSourceCursor | null): Promise<Public
       const detailUrl = reference.url;
       const page = await scrapeWebsite(detailUrl, { onlyMainContent: false });
       if (!page.markdown || page.markdown.trim().length < 100) return { tender: null, retryable: true };
-      if (detectAccessPage(page.markdown, { url: page.url || detailUrl, title: page.title ?? undefined }).blocked) return { tender: null, blocked: true };
+      const pageUrl = page.url || detailUrl;
+      if (detectAccessPage(page.markdown, { url: pageUrl, title: page.title ?? undefined }).blocked) return { tender: null, blocked: true };
 
       const pdfUrls: string[] = [];
       const pdfRegex = /href=["']([^"']*\.pdf[^"']*)["']/gi;
       let pdfMatch;
       while ((pdfMatch = pdfRegex.exec(page.html)) !== null) {
         const pdfUrl = pdfMatch[1].replace(/&amp;/g, "&");
-        const fullPdfUrl = pdfUrl.startsWith("http") ? pdfUrl : new URL(pdfUrl, detailUrl).href;
+        const fullPdfUrl = pdfUrl.startsWith("http") ? pdfUrl : new URL(pdfUrl, pageUrl).href;
         if (!pdfUrls.includes(fullPdfUrl)) pdfUrls.push(fullPdfUrl);
       }
 
-      const docPdfUrls = await fetchEvergabeDocumentUrls(page.html, detailUrl);
+      const docPdfUrls = await fetchEvergabeDocumentUrls(page.html, pageUrl);
       const extracted = await extractDetailFromMarkdown(page.markdown, page.url, "evergabe.de", true);
       if (!extracted) return { tender: null };
       extracted.externalId = reference.externalId ?? extracted.externalId ?? null;
@@ -4482,12 +4483,14 @@ export async function scrapeNetPortal(config: NetServerConfig, cursor: PublicSou
       // float CSS), so every portal uses the plain HTTP path here.
       let bodyText = "";
       let detailHtml = "";
+      let finalDetailUrl = detailUrl;
       const detailResp = await fetch(detailUrl, {
         headers: { "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36" },
         signal: AbortSignal.timeout(15000),
       });
       if (detailResp.ok) {
         detailHtml = await readPublicResponseText(detailResp);
+        finalDetailUrl = detailResp.url || detailUrl;
       } else {
         const { execSync } = await import("child_process");
         detailHtml = decodePublicResponseBytes(execSync(`curl -s -L -H "User-Agent: Mozilla/5.0" "${detailUrl}"`, {
@@ -4537,7 +4540,7 @@ export async function scrapeNetPortal(config: NetServerConfig, cursor: PublicSou
           if (!basic.description || basic.description.length < 30) basic.description = row.procedure ? `Verfahrensart: ${row.procedure}` : "";
           basic.externalId = reference.externalId ?? row.oid;
           basic.sourceUrl = detailUrl;
-          const resourceMetadata = extractPublicResourceMetadata(detailHtml, detailUrl);
+          const resourceMetadata = extractPublicResourceMetadata(detailHtml, finalDetailUrl);
           basic.pdfUrls = Array.from(new Set([...resourceMetadata.pdfUrls, ...basic.pdfUrls]));
           basic.resources = resourceMetadata.resources;
           basic.subpageCandidates = resourceMetadata.subpageCandidates;
@@ -4553,7 +4556,7 @@ export async function scrapeNetPortal(config: NetServerConfig, cursor: PublicSou
           console.log(`[public-scraper] ${config.name}: Login-Seite ohne verwertbare Suchdaten übersprungen (OID ${row.oid})`);
           return { tender: null, terminal: true };
         }
-        const resourceMetadata = detailHtml && !isLoginBlocked ? extractPublicResourceMetadata(detailHtml, detailUrl) : null;
+        const resourceMetadata = detailHtml && !isLoginBlocked ? extractPublicResourceMetadata(detailHtml, finalDetailUrl) : null;
         return {
           tender: withDescriptionMarkdown({
             title: netServerTitle ?? cleanTenderTitle(row.title),
@@ -4895,12 +4898,13 @@ async function scrapeSachsenAnhalt(cursor: PublicSourceCursor | null): Promise<P
 
        const wrapperHtml = await readPublicResponseText(response);
       if (!wrapperHtml.trim() || wrapperHtml.trim().length < 100) return { tender: null, retryable: true };
-      if (detectAccessPage(wrapperHtml, { url: reference.url }).blocked) return { tender: null, blocked: true };
+      const finalUrl = response.url || reference.url;
+      if (detectAccessPage(wrapperHtml, { url: finalUrl }).blocked) return { tender: null, blocked: true };
 
-      const wrapper = parseSachsenAnhaltDetail(wrapperHtml, reference.url);
+      const wrapper = parseSachsenAnhaltDetail(wrapperHtml, finalUrl);
       if (!wrapper) return { tender: null, retryable: true };
 
-      let resourceMetadata = extractPublicResourceMetadata(wrapperHtml, reference.url);
+      let resourceMetadata = extractPublicResourceMetadata(wrapperHtml, finalUrl);
       const descriptionParts = [
         wrapper.procedure ? `Verfahrensart: ${wrapper.procedure}` : "",
         wrapper.location ? `Leistungsort: ${wrapper.location}` : "",
@@ -6960,8 +6964,8 @@ async function fetchEvergabeDownloadUrls(evergabeUrl: string): Promise<string[]>
     const $ = cheerio.load(html);
     const urls: string[] = [];
 
-    // Use the fetched page URL as base for resolving relative links
-    const baseUrl = unterlagenUrl;
+    // Use the final fetched page URL as base for resolving relative links
+    const baseUrl = response.url || unterlagenUrl;
 
     // Match download, archive, and ZIP links (various portal patterns)
     $("a[href]").each((_, el) => {
@@ -6998,7 +7002,7 @@ async function fetchEvergabeDownloadUrls(evergabeUrl: string): Promise<string[]>
             const href = $ov(el).attr("href");
             if (!href || !href.endsWith(".pdf")) return;
             try {
-              const fullUrl = new URL(href, overviewUrl).href;
+              const fullUrl = new URL(href, overviewResp.url || overviewUrl).href;
               const cleanUrl = fullUrl.replace(/;jsessionid=[^?&]+/, "");
               if (!urls.includes(cleanUrl)) urls.push(cleanUrl);
             } catch { /* ignore */ }
@@ -7090,7 +7094,7 @@ async function scrapeEvergabeDetailPage(url: string): Promise<{ details: Partial
       const href = $(el).attr("href");
       if (!href || !href.includes("/unterlagen/")) return;
       try {
-        const absolute = new URL(href, url).href;
+        const absolute = new URL(href, response.url || url).href;
         const clean = absolute.split("?")[0].replace(/\/$/, "");
         if (!unterlagenLinks.includes(clean)) unterlagenLinks.push(clean);
       } catch { /* ignore */ }

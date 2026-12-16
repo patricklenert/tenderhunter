@@ -12,6 +12,24 @@ export function isPortalActionUrl(value: string | null | undefined): boolean {
   }
 }
 
+/**
+ * Resolve a page-relative href against the URL that finally answered the
+ * request, falling back to the requested URL. eVergabe portals forward the
+ * requested page (.../projectForwarding.do?pid=…) to .../project/<id>/de/overview,
+ * whose relative document links 404 when resolved against the requested URL.
+ * Returns null for hrefs that are not an http(s) URL.
+ */
+export function resolveDocumentHref(href: string, baseUrl: string, finalUrl?: string | null): string | null {
+  const trimmed = href.trim();
+  if (!trimmed || trimmed.startsWith("#")) return null;
+  try {
+    const resolved = new URL(trimmed, finalUrl || baseUrl);
+    return resolved.protocol === "http:" || resolved.protocol === "https:" ? resolved.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
 export interface GenericPortalNavigationResourceInput {
   url?: string | null;
   canonicalUrl?: string | null;
