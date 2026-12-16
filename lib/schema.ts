@@ -56,6 +56,8 @@ export const tenders = pgTable(
     contractValueMax: real("contract_value_max"),
     contractDurationMonths: integer("contract_duration_months"),
     procedureType: text("procedure_type"),
+    // Set by markCatalogDirty(ids); the incremental Meili sync replays flagged rows.
+    catalogDirty: boolean("catalog_dirty").notNull().default(false),
     version: integer("version").notNull().default(1),
     firstSeenAt: timestamp("first_seen_at", { withTimezone: true }).notNull().defaultNow(),
     lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
@@ -74,6 +76,7 @@ export const tenders = pgTable(
     index("idx_tenders_content_fingerprint").on(table.contentFingerprint),
     index("idx_tenders_contract_value").on(table.contractValueMax),
     index("idx_tenders_slug").on(table.slug),
+    index("idx_tenders_catalog_dirty").on(table.id).where(sql`${table.catalogDirty}`),
   ]
 );
 
@@ -704,6 +707,10 @@ export const catalogState = pgTable("catalog_state", {
     syncedRevision: integer("synced_revision").notNull().default(0),
     syncRunning: boolean("sync_running").notNull().default(false),
     syncStartedAt: timestamp("sync_started_at", { withTimezone: true }),
+    // Without ids markCatalogDirty() requests a full Meili walk; the sync picks
+    // incremental mode only while the last full walk is younger than 24 h.
+    fullSyncRequired: boolean("full_sync_required").notNull().default(false),
+    lastFullSyncAt: timestamp("last_full_sync_at", { withTimezone: true }),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

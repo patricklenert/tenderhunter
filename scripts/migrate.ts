@@ -123,6 +123,7 @@ async function main() {
     await client`ALTER TABLE tenders ADD COLUMN IF NOT EXISTS contract_duration_months INTEGER`;
     await client`ALTER TABLE tenders ADD COLUMN IF NOT EXISTS procedure_type TEXT`;
     await client`ALTER TABLE tenders ADD COLUMN IF NOT EXISTS llm_relevant BOOLEAN`;
+    await client`ALTER TABLE tenders ADD COLUMN IF NOT EXISTS catalog_dirty BOOLEAN NOT NULL DEFAULT FALSE`;
 
     await client`
       CREATE TABLE IF NOT EXISTS us_tenders (
@@ -477,6 +478,8 @@ async function main() {
       )
     `;
     await client`ALTER TABLE catalog_state ADD COLUMN IF NOT EXISTS sync_started_at TIMESTAMPTZ`;
+    await client`ALTER TABLE catalog_state ADD COLUMN IF NOT EXISTS full_sync_required BOOLEAN NOT NULL DEFAULT FALSE`;
+    await client`ALTER TABLE catalog_state ADD COLUMN IF NOT EXISTS last_full_sync_at TIMESTAMPTZ`;
     await client`INSERT INTO catalog_state (id) VALUES (1) ON CONFLICT (id) DO NOTHING`;
     await client`
       CREATE TABLE IF NOT EXISTS public_scrape_runs (
@@ -814,6 +817,7 @@ async function main() {
     await client`CREATE INDEX IF NOT EXISTS idx_tenders_deadline ON tenders(deadline_at)`;
     await client`CREATE INDEX IF NOT EXISTS idx_tenders_content_fingerprint ON tenders(content_fingerprint)`;
     await client`CREATE INDEX IF NOT EXISTS idx_tenders_slug ON tenders(slug)`;
+    await client`CREATE INDEX IF NOT EXISTS idx_tenders_catalog_dirty ON tenders(id) WHERE catalog_dirty`;
     await client`CREATE INDEX IF NOT EXISTS idx_us_tenders_source_url ON us_tenders(source, url)`;
     await client`CREATE INDEX IF NOT EXISTS idx_us_tenders_source_external ON us_tenders(source, external_id)`;
     await client`CREATE INDEX IF NOT EXISTS idx_us_tenders_deadline ON us_tenders(deadline_at)`;

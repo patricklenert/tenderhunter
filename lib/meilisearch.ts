@@ -1,7 +1,7 @@
 import { Meilisearch, type SearchResponse } from "meilisearch";
 import { db } from "@/lib/db";
-import { structuredData, tenders } from "@/lib/schema";
-import { and, eq, gt, inArray, isNull, or } from "drizzle-orm";
+import { catalogState, structuredData, tenders, type CatalogState } from "@/lib/schema";
+import { and, eq, gt, inArray, isNull, or, type SQL } from "drizzle-orm";
 import { getPublicAccessLimitedFallback } from "@/lib/public-tender-scraper";
 import { resolvePublicTenderDeadline, resolvePublicTenderDisplayFacts } from "@/lib/public-tender-display-facts";
 import { deriveBundesland, deriveCity } from "@/lib/bundesland";
@@ -10,7 +10,15 @@ import {
   pickValidatedPublicProcedure,
   projectPublicTenderRecord,
 } from "@/lib/public-content-quality";
-import { acquireCatalogSync, finishCatalogSync, getCatalogState, releaseCatalogSync, touchCatalogSync } from "@/lib/catalog";
+import {
+  acquireCatalogSync,
+  clearCatalogDirty,
+  finishCatalogSync,
+  getCatalogState,
+  getDirtyTenderIds,
+  releaseCatalogSync,
+  touchCatalogSync,
+} from "@/lib/catalog";
 import { analyzeTenderForSmallVendor, toCompact } from "@/lib/small-vendor";
 import { getCanonicalTenderSlug } from "@/lib/tender-canonical";
 import { normalizeStructured } from "@/lib/structurer";
@@ -95,6 +103,55 @@ const parseRecord = (value: unknown): Record<string, unknown> => {
 
 export const getStaleIds = (existingIds: Iterable<number>, desiredIds: ReadonlySet<number>): number[] =>
   [...existingIds].filter((id) => !desiredIds.has(id));
+
+const FULL_SYNC_INTERVAL_MS = 24 * 60 * 60 * 1_000;
+const DIRTY_BATCH_SIZE = 500;
+
+export type CatalogSyncMode = "full" | "incremental";
+
+/**
+ * Incremental mode only replays rows flagged by markCatalogDirty(ids). Whatever
+ * bypasses the flag — scripts writing tenders directly, a wiped index — is
+ * healed by the periodic full walk, so an empty index always gets one too.
+ */
+export const selectCatalogSyncMode = (
+  state: Pick<CatalogState, "fullSyncRequired" | "lastFullSyncAt"> | null,
+  now: Date,
+  indexedDocuments: number,
+): CatalogSyncMode => {
+  if (!state || state.fullSyncRequired || indexedDocuments === 0) return "full";
+  if (!state.lastFullSyncAt || now.getTime() - state.lastFullSyncAt.getTime() > FULL_SYNC_INTERVAL_MS) return "full";
+  return "incremental";
+};
+
+export interface DirtyBatchPlan {
+  /** Flagged rows that are eligible: they are upserted. */
+  upsertIds: number[];
+  /** Flagged ids that no longer exist or lost eligibility: they must leave the index. */
+  deleteIds: number[];
+  /** Exactly this batch loses its dirty flag once the Meili tasks succeeded. */
+  clearIds: number[];
+}
+
+/** Decide one incremental batch of flagged tender ids. */
+export const planDirtyBatch = (dirtyIds: readonly number[], eligibleIds: Iterable<number>): DirtyBatchPlan => {
+  const eligible = new Set(eligibleIds);
+  return {
+    upsertIds: dirtyIds.filter((id) => eligible.has(id)),
+    deleteIds: dirtyIds.filter((id) => !eligible.has(id)),
+    clearIds: [...dirtyIds],
+  };
+};
+
+/**
+ * Dirty flags a finished full walk clears: only those it saw when it started.
+ * Rows flagged while it walked keep their flag; the revision check schedules
+ * the follow-up sync that replays them.
+ */
+export const getFullWalkClearIds = (dirtyIdsAtStart: readonly number[], dirtyIdsNow: Iterable<number>): number[] => {
+  const dirty = new Set(dirtyIdsNow);
+  return dirtyIdsAtStart.filter((id) => dirty.has(id));
+};
 
 /** Build the public document used by both indexing and search result cleanup. */
 export const buildTenderIndexDocument = (item: TenderIndexInput): TenderDocument => {
@@ -262,6 +319,70 @@ async function configureMeiliIndexOnce(): Promise<void> {
   console.log("[meilisearch] Index konfiguriert");
 }
 
+/** Same eligibility as the search filters: qualified and not expired. */
+const eligibleTenderCondition = (now: Date) =>
+  and(
+    eq(tenders.qualityStatus, "qualified"),
+    or(isNull(tenders.deadlineAt), gt(tenders.deadlineAt, now)),
+  );
+
+/** Row shape both sync modes index; the caller supplies the eligibility. */
+const loadTenderIndexRows = (where: SQL | undefined) =>
+  db
+    .select({
+      id: tenders.id,
+      title: tenders.title,
+      source: tenders.source,
+      sourceKey: tenders.sourceKey,
+      url: tenders.url,
+      deadlineAt: tenders.deadlineAt,
+      firstSeenAt: tenders.firstSeenAt,
+      category: tenders.category,
+      procedureType: tenders.procedureType,
+      metadataJson: tenders.metadataJson,
+      structuredJson: structuredData.jsonBlob,
+      rawText: tenders.rawText,
+      contractValueMax: tenders.contractValueMax,
+      slug: tenders.slug,
+      readinessStatus: tenders.readinessStatus,
+    })
+    .from(tenders)
+    .leftJoin(structuredData, eq(structuredData.tenderId, tenders.id))
+    .where(where);
+
+/** Replay the rows flagged by markCatalogDirty(ids); vanished or ineligible ids leave the index. */
+async function syncDirtyTenders(
+  index: ReturnType<Meilisearch["index"]>,
+  now: Date,
+): Promise<{ indexed: number; skipped: number }> {
+  let lastId = 0;
+  let indexed = 0;
+  let removed = 0;
+  while (true) {
+    const batchIds = await getDirtyTenderIds(lastId, DIRTY_BATCH_SIZE);
+    if (batchIds.length === 0) break;
+    const items = await loadTenderIndexRows(and(inArray(tenders.id, batchIds), eligibleTenderCondition(now)));
+    const plan = planDirtyBatch(batchIds, items.map((item) => item.id));
+    if (plan.upsertIds.length > 0) {
+      await waitForMeiliTask(
+        await index.addDocuments(items.map(buildTenderIndexDocument)),
+        `Indizieren von ${plan.upsertIds.length} geänderten Tendern ab Tender ${plan.upsertIds[0]}`,
+      );
+    }
+    if (plan.deleteIds.length > 0) {
+      await waitForMeiliTask(await index.deleteDocuments(plan.deleteIds), `Löschen nicht mehr berechtigter Tender ab ${plan.deleteIds[0]}`);
+    }
+    // Flags erst nach erfolgreichen Meili-Tasks zurücksetzen: schlägt ein Task
+    // fehl, bleibt der Batch dirty und der Retry nimmt ihn wieder.
+    await clearCatalogDirty(plan.clearIds);
+    await touchCatalogSync();
+    indexed += plan.upsertIds.length;
+    removed += plan.deleteIds.length;
+    lastId = batchIds[batchIds.length - 1];
+  }
+  return { indexed, skipped: removed };
+}
+
 export async function syncTendersToMeili(): Promise<{ indexed: number; skipped: number }> {
   const client = getMeiliClient();
   const syncRevision = await acquireCatalogSync();
@@ -287,6 +408,17 @@ export async function syncTendersToMeili(): Promise<{ indexed: number; skipped: 
       return { indexed: 0, skipped: stats.numberOfDocuments };
     }
 
+    const now = new Date();
+    if (selectCatalogSyncMode(currentState, now, stats.numberOfDocuments) === "incremental") {
+      const result = await syncDirtyTenders(index, now);
+      await finishCatalogSync(syncRevision);
+      console.log(`[meilisearch] Inkrementeller Sync abgeschlossen: ${result.indexed} Dokumente aktualisiert, ${result.skipped} entfernt (Revision ${syncRevision})`);
+      return result;
+    }
+
+    // Nur die beim Walk-Start vorhandenen Flags werden am Ende zurückgesetzt.
+    const dirtyIdsAtStart = await getDirtyTenderIds();
+
     const batchSize = 50;
     const desiredIds = new Set<number>();
     // Kein Wiederholungs-Loop mehr: Ein Walk re-addet (Upsert) alle qualifizier-
@@ -297,37 +429,10 @@ export async function syncTendersToMeili(): Promise<{ indexed: number; skipped: 
     // reiht nach, wenn der Katalog während des Walks weiterläuft. Der frühere
     // 4-fach-Repeat hat jeden Sync auf 20–45 min aufgebläht und den 45-Min-
     // Watchdog mit process.exit() samt aller laufenden Jobs ausgelöst.
-    const now = new Date();
     let lastId = 0;
     let indexed = 0;
     while (true) {
-      const items = await db
-        .select({
-          id: tenders.id,
-          title: tenders.title,
-          source: tenders.source,
-          sourceKey: tenders.sourceKey,
-          url: tenders.url,
-          deadlineAt: tenders.deadlineAt,
-          firstSeenAt: tenders.firstSeenAt,
-          category: tenders.category,
-           procedureType: tenders.procedureType,
-           metadataJson: tenders.metadataJson,
-           structuredJson: structuredData.jsonBlob,
-           rawText: tenders.rawText,
-           contractValueMax: tenders.contractValueMax,
-          slug: tenders.slug,
-          readinessStatus: tenders.readinessStatus,
-        })
-        .from(tenders)
-        .leftJoin(structuredData, eq(structuredData.tenderId, tenders.id))
-        .where(
-          and(
-            eq(tenders.qualityStatus, "qualified"),
-            gt(tenders.id, lastId),
-            or(isNull(tenders.deadlineAt), gt(tenders.deadlineAt, now)),
-          ),
-        )
+      const items = await loadTenderIndexRows(and(eligibleTenderCondition(now), gt(tenders.id, lastId)))
         .orderBy(tenders.id)
         .limit(batchSize);
 
@@ -361,6 +466,13 @@ export async function syncTendersToMeili(): Promise<{ indexed: number; skipped: 
       const batch = staleIds.slice(offset, offset + 1_000);
       await waitForMeiliTask(await index.deleteDocuments(batch), `Löschen veralteter Tender ab ${batch[0]}`);
     }
+    await db.update(catalogState).set({
+      lastFullSyncAt: now,
+      // Ein während des Walks angeforderter Voll-Sync bleibt für den Folge-Sync stehen.
+      fullSyncRequired: currentState?.fullSyncRequired ? false : undefined,
+      updatedAt: new Date(),
+    }).where(eq(catalogState.id, 1));
+    await clearCatalogDirty(getFullWalkClearIds(dirtyIdsAtStart, await getDirtyTenderIds()));
     await finishCatalogSync(syncRevision);
     console.log(`[meilisearch] Sync abgeschlossen: ${indexed} Dokumente abgeglichen, ${staleIds.length} veraltete entfernt (Revision ${syncRevision})`);
     return { indexed, skipped: staleIds.length };
