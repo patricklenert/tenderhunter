@@ -1,0 +1,877 @@
+{
+ "changeDate": "2026-12-15T08:16:05.43952Z",
+ "publicationDate": "2026-12-15T08:16:05.43952Z",
+ "originalNoticeIdentifier": "c4100835-9ccd-4f32-8fb8-afdc31ea0a65",
+ "procurementPlatform": "deutsche-evergabe.de",
+ "tedPublication": {
+  "submittedAt": "2026-12-14T09:26:04.577097+01:00",
+  "publicationDate": "2026-12-15+01:00",
+  "publicationId": "870071-2026"
+ },
+ "organisationRoles": {
+  "ORG-0003": {
+   "roles": [],
+   "subRoles": [
+    {
+     "value": "additional_information_providing_organization",
+     "listName": "organisation-subrole-bkms"
+    }
+   ]
+  },
+  "ORG-0001": {
+   "roles": [
+    {
+     "value": "buyer",
+     "listName": "organisation-role"
+    }
+   ],
+   "subRoles": [
+    {
+     "value": "request_to_participate_recipient_organization",
+     "listName": "organisation-subrole-bkms"
+    },
+    {
+     "value": "tender_recipient_organization",
+     "listName": "organisation-subrole-bkms"
+    }
+   ]
+  },
+  "ORG-0002": {
+   "roles": [
+    {
+     "value": "reviewer",
+     "listName": "organisation-role"
+    }
+   ]
+  }
+ },
+ "issueDateTime": "2026-12-14T09:13:00+01:00",
+ "eformsVersion": "eforms-de-1.13",
+ "procedureIdentifier": "c4100835-9ccd-4f32-8fb8-afdc31ea0a65",
+ "noticeIdentifier": "1c730bdb-252d-4ced-84dc-194ab0765e4a",
+ "noticeVersion": "01",
+ "noticePreferredPublicationDate": "2026-12-14+01:00",
+ "procedureLegalBasis": {
+  "value": "32014L0024",
+  "listName": "legal-basis"
+ },
+ "noticeType": {
+  "value": "cn-standard",
+  "listName": "competition"
+ },
+ "noticeSubType": {
+  "value": "16",
+  "listName": "notice-subtype"
+ },
+ "noticeOfficialLanguages": [
+  {
+   "value": "DEU",
+   "listName": "eu-official-language"
+  }
+ ],
+ "organisation": [
+  {
+   "organisationIdentifier": [
+    {
+     "value": "10184",
+     "schemeId": "EU"
+    }
+   ],
+   "partyIdentification": "ORG-0001",
+   "organisationName": "Asklepios Kliniken Hamburg GmbH",
+   "address": {
+    "street": "Rübenkamp 26",
+    "city": "22307 Hamburg",
+    "postCode": "22307",
+    "countrySubdivision": {
+     "value": "DE600",
+     "listName": "nuts"
+    },
+    "countryCode": {
+     "value": "DEU",
+     "listName": "country"
+    }
+   },
+   "contactPoint": {
+    "emailAddress": "planung-ochsenzoll@leinemann-partner.de",
+    "telephoneNumber": "+49 401818826696"
+   },
+   "organisationContactInternetAddress": "https://www.asklepios.com/"
+  },
+  {
+   "organisationIdentifier": [
+    {
+     "value": "2d41f6d8-b5dc-4f28-ac2c-0bfea4ce2565",
+     "schemeId": "EU"
+    }
+   ],
+   "partyIdentification": "ORG-0002",
+   "organisationName": "Vergabekammer des Landes Hamburg bei der Behörde für Stadtentwicklung und Wohnen",
+   "address": {
+    "street": "Neuenfelder Straße 19",
+    "city": "Hamburg",
+    "postCode": "21109",
+    "countrySubdivision": {
+     "value": "DE600",
+     "listName": "nuts"
+    },
+    "countryCode": {
+     "value": "DEU",
+     "listName": "country"
+    }
+   },
+   "contactPoint": {
+    "emailAddress": "vergabekammer@bsw.hamburg.de",
+    "telephoneNumber": "+49 40428403230"
+   }
+  },
+  {
+   "organisationIdentifier": [
+    {
+     "value": "1560b07b-8d41-403c-a14c-6e1d2383e61e",
+     "schemeId": "EU"
+    }
+   ],
+   "partyIdentification": "ORG-0003",
+   "organisationName": "Leinemann & Partner Rechtsanwälte mbB",
+   "address": {
+    "street": "Alte Jakobstraße 83-84",
+    "city": "Berlin",
+    "postCode": "10179",
+    "countrySubdivision": {
+     "value": "DE300",
+     "listName": "nuts"
+    },
+    "countryCode": {
+     "value": "DEU",
+     "listName": "country"
+    }
+   },
+   "contactPoint": {
+    "emailAddress": "planung-ochsenzoll@leinemann-partner.de",
+    "telephoneNumber": "+49 302064190"
+   },
+   "organisationContactInternetAddress": "https://www.leinemann-partner.de"
+  }
+ ],
+ "buyers": [
+  {
+   "organisationReference": "ORG-0001",
+   "buyerLegalType": {
+    "value": "org-sub",
+    "listName": "buyer-legal-type"
+   },
+   "activityAuthority": {
+    "value": "health",
+    "listName": "authority-activity"
+   },
+   "buyerProfileURL": "https://www.deutsche-evergabe.de"
+  }
+ ],
+ "procedure": {
+  "procedureType": {
+   "value": "neg-w-call",
+   "listName": "procurement-procedure-type"
+  },
+  "procedureAccelerated": false,
+  "lotsMaxAllowed": 2,
+  "lotsMaxAwarded": 2,
+  "germanLegalBasis": {
+   "value": "vgv",
+   "listName": "german-legal-basis"
+  }
+ },
+ "exclusionGroundsSources": [
+  {
+   "value": "epo-notice",
+   "listName": "exclusion-grounds-source"
+  }
+ ],
+ "exclusionGrounds": [
+  {
+   "tendererRequirementType": {
+    "value": "corruption",
+    "listName": "exclusion-ground"
+   }
+  },
+  {
+   "tendererRequirementType": {
+    "value": "fraud",
+    "listName": "exclusion-ground"
+   }
+  },
+  {
+   "tendererRequirementType": {
+    "value": "finan-laund",
+    "listName": "exclusion-ground"
+   }
+  },
+  {
+   "tendererRequirementType": {
+    "value": "human-traffic",
+    "listName": "exclusion-ground"
+   }
+  },
+  {
+   "tendererRequirementType": {
+    "value": "crime-org",
+    "listName": "exclusion-ground"
+   }
+  },
+  {
+   "tendererRequirementType": {
+    "value": "terr-offence",
+    "listName": "exclusion-ground"
+   }
+  },
+  {
+   "tendererRequirementType": {
+    "value": "envir-law",
+    "listName": "exclusion-ground"
+   }
+  },
+  {
+   "tendererRequirementType": {
+    "value": "labour-law",
+    "listName": "exclusion-ground"
+   }
+  },
+  {
+   "tendererRequirementType": {
+    "value": "socsec-law",
+    "listName": "exclusion-ground"
+   }
+  },
+  {
+   "tendererRequirementType": {
+    "value": "distorsion",
+    "listName": "exclusion-ground"
+   }
+  },
+  {
+   "tendererRequirementType": {
+    "value": "prof-misconduct",
+    "listName": "exclusion-ground"
+   }
+  },
+  {
+   "tendererRequirementType": {
+    "value": "misrepresent",
+    "listName": "exclusion-ground"
+   }
+  },
+  {
+   "tendererRequirementType": {
+    "value": "partic-confl",
+    "listName": "exclusion-ground"
+   }
+  },
+  {
+   "tendererRequirementType": {
+    "value": "prep-confl",
+    "listName": "exclusion-ground"
+   }
+  },
+  {
+   "tendererRequirementType": {
+    "value": "sanction",
+    "listName": "exclusion-ground"
+   }
+  },
+  {
+   "tendererRequirementType": {
+    "value": "nati-ground",
+    "listName": "exclusion-ground"
+   }
+  },
+  {
+   "tendererRequirementType": {
+    "value": "socsec-pay",
+    "listName": "exclusion-ground"
+   }
+  },
+  {
+   "tendererRequirementType": {
+    "value": "tax-pay",
+    "listName": "exclusion-ground"
+   }
+  },
+  {
+   "tendererRequirementType": {
+    "value": "susp-act",
+    "listName": "exclusion-ground"
+   }
+  },
+  {
+   "tendererRequirementType": {
+    "value": "insolvency",
+    "listName": "exclusion-ground"
+   }
+  },
+  {
+   "tendererRequirementType": {
+    "value": "liq-admin",
+    "listName": "exclusion-ground"
+   }
+  },
+  {
+   "tendererRequirementType": {
+    "value": "bankr-nat",
+    "listName": "exclusion-ground"
+   }
+  }
+ ],
+ "purpose": {
+  "mainNature": {
+   "value": "services",
+   "listName": "contract-nature"
+  },
+  "title": [
+   {
+    "value": "Umbau Haus 12 für den Maßregelvollzug (Campus Ochsenzoll) Planungsleistungen nach HOAI",
+    "languageId": "DEU"
+   }
+  ],
+  "description": [
+   {
+    "value": "Hintergrund des Vorhabens ist die seit mehreren Jahren bestehende und weiterhin prognostizierte Überbelegungssituation im Hamburger Maßregelvollzug. Ziel dieses...",
+    "languageId": "DEU"
+   }
+  ],
+  "internalIdentifier": "447-26"
+ },
+ "classification": {
+  "mainClassificationCode": {
+   "value": "71250000",
+   "listName": "cpv"
+  },
+  "additionalClassificationCode": [
+   {
+    "value": "71200000",
+    "listName": "cpv"
+   },
+   {
+    "value": "71221000",
+    "listName": "cpv"
+   },
+   {
+    "value": "71240000",
+    "listName": "cpv"
+   },
+   {
+    "value": "71300000",
+    "listName": "cpv"
+   }
+  ]
+ },
+ "placeOfPerformance": [
+  {
+   "placePerformanceCountrySubdivision": {
+    "value": "DE600",
+    "listName": "nuts"
+   },
+   "placePerformanceCountryCode": {
+    "value": "DEU",
+    "listName": "country"
+   }
+  }
+ ],
+ "additionalInformation": [
+  {
+   "value": "A) Ergänzend zu den unter Ziffer 5.1.9 aufgeführten Eignungskriterien sind die nachfolgenden Angaben mit Abgabe des Teilnahmeantrages zu tätigen / Unterlagen ei...",
+   "languageId": "DEU"
+  }
+ ],
+ "lots": [
+  {
+   "id": "LOT-0001",
+   "schemaName": "Lot",
+   "previousPlanning": [],
+   "purpose": {
+    "mainNature": {
+     "value": "services",
+     "listName": "contract-nature"
+    },
+    "title": [
+     {
+      "value": "Los 1 - Objektplanung Gebäude und Innenräume",
+      "languageId": "DEU"
+     }
+    ],
+    "description": [
+     {
+      "value": "Der seit Anfang 2019 anhaltende Belegungszuwachs im Hamburger Maßregelvollzug hat seit Mitte 2019 zu einer kontinuierlich steigenden Überbelegungssituation der...",
+      "languageId": "DEU"
+     }
+    ],
+    "internalIdentifier": "0001",
+    "recurrence": false
+   },
+   "classification": {
+    "mainClassificationCode": {
+     "value": "71200000",
+     "listName": "cpv"
+    },
+    "additionalClassificationCode": [
+     {
+      "value": "71221000",
+      "listName": "cpv"
+     },
+     {
+      "value": "71240000",
+      "listName": "cpv"
+     },
+     {
+      "value": "71250000",
+      "listName": "cpv"
+     }
+    ],
+    "optionsDescription": "1) Stufenweise Beauftragung: Die Beauftragung erfolgt Stufenweise. Verbindlich beauftragt werden lediglich die Leistungsphasen 1-2. Die Beauftragung der Leistun..."
+   },
+   "placeOfPerformance": [
+    {
+     "placePerformanceCountrySubdivision": {
+      "value": "DE600",
+      "listName": "nuts"
+     },
+     "placePerformanceCountryCode": {
+      "value": "DEU",
+      "listName": "country"
+     }
+    }
+   ],
+   "duration": {
+    "durationPeriod": {
+     "value": 83.0,
+     "unitCode": {
+      "value": "MONTH",
+      "listName": "timeperiod-bkms"
+     }
+    }
+   },
+   "procurementDocuments": [
+    {
+     "id": {
+      "value": "c4100835-9ccd-4f32-8fb8-afdc31ea0a65"
+     },
+     "url": "https://www.deutsche-evergabe.de/dashboards/dashboard_off/c4100835-9ccd-4f32-8fb8-afdc31ea0a65",
+     "restricted": false,
+     "officialLanguages": [
+      {
+       "value": "DEU",
+       "listName": "language"
+      }
+     ]
+    }
+   ],
+   "secondStage": {
+    "minimumCandidates": 3,
+    "maximumCandidatesIndicator": true,
+    "maximumCandidatesNumber": 5,
+    "successiveReduction": true,
+    "noNegotiationNecessary": true
+   },
+   "selectionCriteriaSources": [
+    {
+     "value": "epo-notice",
+     "listName": "selection-criteria-source"
+    }
+   ],
+   "selectionCriteria": [
+    {
+     "selectionCriteriaType": {
+      "value": "slc-suit-reg-prof",
+      "listName": "selection-criterion"
+     },
+     "selectionCriteriaDescription": "Lose 1 und 2 jeweils: \n\nAnforderung: Eintragung des/der verantwortlichen Berufsangehörigen für die Durchführung der ausgeschriebenen Leistungen. Die benannte/n...",
+     "selectionCriteriaSecondStageInvite": true
+    },
+    {
+     "selectionCriteriaType": {
+      "value": "slc-stand-ins",
+      "listName": "selection-criterion"
+     },
+     "selectionCriteriaDescription": "Lose 1 und 2 jeweils:\n\nDer Bewerber hat eine bestehende und aktuell gültige Berufshaftpflichtversicherung oder eine vergleichbare marktübliche Versicherung nach...",
+     "selectionCriteriaSecondStageInvite": true
+    },
+    {
+     "selectionCriteriaType": {
+      "value": "slc-stand-to-gen",
+      "listName": "selection-criterion"
+     },
+     "selectionCriteriaDescription": "Es ist eine Eigenerklärung (vgl. Anlage 02_Erklärung_zur_Eignung) mit den folgenden Angaben abzugeben: \nDer jährliche Gesamtumsatz der jeweils letzten 3 abgesch...",
+     "selectionCriteriaSecondStageInvite": true
+    },
+    {
+     "selectionCriteriaType": {
+      "value": "slc-abil-ref-services",
+      "listName": "selection-criterion"
+     },
+     "selectionCriteriaDescription": "Lose 1 und 2: \n\nAllgemeine Hinweise und Bewertungsmaßstab sämtlicher Referenzen (Referenzübergreifend):\n\n1) Bewertung: Für die Beurteilung, ob eine Referenz jew...",
+     "selectionCriteriaSecondStageInvite": true
+    },
+    {
+     "selectionCriteriaType": {
+      "value": "slc-abil-ref-services",
+      "listName": "selection-criterion"
+     },
+     "selectionCriteriaDescription": "Los 1:\n\na)\tAnforderung:\nDer Bewerber muss über Erfahrungen in der Erbringung der Leistungsphasen 1-9 im Leistungsbild Objektplanung Gebäude und Innenräume nach...",
+     "selectionCriteriaSecondStageInvite": true
+    }
+   ],
+   "otherRequirements": {
+    "reservedParticipation": {
+     "value": "none",
+     "listName": "reserved-procurement"
+    },
+    "performingStaffQualification": {
+     "value": "t-requ",
+     "listName": "requirement-stage"
+    }
+   },
+   "contractTerms": {
+    "reservedExecution": {
+     "value": "no",
+     "listName": "reserved-execution"
+    },
+    "electronicOrdering": true,
+    "electronicInvoicing": {
+     "value": "required",
+     "listName": "einvoicing"
+    },
+    "electronicPayment": true
+   },
+   "techniques": {
+    "frameworkAgreement": {
+     "value": "none",
+     "listName": "framework-agreement"
+    },
+    "frameworkMaximumParticipants": false,
+    "dynamicPurchasingSystem": {
+     "value": "none",
+     "listName": "dps-usage"
+    },
+    "electronicAuction": false
+   },
+   "submissionTerms": {
+    "submissionElectronic": {
+     "value": "required",
+     "listName": "esubmission"
+    },
+    "submissionUrl": "https://www.deutsche-evergabe.de/dashboards/dashboard_off/c4100835-9ccd-4f32-8fb8-afdc31ea0a65",
+    "submissionLanguage": [
+     {
+      "value": "DEU",
+      "listName": "language"
+     }
+    ],
+    "submissionElectronicCatalogue": {
+     "value": "not-allowed",
+     "listName": "ecatalog-submission"
+    },
+    "submissionElectronicSignature": {
+     "value": "false",
+     "listName": "esignature-submission"
+    },
+    "variants": {
+     "value": "not-allowed",
+     "listName": "permission"
+    },
+    "multipleTenders": false,
+    "deadlineReceiptRequests": "2026-12-21T12:00:00+01:00",
+    "lateTendererInformation": {
+     "value": "late-some",
+     "listName": "missing-info-submission"
+    },
+    "lateTendererInformationDescription": "Bitte beachten: Um einen eventuellen Ausschluss des Teilnahmeantrags zu vermeiden, legen Sie bitte die mit dem Teilnahmeantrag geforderten Nachweise und Erkläru..."
+   },
+   "awardCriteria": {
+    "awardCriteriaOrderJustification": "Der Preis ist nicht das einzige Zuschlagskriterium; alle Kriterien sind in den Vergabeunterlagen aufgeführt"
+   },
+   "appealTerms": {
+    "appealReceiverReference": "ORG-0002"
+   },
+   "additionalInformation": {
+    "suitableForSmes": true,
+    "gpaCoverage": false,
+    "suitableFor": [
+     {
+      "value": "other-sme",
+      "listName": "german-suitable-business-type"
+     }
+    ]
+   },
+   "communication": {
+    "dispatchInvitationTender": "2027-01-14+01:00",
+    "reviewDeadlineDescriptions": [
+     {
+      "value": "(1) Etwaige Vergabeverstöße muss der Bewerber/Bieter gemäß § 160 Abs. 3 Nr. 1 GWB innerhalb von 10 Tagen nach Kenntnisnahme rügen.\n(2) Verstöße gegen Vergabevor...",
+      "languageId": "DEU"
+     }
+    ]
+   },
+   "euFunds": {
+    "value": "no-eu-funds",
+    "listName": "eu-funded"
+   },
+   "strategicProcurement": {
+    "strategicProcurement": [
+     {
+      "value": "none",
+      "listName": "strategic-procurement"
+     }
+    ],
+    "cleanVehiclesDirective": false
+   },
+   "additionalInformationProviderReference": "ORG-0003",
+   "tenderRecipientReference": "ORG-0001"
+  },
+  {
+   "id": "LOT-0002",
+   "schemaName": "Lot",
+   "previousPlanning": [],
+   "purpose": {
+    "mainNature": {
+     "value": "services",
+     "listName": "contract-nature"
+    },
+    "title": [
+     {
+      "value": "Los 2 - Technische Ausrüstung",
+      "languageId": "DEU"
+     }
+    ],
+    "description": [
+     {
+      "value": "Der seit Anfang 2019 anhaltende Belegungszuwachs im Hamburger Maßregelvollzug hat seit Mitte 2019 zu einer kontinuierlich steigenden Überbelegungssituation der...",
+      "languageId": "DEU"
+     }
+    ],
+    "internalIdentifier": "0002",
+    "recurrence": false
+   },
+   "classification": {
+    "mainClassificationCode": {
+     "value": "71240000",
+     "listName": "cpv"
+    },
+    "additionalClassificationCode": [
+     {
+      "value": "71250000",
+      "listName": "cpv"
+     },
+     {
+      "value": "71300000",
+      "listName": "cpv"
+     }
+    ],
+    "optionsDescription": "1) Die Beauftragung erfolgt Stufenweise. Verbindlich beauftragt werden lediglich die Leistungsphasen 1-2. Die Beauftragung der Leistungsphasen 3-9 erfolgt sukze..."
+   },
+   "placeOfPerformance": [
+    {
+     "placePerformanceCountrySubdivision": {
+      "value": "DE600",
+      "listName": "nuts"
+     },
+     "placePerformanceCountryCode": {
+      "value": "DEU",
+      "listName": "country"
+     }
+    }
+   ],
+   "duration": {
+    "durationPeriod": {
+     "value": 83.0,
+     "unitCode": {
+      "value": "MONTH",
+      "listName": "timeperiod-bkms"
+     }
+    }
+   },
+   "procurementDocuments": [
+    {
+     "id": {
+      "value": "c4100835-9ccd-4f32-8fb8-afdc31ea0a65"
+     },
+     "url": "https://www.deutsche-evergabe.de/dashboards/dashboard_off/c4100835-9ccd-4f32-8fb8-afdc31ea0a65",
+     "restricted": false,
+     "officialLanguages": [
+      {
+       "value": "DEU",
+       "listName": "language"
+      }
+     ]
+    }
+   ],
+   "secondStage": {
+    "minimumCandidates": 3,
+    "maximumCandidatesIndicator": true,
+    "maximumCandidatesNumber": 5,
+    "successiveReduction": true,
+    "noNegotiationNecessary": true
+   },
+   "selectionCriteriaSources": [
+    {
+     "value": "epo-notice",
+     "listName": "selection-criteria-source"
+    }
+   ],
+   "selectionCriteria": [
+    {
+     "selectionCriteriaType": {
+      "value": "slc-suit-reg-prof",
+      "listName": "selection-criterion"
+     },
+     "selectionCriteriaDescription": "Lose 1 und 2 jeweils: \n\nAnforderung: Eintragung des/der verantwortlichen Berufsangehörigen für die Durchführung der ausgeschriebenen Leistungen. Die benannte/n...",
+     "selectionCriteriaSecondStageInvite": true
+    },
+    {
+     "selectionCriteriaType": {
+      "value": "slc-stand-ins",
+      "listName": "selection-criterion"
+     },
+     "selectionCriteriaDescription": "Lose 1 und 2 jeweils:\n\nDer Bewerber hat eine bestehende und aktuell gültige Berufshaftpflichtversicherung oder eine vergleichbare marktübliche Versicherung nach...",
+     "selectionCriteriaSecondStageInvite": true
+    },
+    {
+     "selectionCriteriaType": {
+      "value": "slc-stand-to-gen",
+      "listName": "selection-criterion"
+     },
+     "selectionCriteriaDescription": "Es ist eine Eigenerklärung (vgl. Anlage 02_Erklärung_zur_Eignung) mit den folgenden Angaben abzugeben: \nDer jährliche Gesamtumsatz der jeweils letzten 3 abgesch...",
+     "selectionCriteriaSecondStageInvite": true
+    },
+    {
+     "selectionCriteriaType": {
+      "value": "slc-abil-ref-services",
+      "listName": "selection-criterion"
+     },
+     "selectionCriteriaDescription": "Lose 1 und 2: \n\nAllgemeine Hinweise und Bewertungsmaßstab sämtlicher Referenzen (Referenzübergreifend):\n\n1) Bewertung: Für die Beurteilung, ob eine Referenz jew...",
+     "selectionCriteriaSecondStageInvite": true
+    },
+    {
+     "selectionCriteriaType": {
+      "value": "slc-abil-ref-services",
+      "listName": "selection-criterion"
+     },
+     "selectionCriteriaDescription": "Los 1:\n\na)\tAnforderung:\nDer Bewerber muss über Erfahrungen in der Erbringung der Leistungsphasen 1-9 im Leistungsbild Objektplanung Gebäude und Innenräume nach...",
+     "selectionCriteriaSecondStageInvite": true
+    }
+   ],
+   "otherRequirements": {
+    "reservedParticipation": {
+     "value": "none",
+     "listName": "reserved-procurement"
+    },
+    "performingStaffQualification": {
+     "value": "t-requ",
+     "listName": "requirement-stage"
+    }
+   },
+   "contractTerms": {
+    "reservedExecution": {
+     "value": "no",
+     "listName": "reserved-execution"
+    },
+    "electronicOrdering": true,
+    "electronicInvoicing": {
+     "value": "required",
+     "listName": "einvoicing"
+    },
+    "electronicPayment": true
+   },
+   "techniques": {
+    "frameworkAgreement": {
+     "value": "none",
+     "listName": "framework-agreement"
+    },
+    "frameworkMaximumParticipants": false,
+    "dynamicPurchasingSystem": {
+     "value": "none",
+     "listName": "dps-usage"
+    },
+    "electronicAuction": false
+   },
+   "submissionTerms": {
+    "submissionElectronic": {
+     "value": "required",
+     "listName": "esubmission"
+    },
+    "submissionUrl": "https://www.deutsche-evergabe.de/dashboards/dashboard_off/c4100835-9ccd-4f32-8fb8-afdc31ea0a65",
+    "submissionLanguage": [
+     {
+      "value": "DEU",
+      "listName": "language"
+     }
+    ],
+    "submissionElectronicCatalogue": {
+     "value": "not-allowed",
+     "listName": "ecatalog-submission"
+    },
+    "submissionElectronicSignature": {
+     "value": "false",
+     "listName": "esignature-submission"
+    },
+    "variants": {
+     "value": "not-allowed",
+     "listName": "permission"
+    },
+    "multipleTenders": false,
+    "deadlineReceiptRequests": "2026-12-21T12:00:00+01:00",
+    "lateTendererInformation": {
+     "value": "late-some",
+     "listName": "missing-info-submission"
+    },
+    "lateTendererInformationDescription": "Bitte beachten: Um einen eventuellen Ausschluss des Angebotes zu vermeiden, legen Sie bitte die geforderten Nachweise und Erklärungen dem Angebot unbedingt voll..."
+   },
+   "awardCriteria": {
+    "awardCriteriaOrderJustification": "Der Preis ist nicht das einzige Zuschlagskriterium; alle Kriterien sind in den Vergabeunterlagen aufgeführt"
+   },
+   "appealTerms": {
+    "appealReceiverReference": "ORG-0002"
+   },
+   "additionalInformation": {
+    "suitableForSmes": true,
+    "gpaCoverage": false,
+    "suitableFor": [
+     {
+      "value": "other-sme",
+      "listName": "german-suitable-business-type"
+     }
+    ]
+   },
+   "communication": {
+    "dispatchInvitationTender": "2027-01-14+01:00",
+    "reviewDeadlineDescriptions": [
+     {
+      "value": "(1) Etwaige Vergabeverstöße muss der Bewerber/Bieter gemäß § 160 Abs. 3 Nr. 1 GWB innerhalb von 10 Tagen nach Kenntnisnahme rügen.\n(2) Verstöße gegen Vergabevor...",
+      "languageId": "DEU"
+     }
+    ]
+   },
+   "euFunds": {
+    "value": "no-eu-funds",
+    "listName": "eu-funded"
+   },
+   "strategicProcurement": {
+    "strategicProcurement": [
+     {
+      "value": "none",
+      "listName": "strategic-procurement"
+     }
+    ],
+    "cleanVehiclesDirective": false
+   },
+   "additionalInformationProviderReference": "ORG-0003",
+   "tenderRecipientReference": "ORG-0001"
+  }
+ ],
+ "changes": {
+  "changeNoticeVersionIdentifier": "c4100835-9ccd-4f32-8fb8-afdc31ea0a65-01",
+  "changeReasonCode": {
+   "value": "update-add",
+   "listName": "change-corrig-justification"
+  },
+  "changeReasonDescription": "Änderung der Sektion 5.1.9"
+ }
+}

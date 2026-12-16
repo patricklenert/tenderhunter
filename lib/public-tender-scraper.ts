@@ -6562,7 +6562,7 @@ export interface OeffentlicheVergabeDetails {
   portalUrl: string | null;
 }
 
-const normalizeOeffentlicheVergabeTitle = (value: string): string =>
+export const normalizeOeffentlicheVergabeTitle = (value: string): string =>
   repairKnownGermanEncoding(decodeHtmlEntities(value))
     .normalize("NFKC")
     .toLocaleLowerCase("de-DE")

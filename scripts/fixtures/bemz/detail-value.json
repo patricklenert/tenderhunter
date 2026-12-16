@@ -1,0 +1,740 @@
+{
+ "changeDate": "2026-12-15T08:16:09.870132Z",
+ "publicationDate": "2026-12-15T08:16:09.870132Z",
+ "originalNoticeIdentifier": "e7457026-bd4c-4454-9166-6975e66504f2",
+ "procurementPlatform": "vergabemarktplatz.brandenburg.de",
+ "tedPublication": {
+  "submittedAt": "2026-12-14T08:38:04.847578+01:00",
+  "publicationDate": "2026-12-15+01:00",
+  "publicationId": "869639-2026"
+ },
+ "organisationRoles": {
+  "ORG-0003": {
+   "roles": [
+    {
+     "value": "reviewer",
+     "listName": "organisation-role"
+    }
+   ]
+  },
+  "ORG-0001": {
+   "roles": [
+    {
+     "value": "buyer",
+     "listName": "organisation-role"
+    }
+   ],
+   "subRoles": [
+    {
+     "value": "additional_information_providing_organization",
+     "listName": "organisation-subrole-bkms"
+    },
+    {
+     "value": "request_to_participate_recipient_organization",
+     "listName": "organisation-subrole-bkms"
+    },
+    {
+     "value": "tender_recipient_organization",
+     "listName": "organisation-subrole-bkms"
+    }
+   ]
+  },
+  "ORG-0002": {
+   "roles": [],
+   "subRoles": [
+    {
+     "value": "review_information_providing_organization",
+     "listName": "organisation-subrole-bkms"
+    }
+   ]
+  }
+ },
+ "issueDateTime": "2026-12-14T08:33:07+01:00",
+ "eformsVersion": "eforms-de-1.13",
+ "procedureIdentifier": "b0951a57-0105-4531-b588-fbfb41ffc5e4",
+ "noticeIdentifier": "e7457026-bd4c-4454-9166-6975e66504f2",
+ "noticeVersion": "01",
+ "noticePreferredPublicationDate": "2026-12-14+01:00",
+ "procedureLegalBasis": {
+  "value": "32014L0024",
+  "listName": "legal-basis"
+ },
+ "noticeType": {
+  "value": "cn-standard",
+  "listName": "competition"
+ },
+ "noticeSubType": {
+  "value": "16",
+  "listName": "notice-subtype"
+ },
+ "noticeOfficialLanguages": [
+  {
+   "value": "DEU",
+   "listName": "eu-official-language"
+  }
+ ],
+ "organisation": [
+  {
+   "organisationIdentifier": [
+    {
+     "value": "VR 7907 P"
+    }
+   ],
+   "partyIdentification": "ORG-0001",
+   "organisationName": "Landesfischereiverband Brandenburg/Berlin e. V. (LFVBB) Pfarrgartenweg 2 14542 Werder (Havel)",
+   "address": {
+    "street": "Pfarrgartenweg 2",
+    "city": "14542",
+    "postCode": "14542",
+    "countrySubdivision": {
+     "value": "DE40E",
+     "listName": "nuts-lvl3"
+    },
+    "countryCode": {
+     "value": "DEU",
+     "listName": "country"
+    }
+   },
+   "contactPoint": {
+    "name": "Lars Dettmann",
+    "emailAddress": "info@lfv-brandenburg.de",
+    "telephoneNumber": "+4933202700495",
+    "faxNumber": "+4933202700290"
+   },
+   "organisationContactInternetAddress": "https://www.lfv-brandenburg.de"
+  },
+  {
+   "organisationIdentifier": [
+    {
+     "value": "t:03318661719"
+    }
+   ],
+   "partyIdentification": "ORG-0002",
+   "organisationName": "Vergabekammer des Landes Brandenburg beim Ministerium für Wirtschaft, Energie, Klimaschutz und Europa",
+   "address": {
+    "street": "Heinrich-Mann-Allee 107",
+    "city": "Potsdam",
+    "postCode": "14473",
+    "countrySubdivision": {
+     "value": "DE404",
+     "listName": "nuts-lvl3"
+    },
+    "countryCode": {
+     "value": "DEU",
+     "listName": "country"
+    }
+   },
+   "contactPoint": {
+    "name": "Geschäftsstelle der Vergabekammer",
+    "emailAddress": "Vergabekammer@MWEKE.Brandenburg.de",
+    "telephoneNumber": "+49 331 8661719",
+    "faxNumber": "+49 331 8661652"
+   },
+   "organisationContactInternetAddress": "https://mweke.brandenburg.de/de/vergabekammer-nachpruefungsverfahren/bb1.c.478846.de"
+  },
+  {
+   "organisationIdentifier": [
+    {
+     "value": "t:03318661719"
+    }
+   ],
+   "partyIdentification": "ORG-0003",
+   "organisationName": "Vergabekammer des Landes Brandenburg beim Ministerium für Wirtschaft, Energie, Klimaschutz und Europa",
+   "address": {
+    "street": "Heinrich-Mann-Allee 107",
+    "city": "Potsdam",
+    "postCode": "14473",
+    "countrySubdivision": {
+     "value": "DE404",
+     "listName": "nuts-lvl3"
+    },
+    "countryCode": {
+     "value": "DEU",
+     "listName": "country"
+    }
+   },
+   "contactPoint": {
+    "name": "Geschäftsstelle der Vergabekammer",
+    "emailAddress": "Vergabekammer@MWEKE.Brandenburg.de",
+    "telephoneNumber": "+49 3318661719",
+    "faxNumber": "+49 3318661652"
+   },
+   "organisationContactInternetAddress": "https://mweke.brandenburg.de/de/vergabekammer-nachpruefungsverfahren/bb1.c.478846.de"
+  }
+ ],
+ "buyers": [
+  {
+   "organisationReference": "ORG-0001",
+   "buyerLegalType": {
+    "value": "org-sub",
+    "listName": "buyer-legal-type"
+   },
+   "activityAuthority": {
+    "value": "env-pro",
+    "listName": "authority-activity"
+   }
+  }
+ ],
+ "procedure": {
+  "procedureType": {
+   "value": "open",
+   "listName": "procurement-procedure-type"
+  },
+  "procedureAccelerated": false,
+  "lotsMaxAllowed": 2,
+  "lotsMaxAwarded": 2,
+  "germanLegalBasis": {
+   "value": "vgv",
+   "listName": "german-legal-basis"
+  }
+ },
+ "exclusionGroundsSources": [
+  {
+   "value": "epo-notice",
+   "listName": "exclusion-grounds-source"
+  },
+  {
+   "value": "epo-procurement-document",
+   "listName": "exclusion-grounds-source"
+  }
+ ],
+ "exclusionGrounds": [
+  {
+   "tendererRequirementType": {
+    "value": "nati-ground",
+    "listName": "exclusion-ground"
+   }
+  }
+ ],
+ "purpose": {
+  "mainNature": {
+   "value": "supplies",
+   "listName": "contract-nature"
+  },
+  "title": [
+   {
+    "value": "Beschaffung von vorgestreckten Aalen",
+    "languageId": "DEU"
+   }
+  ],
+  "description": [
+   {
+    "value": "Lieferung vorgestreckter Aale (Av) der Art Europäischer Aal (Anguilla anguilla) zum Besatz natürlicher Gewässer im Land Brandenburg",
+    "languageId": "DEU"
+   }
+  ],
+  "internalIdentifier": "Av-2027",
+  "estimatedValue": {
+   "value": 338402.8,
+   "currencyID": "EUR"
+  }
+ },
+ "classification": {
+  "mainClassificationCode": {
+   "value": "03311000",
+   "listName": "cpv"
+  },
+  "additionalClassificationCode": []
+ },
+ "placeOfPerformance": [
+  {
+   "placePerformanceServicesOther": {
+    "value": "anyw",
+    "listName": "other-place-service"
+   },
+   "placePerformanceAdditionalInformation": "Übergabepunkte im Land Brandenburg; konkrete Übergabepunkte werden nach Zuschlag zwischen Auftraggeber und Auftragnehmer abgestimmt."
+  }
+ ],
+ "additionalInformation": [
+  {
+   "value": "#Bekanntmachungs-ID: CXP9YGGHGEM#",
+   "languageId": "DEU"
+  }
+ ],
+ "lots": [
+  {
+   "id": "LOT-0001",
+   "schemaName": "Lot",
+   "previousPlanning": [],
+   "purpose": {
+    "mainNature": {
+     "value": "supplies",
+     "listName": "contract-nature"
+    },
+    "title": [
+     {
+      "value": "Los 1",
+      "languageId": "DEU"
+     }
+    ],
+    "description": [
+     {
+      "value": "Beschafft werden vorgestreckte Aale (Av) der Art Europäischer Aal (Anguilla anguilla) mit einem Durchschnittsgewicht von 4 bis 10 g, vorzugsweise 7 g. Das Verfa...",
+      "languageId": "DEU"
+     }
+    ],
+    "internalIdentifier": "1",
+    "estimatedValue": {
+     "value": 169201.4,
+     "currencyID": "EUR"
+    }
+   },
+   "classification": {
+    "mainClassificationCode": {
+     "value": "03311000",
+     "listName": "cpv"
+    },
+    "additionalClassificationCode": []
+   },
+   "placeOfPerformance": [
+    {
+     "placePerformanceServicesOther": {
+      "value": "anyw",
+      "listName": "other-place-service"
+     },
+     "placePerformanceAdditionalInformation": "Übergabepunkte im Land Brandenburg; konkrete Übergabepunkte werden nach Zuschlag zwischen Auftraggeber und Auftragnehmer abgestimmt."
+    }
+   ],
+   "duration": {
+    "durationStartDate": "2027-05-01+02:00",
+    "durationEndDate": "2027-08-31+02:00"
+   },
+   "procurementDocuments": [
+    {
+     "id": {
+      "value": "SomeTenderDocID1"
+     },
+     "url": "https://vergabemarktplatz.brandenburg.de/VMPSatellite/notice/CXP9YGGHGEM/documents",
+     "restricted": false,
+     "officialLanguages": [
+      {
+       "value": "DEU",
+       "listName": "language"
+      }
+     ]
+    }
+   ],
+   "secondStage": {},
+   "selectionCriteriaSources": [
+    {
+     "value": "epo-notice",
+     "listName": "selection-criteria-source"
+    },
+    {
+     "value": "epo-procurement-document",
+     "listName": "selection-criteria-source"
+    }
+   ],
+   "selectionCriteria": [
+    {
+     "selectionCriteriaType": {
+      "value": "slc-abil-ref-supply",
+      "listName": "selection-criterion"
+     },
+     "selectionCriteriaDescription": "Mindestens drei Unternehmensreferenzen betreffend die Lieferung von Besatzaalen innerhalb der letzten drei Jahre. Die Referenzen sind im Formblatt Eignungsnachw..."
+    },
+    {
+     "selectionCriteriaType": {
+      "value": "slc-stand-ins",
+      "listName": "selection-criterion"
+     },
+     "selectionCriteriaDescription": "Mindestens drei Unternehmensreferenzen betreffend die Lieferung von Besatzaalen innerhalb der letzten drei Jahre. Die Referenzen sind im Formblatt Eignungsnachw..."
+    },
+    {
+     "selectionCriteriaType": {
+      "value": "slc-stand-to-gen",
+      "listName": "selection-criterion"
+     },
+     "selectionCriteriaDescription": "Anzugeben ist der Gesamtumsatz des Unternehmens in den letzten drei abgeschlossenen Geschäftsjahren. Der Umsatz für Leistungen, die mit der ausgeschriebenen Lei..."
+    }
+   ],
+   "otherRequirements": {
+    "reservedParticipation": {
+     "value": "none",
+     "listName": "reserved-procurement"
+    },
+    "securityClearance": false,
+    "foreignSubsidiesRegulation": false
+   },
+   "contractTerms": {
+    "reservedExecution": {
+     "value": "no",
+     "listName": "reserved-execution"
+    },
+    "tendererLegalForm": false,
+    "termsFinancial": "Die Finanzierung der Besatzmaßnahmen aus Mitteln des Europäischen Meeres-, Fischerei- und Aquakulturfonds (EMFAF) ist beantragt. Ein Zuschlag darf nur erteilt w...",
+    "electronicOrdering": false,
+    "electronicInvoicing": {
+     "value": "allowed",
+     "listName": "einvoicing"
+    },
+    "electronicPayment": true
+   },
+   "techniques": {
+    "frameworkAgreement": {
+     "value": "none",
+     "listName": "framework-agreement"
+    },
+    "frameworkMaximumParticipants": false,
+    "dynamicPurchasingSystem": {
+     "value": "none",
+     "listName": "dps-usage"
+    },
+    "electronicAuction": false
+   },
+   "submissionTerms": {
+    "submissionElectronic": {
+     "value": "required",
+     "listName": "esubmission"
+    },
+    "submissionUrl": "https://vergabemarktplatz.brandenburg.de/VMPSatellite/notice/CXP9YGGHGEM",
+    "submissionLanguage": [
+     {
+      "value": "DEU",
+      "listName": "language"
+     }
+    ],
+    "submissionElectronicCatalogue": {
+     "value": "not-allowed",
+     "listName": "ecatalog-submission"
+    },
+    "variants": {
+     "value": "not-allowed",
+     "listName": "permission"
+    },
+    "multipleTenders": false,
+    "deadlineReceiptTenders": "2027-01-14T12:00:00+01:00",
+    "tenderValidityDeadline": {
+     "value": 30.0,
+     "unitCode": {
+      "value": "DAY",
+      "listName": "timeperiod-bkms"
+     }
+    },
+    "additionalInformationDeadline": "2027-01-07T23:59:59+01:00",
+    "publicOpeningDate": "2027-01-14T12:05:00+01:00",
+    "publicOpeningDescription": "Die elektronisch eingereichten Angebote werden nach Ablauf der Angebotsfrist gemäß § 55 VgV geöffnet. Bieter sind zur Öffnung nicht zugelassen.",
+    "publicOpeningPlace": "Landesfischereiverband Brandenburg/Berlin e.V. Geschäftsstelle Pfarrgartenweg 2 Werder (Havel) 14542",
+    "lateTendererInformation": {
+     "value": "late-some",
+     "listName": "missing-info-submission"
+    },
+    "lateTendererInformationDescription": "Fehlende oder unvollständige Angaben zu den sieben Nettopreisen je kg im Preisblatt werden nicht nachgefordert. Fehlt auch nur eine der sieben Preisangaben, wir...",
+    "guaranteeRequired": false
+   },
+   "awardCriteria": {
+    "awardCriterion": [
+     {
+      "awardCriterionType": {
+       "value": "price",
+       "listName": "award-criterion-type"
+      },
+      "awardCriterionName": "Preis",
+      "awardCriterionDescription": "Je Los wird aus den sieben im Preisblatt eingetragenen Netto-Einheitspreisen je kg für die Gewichtsstufen 4 bis 10 g das ungewichtete arithmetische Mittel gebil...",
+      "awardCriterionNumber": [
+       {
+        "awardCriterionNumber": 60.0,
+        "awardCriterionNumberWeight": {
+         "value": "poi-exa",
+         "listName": "number-weight"
+        }
+       }
+      ]
+     },
+     {
+      "awardCriterionType": {
+       "value": "quality",
+       "listName": "award-criterion-type"
+      },
+      "awardCriterionName": "Transport und Logistik",
+      "awardCriterionDescription": "Die Wertung erfolgt je Los anhand der vom Bieter mit dem Angebot auszufüllenden Checkliste \"Transportqualität und Logistik (Av 2027)\". Bewertet werden ausschlie...",
+      "awardCriterionNumber": [
+       {
+        "awardCriterionNumber": 40.0,
+        "awardCriterionNumberWeight": {
+         "value": "poi-exa",
+         "listName": "number-weight"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "appealTerms": {
+    "appealInformationProviderReference": "ORG-0002",
+    "appealReceiverReference": "ORG-0003"
+   },
+   "additionalInformation": {
+    "suitableForSmes": true,
+    "gpaCoverage": false,
+    "suitableFor": [
+     {
+      "value": "other-sme",
+      "listName": "german-suitable-business-type"
+     }
+    ]
+   },
+   "communication": {
+    "toolAtypicalUrl": "https://vergabemarktplatz.brandenburg.de/VMPSatellite/notice/CXP9YGGHGEM"
+   },
+   "euFunds": {
+    "value": "eu-funds",
+    "listName": "eu-funded"
+   },
+   "strategicProcurement": {
+    "strategicProcurement": [
+     {
+      "value": "none",
+      "listName": "strategic-procurement"
+     }
+    ],
+    "cleanVehiclesDirective": false,
+    "eedApplicable": false
+   },
+   "additionalInformationProviderReference": "ORG-0001",
+   "tenderRecipientReference": "ORG-0001"
+  },
+  {
+   "id": "LOT-0002",
+   "schemaName": "Lot",
+   "previousPlanning": [],
+   "purpose": {
+    "mainNature": {
+     "value": "supplies",
+     "listName": "contract-nature"
+    },
+    "title": [
+     {
+      "value": "Los 2",
+      "languageId": "DEU"
+     }
+    ],
+    "description": [
+     {
+      "value": "Beschafft werden vorgestreckte Aale (Av) der Art Europäischer Aal (Anguilla anguilla) mit einem Durchschnittsgewicht von 4 bis 10 g, vorzugsweise 7 g. Das Verfa...",
+      "languageId": "DEU"
+     }
+    ],
+    "internalIdentifier": "2",
+    "estimatedValue": {
+     "value": 169201.4,
+     "currencyID": "EUR"
+    }
+   },
+   "classification": {
+    "mainClassificationCode": {
+     "value": "03311000",
+     "listName": "cpv"
+    },
+    "additionalClassificationCode": []
+   },
+   "placeOfPerformance": [
+    {
+     "placePerformanceServicesOther": {
+      "value": "anyw",
+      "listName": "other-place-service"
+     },
+     "placePerformanceAdditionalInformation": "Übergabepunkte im Land Brandenburg; konkrete Übergabepunkte werden nach Zuschlag zwischen Auftraggeber und Auftragnehmer abgestimmt."
+    }
+   ],
+   "duration": {
+    "durationStartDate": "2027-05-01+02:00",
+    "durationEndDate": "2027-08-31+02:00"
+   },
+   "procurementDocuments": [
+    {
+     "id": {
+      "value": "SomeTenderDocID1"
+     },
+     "url": "https://vergabemarktplatz.brandenburg.de/VMPSatellite/notice/CXP9YGGHGEM/documents",
+     "restricted": false,
+     "officialLanguages": [
+      {
+       "value": "DEU",
+       "listName": "language"
+      }
+     ]
+    }
+   ],
+   "secondStage": {},
+   "selectionCriteriaSources": [
+    {
+     "value": "epo-notice",
+     "listName": "selection-criteria-source"
+    },
+    {
+     "value": "epo-procurement-document",
+     "listName": "selection-criteria-source"
+    }
+   ],
+   "selectionCriteria": [
+    {
+     "selectionCriteriaType": {
+      "value": "slc-abil-ref-supply",
+      "listName": "selection-criterion"
+     },
+     "selectionCriteriaDescription": "Mindestens drei Unternehmensreferenzen betreffend die Lieferung von Besatzaalen innerhalb der letzten drei Jahre. Die Referenzen sind im Formblatt Eignungsnachw..."
+    },
+    {
+     "selectionCriteriaType": {
+      "value": "slc-stand-ins",
+      "listName": "selection-criterion"
+     },
+     "selectionCriteriaDescription": "Mindestens drei Unternehmensreferenzen betreffend die Lieferung von Besatzaalen innerhalb der letzten drei Jahre. Die Referenzen sind im Formblatt Eignungsnachw..."
+    },
+    {
+     "selectionCriteriaType": {
+      "value": "slc-stand-to-gen",
+      "listName": "selection-criterion"
+     },
+     "selectionCriteriaDescription": "Anzugeben ist der Gesamtumsatz des Unternehmens in den letzten drei abgeschlossenen Geschäftsjahren. Der Umsatz für Leistungen, die mit der ausgeschriebenen Lei..."
+    }
+   ],
+   "otherRequirements": {
+    "reservedParticipation": {
+     "value": "none",
+     "listName": "reserved-procurement"
+    },
+    "securityClearance": false,
+    "foreignSubsidiesRegulation": false
+   },
+   "contractTerms": {
+    "reservedExecution": {
+     "value": "no",
+     "listName": "reserved-execution"
+    },
+    "tendererLegalForm": false,
+    "termsFinancial": "Die Finanzierung der Besatzmaßnahmen aus Mitteln des Europäischen Meeres-, Fischerei- und Aquakulturfonds (EMFAF) ist beantragt. Ein Zuschlag darf nur erteilt w...",
+    "electronicOrdering": false,
+    "electronicInvoicing": {
+     "value": "allowed",
+     "listName": "einvoicing"
+    },
+    "electronicPayment": true
+   },
+   "techniques": {
+    "frameworkAgreement": {
+     "value": "none",
+     "listName": "framework-agreement"
+    },
+    "frameworkMaximumParticipants": false,
+    "dynamicPurchasingSystem": {
+     "value": "none",
+     "listName": "dps-usage"
+    },
+    "electronicAuction": false
+   },
+   "submissionTerms": {
+    "submissionElectronic": {
+     "value": "required",
+     "listName": "esubmission"
+    },
+    "submissionUrl": "https://vergabemarktplatz.brandenburg.de/VMPSatellite/notice/CXP9YGGHGEM",
+    "submissionLanguage": [
+     {
+      "value": "DEU",
+      "listName": "language"
+     }
+    ],
+    "submissionElectronicCatalogue": {
+     "value": "not-allowed",
+     "listName": "ecatalog-submission"
+    },
+    "variants": {
+     "value": "not-allowed",
+     "listName": "permission"
+    },
+    "multipleTenders": false,
+    "deadlineReceiptTenders": "2027-01-14T12:00:00+01:00",
+    "tenderValidityDeadline": {
+     "value": 30.0,
+     "unitCode": {
+      "value": "DAY",
+      "listName": "timeperiod-bkms"
+     }
+    },
+    "additionalInformationDeadline": "2027-01-07T23:59:59+01:00",
+    "publicOpeningDate": "2027-01-14T12:05:00+01:00",
+    "publicOpeningDescription": "Die elektronisch eingereichten Angebote werden nach Ablauf der Angebotsfrist gemäß § 55 VgV geöffnet. Bieter sind zur Öffnung nicht zugelassen.",
+    "publicOpeningPlace": "Landesfischereiverband Brandenburg/Berlin e.V. Geschäftsstelle Pfarrgartenweg 2 Werder (Havel) 14542",
+    "lateTendererInformation": {
+     "value": "late-some",
+     "listName": "missing-info-submission"
+    },
+    "lateTendererInformationDescription": "Fehlende oder unvollständige Angaben zu den sieben Nettopreisen je kg im Preisblatt werden nicht nachgefordert. Fehlt auch nur eine der sieben Preisangaben, wir...",
+    "guaranteeRequired": false
+   },
+   "awardCriteria": {
+    "awardCriterion": [
+     {
+      "awardCriterionType": {
+       "value": "price",
+       "listName": "award-criterion-type"
+      },
+      "awardCriterionName": "Preis",
+      "awardCriterionDescription": "Je Los wird aus den sieben im Preisblatt eingetragenen Netto-Einheitspreisen je kg für die Gewichtsstufen 4 bis 10 g das ungewichtete arithmetische Mittel gebil...",
+      "awardCriterionNumber": [
+       {
+        "awardCriterionNumber": 60.0,
+        "awardCriterionNumberWeight": {
+         "value": "poi-exa",
+         "listName": "number-weight"
+        }
+       }
+      ]
+     },
+     {
+      "awardCriterionType": {
+       "value": "quality",
+       "listName": "award-criterion-type"
+      },
+      "awardCriterionName": "Transport und Logistik",
+      "awardCriterionDescription": "Die Wertung erfolgt je Los anhand der vom Bieter mit dem Angebot auszufüllenden Checkliste \"Transportqualität und Logistik (Av 2027)\". Bewertet werden ausschlie...",
+      "awardCriterionNumber": [
+       {
+        "awardCriterionNumber": 40.0,
+        "awardCriterionNumberWeight": {
+         "value": "poi-exa",
+         "listName": "number-weight"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "appealTerms": {
+    "appealInformationProviderReference": "ORG-0002",
+    "appealReceiverReference": "ORG-0003"
+   },
+   "additionalInformation": {
+    "suitableForSmes": true,
+    "gpaCoverage": false,
+    "suitableFor": [
+     {
+      "value": "other-sme",
+      "listName": "german-suitable-business-type"
+     }
+    ]
+   },
+   "communication": {
+    "toolAtypicalUrl": "https://vergabemarktplatz.brandenburg.de/VMPSatellite/notice/CXP9YGGHGEM"
+   },
+   "euFunds": {
+    "value": "eu-funds",
+    "listName": "eu-funded"
+   },
+   "strategicProcurement": {
+    "strategicProcurement": [
+     {
+      "value": "none",
+      "listName": "strategic-procurement"
+     }
+    ],
+    "cleanVehiclesDirective": false,
+    "eedApplicable": false
+   },
+   "additionalInformationProviderReference": "ORG-0001",
+   "tenderRecipientReference": "ORG-0001"
+  }
+ ]
+}

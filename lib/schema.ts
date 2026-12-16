@@ -904,6 +904,41 @@ export const apiRateLimitBuckets = pgTable(
   (table) => [index("idx_api_rate_limit_buckets_expires").on(table.expiresAt)],
 );
 
+export const bemzNotices = pgTable(
+  "bemz_notices",
+  {
+    noticeIdentifier: text("notice_identifier").primaryKey(),
+    noticeVersion: text("notice_version"),
+    procedureIdentifier: text("procedure_identifier"),
+    formType: text("form_type"),
+    noticeType: text("notice_type"),
+    publicationDate: timestamp("publication_date", { withTimezone: true }),
+    title: text("title"),
+    titleNormalized: text("title_normalized"),
+    buyerName: text("buyer_name"),
+    buyerCity: text("buyer_city"),
+    land: text("land"),
+    cpvCodes: jsonb("cpv_codes").$type<string[]>().notNull().default([]),
+    deadlineAt: timestamp("deadline_at", { withTimezone: true }),
+    portalUrl: text("portal_url"),
+    submissionUrl: text("submission_url"),
+    tedPublication: jsonb("ted_publication"),
+    domainJson: jsonb("domain_json"),
+    importedAt: timestamp("imported_at", { withTimezone: true }).notNull().defaultNow(),
+    detailedAt: timestamp("detailed_at", { withTimezone: true }),
+  },
+  (table) => [
+    index("idx_bemz_notices_title_normalized").on(table.titleNormalized),
+    index("idx_bemz_notices_publication_date").on(table.publicationDate),
+  ],
+);
+
+export const bemzState = pgTable("bemz_state", {
+  id: integer("id").primaryKey().default(1),
+  lastImportedPubDay: text("last_imported_pub_day"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export type Tender = typeof tenders.$inferSelect;
 export type NewTender = typeof tenders.$inferInsert;
 export type UsTender = typeof usTenders.$inferSelect;
@@ -962,6 +997,8 @@ export const llmSpendDays = pgTable("llm_spend_days", {
 });
 
 export type LlmSpendDay = typeof llmSpendDays.$inferSelect;
+export type BemzNoticeRow = typeof bemzNotices.$inferSelect;
+export type NewBemzNotice = typeof bemzNotices.$inferInsert;
 export type PublicScrapeRun = typeof publicScrapeRuns.$inferSelect;
 export type PublicSourceRun = typeof publicSourceRuns.$inferSelect;
 export type Job = typeof jobs.$inferSelect;
