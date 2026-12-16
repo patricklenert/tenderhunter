@@ -807,6 +807,7 @@ async function main() {
      await client`CREATE INDEX IF NOT EXISTS idx_public_scrape_runs_job ON public_scrape_runs(job_id)`;
      await client`CREATE INDEX IF NOT EXISTS idx_public_source_runs_source_finished ON public_source_runs(source_key, finished_at)`;
     await client`CREATE UNIQUE INDEX IF NOT EXISTS idx_jobs_active_job_key ON jobs(job_key) WHERE job_key IS NOT NULL AND status IN ('pending', 'running')`;
+    await client`CREATE INDEX IF NOT EXISTS idx_jobs_job_key_id ON jobs(job_key, id) WHERE job_key IS NOT NULL`;
     await client`CREATE INDEX IF NOT EXISTS idx_scores_company ON scores(company_id)`;
     await client`CREATE INDEX IF NOT EXISTS idx_tenders_source_url ON tenders(source, url)`;
      await client`CREATE INDEX IF NOT EXISTS idx_tenders_source_external ON tenders(source, external_id)`;
@@ -903,9 +904,13 @@ async function main() {
         ted_publication JSONB,
         domain_json JSONB,
         imported_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-        detailed_at TIMESTAMPTZ
+        detailed_at TIMESTAMPTZ,
+        promoted_at TIMESTAMPTZ,
+        promoted_tender_id INTEGER
       )
     `;
+    await client`ALTER TABLE bemz_notices ADD COLUMN IF NOT EXISTS promoted_at TIMESTAMPTZ`;
+    await client`ALTER TABLE bemz_notices ADD COLUMN IF NOT EXISTS promoted_tender_id INTEGER`;
     await client`CREATE INDEX IF NOT EXISTS idx_bemz_notices_title_normalized ON bemz_notices(title_normalized)`;
     await client`CREATE INDEX IF NOT EXISTS idx_bemz_notices_publication_date ON bemz_notices(publication_date)`;
 

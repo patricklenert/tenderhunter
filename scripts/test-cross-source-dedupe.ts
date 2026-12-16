@@ -3,6 +3,7 @@ import {
   clientsMatch,
   extractDedupeIdentityKeys,
   findCrossSourceDuplicates,
+  matchesCrossSourceDuplicate,
   normalizeDedupeTitle,
   type CrossSourceDedupeCandidate,
 } from "../lib/tender-dedupe";
@@ -229,5 +230,12 @@ assert.equal(clientsMatch("Stadt A", "Stadt A Mitte"), false, "very short buyer 
 assert.equal(JOB_DEDUPE_TENDERS, "dedupe_tenders");
 assert.equal(isCriticalJobType(JOB_DEDUPE_TENDERS), false, "dedupe_tenders runs in the background lane");
 assert.equal(typeof JOB_PRIORITIES[JOB_DEDUPE_TENDERS], "number");
+
+// Pairwise guard used by BEMZ promotion matches the grouping rules.
+const pairLeft = makeCandidate({ id: 61, identityKeys: ["ted:869795-2026", "verfahren:91707b9a-339e-4493-9891-094dd4b3d800"] });
+const pairRight = makeCandidate({ id: 62, identityKeys: [] });
+assert.equal(matchesCrossSourceDuplicate(pairLeft, pairRight), true, "same normalized title + buyer + deadline + CPV matches");
+assert.equal(matchesCrossSourceDuplicate(pairLeft, makeCandidate({ id: 63, title: "Anderer Titel der Ausschreibung" })), false);
+assert.equal(matchesCrossSourceDuplicate(pairLeft, makeCandidate({ id: 64, createdAt: new Date("2026-12-31T04:00:00Z") })), false, "±14 days window applies");
 
 console.log("test-cross-source-dedupe: OK");

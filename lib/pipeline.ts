@@ -24,6 +24,7 @@ import {
   publicScrapeRuns,
   publicSourceRuns,
   publicSourceCursors,
+  bemzNotices,
   type Tender,
   type Document as DocumentType,
   type DocumentRole,
@@ -60,11 +61,11 @@ import { processUsAlerts } from "@/lib/us/alerts";
 import {
   buildPublicAccessLimitedDescriptionMarkdown,
   buildPublicAccessLimitedDescription,
-  enrichFromOeffentlicheVergabe,
   cleanPublicDescription,
   extractPublicPortalFacts,
   type OeffentlicheVergabeDetails,
 } from "@/lib/public-tender-scraper";
+import { enrichFromOeffentlicheVergabe } from "@/lib/oeffvergabe-enrichment";
 import { buildTenderDescriptionMarkdown } from "@/lib/tender-description";
 import { pickPublicTenderDescription, readPublicTenderMeta } from "@/lib/tender-meta";
 import {
@@ -108,11 +109,25 @@ import { classifyDocumentRole, rolePriority, shouldRefineDocumentRole } from "@/
 import { buildDocumentAnalysis, withEvidenceValues, type AnalyzedDocument } from "@/lib/document-analysis";
 import { deduplicateParsedDocuments, type ParsedTenderDocument } from "@/lib/document-aggregation";
 import { evaluateTenderReadiness, isScorableReadiness } from "@/lib/tender-readiness";
-import { applyTenderDuplicateGroup, findCrossSourceDuplicates, loadCrossSourceDedupeCandidates } from "@/lib/tender-dedupe";
+import {
+  applyTenderDuplicateGroup,
+  findCrossSourceDuplicates,
+  loadCrossSourceDedupeCandidates,
+  matchesCrossSourceDuplicate,
+  normalizeDedupeTitle,
+  type CrossSourceDedupeCandidate,
+} from "@/lib/tender-dedupe";
 import { runApiAnalysisJob } from "@/app/api/v1/analyze/route";
 import { runDeepDiveAnalysis } from "@/lib/small-vendor-deep-dive";
 import { runQualityAudit } from "@/lib/quality-audit";
-import { getBemzImportState, hydrateBemzNoticeDetails, importBemzDayExport, planBemzMissingDays } from "@/lib/bemz-notices";
+import {
+  deriveBemzNoticeFields,
+  getBemzImportState,
+  hydrateBemzNoticeDetails,
+  importBemzDayExport,
+  planBemzMissingDays,
+  type BemzNoticeDomain,
+} from "@/lib/bemz-notices";
 import {
   JOB_CRAWL,
   JOB_FETCH_DOCUMENTS,
@@ -5546,6 +5561,163 @@ const runSmallVendorDeepDive = async (payload: Record<string, JsonValue>): Promi
 const runQualityAuditJob = async (): Promise<Record<string, JsonValue>> => runQualityAudit({ notify: true });
 
 const BEMZ_HYDRATE_LIMIT_PER_RUN = 400;
+const BEMZ_PROMOTE_LIMIT_PER_RUN = 500;
+
+const promoteHydratedBemzNotices = async (): Promise<{
+  promoted: number;
+  skipped_existing: number;
+  skipped_invalid: number;
+  failed: number;
+}> => {
+  const pending = await db
+    .select()
+    .from(bemzNotices)
+    .where(and(
+      isNull(bemzNotices.promotedAt),
+      sql`${bemzNotices.domainJson} IS NOT NULL`,
+      sql`${bemzNotices.deadlineAt} > now()`,
+    ))
+    .orderBy(sql`${bemzNotices.publicationDate} DESC NULLS LAST`, sql`${bemzNotices.importedAt} DESC`)
+    .limit(BEMZ_PROMOTE_LIMIT_PER_RUN);
+  if (pending.length === 0) {
+    return { promoted: 0, skipped_existing: 0, skipped_invalid: 0, failed: 0 };
+  }
+
+  const existingCandidates = await loadCrossSourceDedupeCandidates({ sinceDays: 30, includeUnqualified: true });
+  const candidatesByTitle = new Map<string, CrossSourceDedupeCandidate[]>();
+  for (const candidate of existingCandidates) {
+    const key = normalizeDedupeTitle(candidate.title);
+    if (!key) continue;
+    const bucket = candidatesByTitle.get(key) ?? [];
+    bucket.push(candidate);
+    candidatesByTitle.set(key, bucket);
+  }
+
+  let promoted = 0;
+  let skippedExisting = 0;
+  let skippedInvalid = 0;
+  let failed = 0;
+  for (const row of pending) {
+    const now = new Date();
+    try {
+      const derived = deriveBemzNoticeFields(row.domainJson as BemzNoticeDomain);
+      const title = projectPublicDisplayFields({ title: derived.title || row.title || "" }).title;
+      const deadline = derived.deadlineAt ? new Date(derived.deadlineAt) : row.deadlineAt;
+      const url = derived.portalUrl || row.portalUrl || "";
+      if (!title || !url || !deadline) {
+        await db.update(bemzNotices).set({ promotedAt: now }).where(eq(bemzNotices.noticeIdentifier, row.noticeIdentifier));
+        skippedInvalid += 1;
+        continue;
+      }
+      const buyer = derived.buyerName || row.buyerName || "";
+      const tedPublication = (derived.tedPublication ?? row.tedPublication) as Record<string, unknown> | null;
+      const tedPublicationId = typeof tedPublication?.publicationId === "string" ? tedPublication.publicationId.trim() : "";
+      const identityKeys: string[] = [];
+      if (/^\d{5,}-20\d{2}$/.test(tedPublicationId)) identityKeys.push(`ted:${tedPublicationId}`);
+      if (row.procedureIdentifier) identityKeys.push(`verfahren:${row.procedureIdentifier.toLowerCase()}`);
+      const candidate: CrossSourceDedupeCandidate = {
+        id: 0,
+        sourceKey: "bemz",
+        externalId: row.noticeIdentifier,
+        title,
+        client: buyer || null,
+        deadlineAt: deadline,
+        cpvCodes: derived.cpvCodes.length > 0 ? derived.cpvCodes : row.cpvCodes,
+        identityKeys,
+        readinessStatus: null,
+        parsedDocumentCount: 0,
+        rawTextLength: derived.description.length,
+        createdAt: row.publicationDate ?? now,
+      };
+      const titleKey = normalizeDedupeTitle(title);
+      const bucket = candidatesByTitle.get(titleKey) ?? [];
+      const match = bucket.find((existing) => matchesCrossSourceDuplicate(candidate, existing));
+      if (match) {
+        await db.update(bemzNotices).set({ promotedAt: now, promotedTenderId: match.id })
+          .where(eq(bemzNotices.noticeIdentifier, row.noticeIdentifier));
+        skippedExisting += 1;
+        continue;
+      }
+
+      const locationRaw = [row.buyerCity, derived.land ?? row.land].filter(Boolean).join(", ");
+      const client = projectPublicDisplayFields({ title, client: buyer }).client || buyer;
+      const display = projectPublicDisplayFields({
+        title,
+        client,
+        ...(locationRaw ? { location: locationRaw } : {}),
+        summary: [derived.description, derived.lotDescription],
+      });
+      const location = display.location || null;
+      const description = display.description || derived.description || "";
+      const procedure = pickValidatedPublicProcedure(derived.procedureType) || null;
+      const scope = normalizePublicDisplayCandidate(derived.lotDescription) ?? null;
+      const referenceNumber = row.procedureIdentifier ?? null;
+      const estimatedValue = derived.value === null
+        ? null
+        : `${derived.value.toLocaleString("de-DE")} ${derived.currency ?? "EUR"}`;
+      const descriptionMarkdown = buildTenderDescriptionMarkdown({
+        client,
+        procedure: derived.procedureType,
+        deadline: deadline.toISOString(),
+        location,
+        value: estimatedValue,
+        duration: derived.duration,
+        reference: referenceNumber,
+        summary: description,
+        scope,
+        cpv: derived.cpvCodes,
+      });
+      const metadata: Record<string, JsonValue> = {
+        client,
+        description,
+        ...(isCanonicalPublicDescriptionMarkdown(descriptionMarkdown) ? { descriptionMarkdown } : {}),
+        reference_number: referenceNumber,
+        location,
+        ...(procedure ? { procedure } : {}),
+        ...(scope ? { subject: scope } : {}),
+        pdf_urls: derived.documents,
+        ...(derived.submissionUrl ? { submission_url: derived.submissionUrl } : {}),
+        cpv_codes: derived.cpvCodes,
+        ...(estimatedValue ? { estimated_value: estimatedValue } : {}),
+        discovered_at: now.toISOString(),
+        scraper: "bemz_import",
+      };
+      const relevance = await classifyTenderRelevance({
+        title,
+        url,
+        client,
+        procedure: derived.procedureType,
+        description,
+        scope,
+        cpvCodes: derived.cpvCodes,
+      });
+      const upserted = await upsertTender({
+        source: "oeffentlichevergabe.de",
+        sourceKey: "bemz",
+        url,
+        title,
+        externalId: row.noticeIdentifier,
+        metadata,
+        deadlineAt: deadline,
+        rawText: description,
+        llmRelevant: relevance.relevant,
+      });
+      if (upserted.changed) await queueTenderProcessing(upserted.id);
+      await db.update(bemzNotices).set({ promotedAt: now, promotedTenderId: upserted.id })
+        .where(eq(bemzNotices.noticeIdentifier, row.noticeIdentifier));
+      candidatesByTitle.set(titleKey, [...bucket, { ...candidate, id: upserted.id }]);
+      promoted += 1;
+    } catch (error) {
+      failed += 1;
+      console.warn(`[bemz] Uebernahme von ${row.noticeIdentifier} in tenders fehlgeschlagen:`, error);
+    }
+  }
+  console.log(
+    `[bemz] ${promoted} neue Tender uebernommen, ${skippedExisting} bereits ueber andere Quelle vorhanden, `
+    + `${skippedInvalid} ungueltig, ${failed} Fehler.`,
+  );
+  return { promoted, skipped_existing: skippedExisting, skipped_invalid: skippedInvalid, failed };
+};
 
 const runBemzImport = async (_payload: Record<string, JsonValue>): Promise<Record<string, JsonValue>> => {
   const state = await getBemzImportState();
@@ -5568,6 +5740,7 @@ const runBemzImport = async (_payload: Record<string, JsonValue>): Promise<Recor
   }
   const hydration = await hydrateBemzNoticeDetails({ limit: BEMZ_HYDRATE_LIMIT_PER_RUN });
   console.log(`[bemz] Details: ${hydration.hydrated}/${hydration.attempted} angereichert, ${hydration.failed} Fehler, ${hydration.remaining} offen.`);
+  const promotion = await promoteHydratedBemzNotices();
   return {
     imported_days: importedDays,
     imported_notices: importedNotices,
@@ -5575,6 +5748,10 @@ const runBemzImport = async (_payload: Record<string, JsonValue>): Promise<Recor
     hydrated: hydration.hydrated,
     hydration_failed: hydration.failed,
     hydration_remaining: hydration.remaining,
+    promoted: promotion.promoted,
+    skipped_existing: promotion.skipped_existing,
+    skipped_invalid: promotion.skipped_invalid,
+    promote_failed: promotion.failed,
     ...(stoppedReason ? { stopped_reason: stoppedReason } : {}),
   };
 };

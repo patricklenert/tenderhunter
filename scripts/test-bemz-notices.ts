@@ -138,6 +138,9 @@ assert.deepEqual(domainFields.documents, [
 assert.equal(domainFields.value, null);
 assert.equal(domainFields.currency, null);
 assert.equal(domainFields.procedureType, "open");
+assert.equal(domainFields.contact, "E-Mail: submissionsstelle@stadt.erlangen.de, Tel: +49 9131863131, Web: https://vergabe.bayern.de");
+assert.equal(domainFields.duration, "Start: 2027-02-25, Ende: 2027-07-02");
+assert.ok(domainFields.lotDescription?.includes("Akustikverkleidung"));
 assert.equal((domainFields.tedPublication as Record<string, unknown> | null)?.publicationId, "869795-2026");
 
 const requestFields = deriveBemzNoticeFields(readJson("detail-requests.json"));
@@ -201,6 +204,9 @@ assert.deepEqual(emptyFields, {
   currency: null,
   procedureType: null,
   tedPublication: null,
+  contact: "",
+  duration: null,
+  lotDescription: null,
 });
 const partialFields = deriveBemzNoticeFields({ noticeIdentifier: "nur-titel", purpose: { title: [{ value: "Nur Titel" }] } });
 assert.equal(partialFields.title, "Nur Titel");

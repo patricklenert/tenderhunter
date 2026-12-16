@@ -165,6 +165,20 @@ const matchCandidates = (
   };
 };
 
+/** Pairwise check using the same rules as findCrossSourceDuplicates (title bucket must match). */
+export const matchesCrossSourceDuplicate = (
+  left: CrossSourceDedupeCandidate,
+  right: CrossSourceDedupeCandidate,
+  options: FindCrossSourceDuplicatesOptions = {},
+): boolean => {
+  const minTitleLength = options.minTitleLength ?? MIN_TITLE_LENGTH;
+  const leftTitle = normalizeDedupeTitle(left.title);
+  if (leftTitle.length < minTitleLength || normalizeDedupeTitle(right.title) !== leftTitle) return false;
+  const maxCreatedDaysApart = options.maxCreatedDaysApart ?? MAX_CREATED_DAYS_APART;
+  if (Math.abs(left.createdAt.getTime() - right.createdAt.getTime()) > maxCreatedDaysApart * DAY_MS) return false;
+  return matchCandidates(left, right) !== null;
+};
+
 export const findCrossSourceDuplicates = (
   candidates: readonly CrossSourceDedupeCandidate[],
   options: FindCrossSourceDuplicatesOptions = {},
@@ -338,11 +352,14 @@ const pickClient = (metadataJson: Record<string, unknown> | null, clientName: st
 };
 
 export const loadCrossSourceDedupeCandidates = async (
-  options: { sinceDays?: number; now?: Date } = {},
+  options: { sinceDays?: number; now?: Date; includeUnqualified?: boolean } = {},
 ): Promise<CrossSourceDedupeCandidate[]> => {
   const sinceDays = options.sinceDays ?? 30;
   const now = options.now ?? new Date();
   const since = new Date(now.getTime() - sinceDays * DAY_MS);
+  const qualityCondition = options.includeUnqualified
+    ? sql`t.quality_status <> 'duplicate'`
+    : sql`t.quality_status = 'qualified'`;
   const rows = await db.execute(sql`
     SELECT t.id,
            t.source_key,
@@ -360,7 +377,7 @@ export const loadCrossSourceDedupeCandidates = async (
            (SELECT count(*)::int FROM documents d WHERE d.tender_id = t.id AND d.parse_status = 'parsed') AS parsed_document_count
     FROM tenders t
     LEFT JOIN structured_data sd ON sd.tender_id = t.id
-    WHERE t.quality_status = 'qualified'
+    WHERE ${qualityCondition}
       AND t.duplicate_of_tender_id IS NULL
       AND t.created_at >= ${since.toISOString()}::timestamptz
     ORDER BY t.id

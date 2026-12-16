@@ -59,6 +59,7 @@ const FIXED_SOURCES: Record<string, PublicSourceDefinition> = {
   "sachsen-anhalt": { sourceKey: "sachsen-anhalt", label: "Sachsen-Anhalt", emptyAllowed: false, supportsContinuation: true },
   "evergabe-de": { sourceKey: "evergabe-de", label: "deutsche-eVergabe (bundesweit)", emptyAllowed: false, supportsContinuation: true },
   "it-ausschreibung": { sourceKey: "it-ausschreibung", label: "IT-Ausschreibung.de (Aggregator)", emptyAllowed: true, supportsContinuation: true },
+  bemz: { sourceKey: "bemz", label: "oeffentlichevergabe.de (BEMZ)", emptyAllowed: true, supportsContinuation: false },
 };
 
 const DYNAMIC_SOURCES = new Set([
@@ -126,6 +127,13 @@ const SOURCE_ALIASES: Record<string, string> = {
   "it-ausschreibung": "it-ausschreibung",
   "it ausschreibung": "it-ausschreibung",
   "it-ausschreibung.de": "it-ausschreibung",
+
+  // Bekanntmachungsservice (BEMZ) open-data API on oeffentlichevergabe.de.
+  bemz: "bemz",
+  oeffentlichevergabe: "bemz",
+  "oeffentliche vergabe": "bemz",
+  "oeffentliche-vergabe": "bemz",
+  "oeffentlichevergabe.de": "bemz",
 
   // Berlin's HTML listing links to RIB detail pages. Keep both labels on the
   // same scraper key so identity backfills do not split one source in two.
@@ -257,6 +265,7 @@ const HOST_SOURCE_RULES: HostSourceRule[] = [
   { domains: ["hamburg.de", "vergabe-hamburg.de"], sourceKey: "hamburg-de", path: /ausschreib|vergabe/i },
   { domains: ["service.bund.de"], sourceKey: "bund-rss", path: /ausschreib/i },
   { domains: ["evergabe-online.de"], sourceKey: "evergabe-online" },
+  { domains: ["oeffentlichevergabe.de"], sourceKey: "bemz" },
   { domains: ["berlin.de"], sourceKey: "berlin-html", path: /vergabeplattform|ausschreib/i },
   { domains: ["meinauftrag.rib.de"], sourceKey: "berlin-html" },
   { domains: ["e-vergabe-sh.de"], sourceKey: "e-vergabe-sh" },

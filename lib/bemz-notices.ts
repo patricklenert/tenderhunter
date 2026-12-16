@@ -471,6 +471,9 @@ export interface BemzDerivedFields {
   currency: string | null;
   procedureType: string | null;
   tedPublication: JsonRecord | null;
+  contact: string;
+  duration: string | null;
+  lotDescription: string | null;
 }
 
 /** Pure derivation of notice-level fields from a `format=domain` detail JSON. */
@@ -590,6 +593,36 @@ export function deriveBemzNoticeFields(domain: BemzNoticeDomain): BemzDerivedFie
     }
   }
 
+  const contactPoint = asRecord(buyerOrganisation?.contactPoint);
+  const contactParts: string[] = [];
+  const contactEmail = asText(contactPoint?.emailAddress).trim();
+  const contactPhone = asText(contactPoint?.telephoneNumber).trim();
+  const contactWeb = asText(buyerOrganisation?.organisationContactInternetAddress).trim();
+  if (contactEmail) contactParts.push(`E-Mail: ${contactEmail}`);
+  if (contactPhone) contactParts.push(`Tel: ${contactPhone}`);
+  if (contactWeb) contactParts.push(`Web: ${contactWeb}`);
+
+  const datePart = (raw: unknown): string | null => {
+    const text = asText(raw).trim();
+    if (!text) return null;
+    return text.match(/^\d{4}-\d{2}-\d{2}/)?.[0] ?? text;
+  };
+  let duration: string | null = null;
+  let lotDescription: string | null = null;
+  for (const lot of lots) {
+    if (!lotDescription) {
+      const lotPurposeDescription = joinLocalized(asRecord(lot.purpose)?.description);
+      if (lotPurposeDescription.length > 10) lotDescription = lotPurposeDescription;
+    }
+    if (!duration) {
+      const lotDuration = asRecord(lot.duration);
+      const contractPeriod = asRecord(lot.contractPeriod);
+      const start = datePart(lotDuration?.durationStartDate ?? contractPeriod?.startDate);
+      const end = datePart(lotDuration?.durationEndDate ?? contractPeriod?.endDate);
+      if (start || end) duration = `Start: ${start ?? "?"}, Ende: ${end ?? "?"}`;
+    }
+  }
+
   return {
     title,
     description,
@@ -605,6 +638,9 @@ export function deriveBemzNoticeFields(domain: BemzNoticeDomain): BemzDerivedFie
     currency,
     procedureType: codeOf(asRecord(domain.procedure)?.procedureType) || null,
     tedPublication: asRecord(domain.tedPublication),
+    contact: contactParts.join(", "),
+    duration,
+    lotDescription,
   };
 }
 

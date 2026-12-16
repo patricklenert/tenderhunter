@@ -676,6 +676,7 @@ export const jobs = pgTable(
       index("idx_jobs_status_priority_run_after").on(table.status, table.priority, table.runAfter),
      index("idx_jobs_type_status_created").on(table.type, table.status, table.createdAt),
      index("idx_jobs_running_heartbeat").on(table.status, table.heartbeatAt),
+     index("idx_jobs_job_key_id").on(table.jobKey, table.id).where(sql`${table.jobKey} IS NOT NULL`),
      uniqueIndex("idx_jobs_active_job_key")
        .on(table.jobKey)
        .where(sql`${table.jobKey} IS NOT NULL AND ${table.status} IN ('pending', 'running')`),
@@ -933,6 +934,8 @@ export const bemzNotices = pgTable(
     domainJson: jsonb("domain_json"),
     importedAt: timestamp("imported_at", { withTimezone: true }).notNull().defaultNow(),
     detailedAt: timestamp("detailed_at", { withTimezone: true }),
+    promotedAt: timestamp("promoted_at", { withTimezone: true }),
+    promotedTenderId: integer("promoted_tender_id"),
   },
   (table) => [
     index("idx_bemz_notices_title_normalized").on(table.titleNormalized),
