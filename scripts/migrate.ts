@@ -883,6 +883,40 @@ async function main() {
       )
     `;
 
+    await client`
+      CREATE TABLE IF NOT EXISTS bemz_notices (
+        notice_identifier TEXT PRIMARY KEY,
+        notice_version TEXT,
+        procedure_identifier TEXT,
+        form_type TEXT,
+        notice_type TEXT,
+        publication_date TIMESTAMPTZ,
+        title TEXT,
+        title_normalized TEXT,
+        buyer_name TEXT,
+        buyer_city TEXT,
+        land TEXT,
+        cpv_codes JSONB NOT NULL DEFAULT '[]'::jsonb,
+        deadline_at TIMESTAMPTZ,
+        portal_url TEXT,
+        submission_url TEXT,
+        ted_publication JSONB,
+        domain_json JSONB,
+        imported_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        detailed_at TIMESTAMPTZ
+      )
+    `;
+    await client`CREATE INDEX IF NOT EXISTS idx_bemz_notices_title_normalized ON bemz_notices(title_normalized)`;
+    await client`CREATE INDEX IF NOT EXISTS idx_bemz_notices_publication_date ON bemz_notices(publication_date)`;
+
+    await client`
+      CREATE TABLE IF NOT EXISTS bemz_state (
+        id INTEGER PRIMARY KEY DEFAULT 1,
+        last_imported_pub_day TEXT,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `;
+
     console.log("Database migration completed successfully!");
   } finally {
     await client`SELECT pg_advisory_unlock(${MIGRATION_LOCK_ID})`;

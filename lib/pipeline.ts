@@ -111,6 +111,7 @@ import { evaluateTenderReadiness, isScorableReadiness } from "@/lib/tender-readi
 import { runApiAnalysisJob } from "@/app/api/v1/analyze/route";
 import { runDeepDiveAnalysis } from "@/lib/small-vendor-deep-dive";
 import { runQualityAudit } from "@/lib/quality-audit";
+import { getBemzImportState, hydrateBemzNoticeDetails, importBemzDayExport, planBemzMissingDays } from "@/lib/bemz-notices";
 import {
   JOB_CRAWL,
   JOB_FETCH_DOCUMENTS,
@@ -129,6 +130,7 @@ import {
   JOB_API_ANALYZE,
   JOB_SMALL_VENDOR_DEEP_DIVE,
   JOB_QUALITY_AUDIT,
+  JOB_BEMZ_IMPORT,
   type JobProcessResult,
   type JobType,
   type JsonValue,
@@ -5541,6 +5543,40 @@ const runSmallVendorDeepDive = async (payload: Record<string, JsonValue>): Promi
 
 const runQualityAuditJob = async (): Promise<Record<string, JsonValue>> => runQualityAudit({ notify: true });
 
+const BEMZ_HYDRATE_LIMIT_PER_RUN = 400;
+
+const runBemzImport = async (_payload: Record<string, JsonValue>): Promise<Record<string, JsonValue>> => {
+  const state = await getBemzImportState();
+  const days = planBemzMissingDays(state.lastImportedPubDay);
+  let importedDays = 0;
+  let importedNotices = 0;
+  let skippedNonCompetition = 0;
+  let stoppedReason: string | null = null;
+  for (const day of days) {
+    const result = await importBemzDayExport(day);
+    if (!result.available) {
+      stoppedReason = result.reason ?? "nicht verfuegbar";
+      console.warn(`[bemz] Tagesexport ${day} nicht verfuegbar: ${stoppedReason}`);
+      break;
+    }
+    importedDays += 1;
+    importedNotices += result.notices;
+    skippedNonCompetition += result.skippedNonCompetition;
+    console.log(`[bemz] Tagesexport ${day}: ${result.notices} Wettbewerbs-Bekanntmachungen importiert (${result.skippedNonCompetition} uebersprungen).`);
+  }
+  const hydration = await hydrateBemzNoticeDetails({ limit: BEMZ_HYDRATE_LIMIT_PER_RUN });
+  console.log(`[bemz] Details: ${hydration.hydrated}/${hydration.attempted} angereichert, ${hydration.failed} Fehler, ${hydration.remaining} offen.`);
+  return {
+    imported_days: importedDays,
+    imported_notices: importedNotices,
+    skipped_non_competition: skippedNonCompetition,
+    hydrated: hydration.hydrated,
+    hydration_failed: hydration.failed,
+    hydration_remaining: hydration.remaining,
+    ...(stoppedReason ? { stopped_reason: stoppedReason } : {}),
+  };
+};
+
 const handlers: Record<JobType, (payload: Record<string, JsonValue>) => Promise<Record<string, JsonValue>>> = {
   [JOB_CRAWL]: runCrawl,
   [JOB_SCRAPE_PUBLIC]: runScrapePublicTenders,
@@ -5559,6 +5595,7 @@ const handlers: Record<JobType, (payload: Record<string, JsonValue>) => Promise<
   [JOB_API_ANALYZE]: runApiAnalyze,
   [JOB_SMALL_VENDOR_DEEP_DIVE]: runSmallVendorDeepDive,
   [JOB_QUALITY_AUDIT]: runQualityAuditJob,
+  [JOB_BEMZ_IMPORT]: runBemzImport,
 };
 
 export const processJobById = async (jobId: number): Promise<JobProcessResult> => {

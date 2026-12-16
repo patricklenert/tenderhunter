@@ -1,0 +1,518 @@
+{
+ "changeDate": "2026-11-22T12:48:04.587724Z",
+ "publicationDate": "2026-12-15T00:00:00+01:00",
+ "originalNoticeIdentifier": "6cf764f6-7e09-4fe3-8a20-9e5325390803",
+ "procurementPlatform": "my.vergabe.bayern.de",
+ "tedPublication": {
+  "submittedAt": "2026-11-20T13:44:10.538081+01:00",
+  "publicationDate": "2026-12-15+01:00",
+  "publicationId": "869795-2026"
+ },
+ "organisationRoles": {
+  "ORG-0004": {
+   "roles": [
+    {
+     "value": "serv-prov",
+     "listName": "organisation-role"
+    }
+   ],
+   "subRoles": [
+    {
+     "value": "request_to_participate_processing_organization",
+     "listName": "organisation-subrole-bkms"
+    },
+    {
+     "value": "tender_evaluation_organization",
+     "listName": "organisation-subrole-bkms"
+    }
+   ]
+  },
+  "ORG-0001": {
+   "roles": [
+    {
+     "value": "buyer",
+     "listName": "organisation-role"
+    }
+   ],
+   "subRoles": [
+    {
+     "value": "review_information_providing_organization",
+     "listName": "organisation-subrole-bkms"
+    },
+    {
+     "value": "additional_information_providing_organization",
+     "listName": "organisation-subrole-bkms"
+    },
+    {
+     "value": "request_to_participate_recipient_organization",
+     "listName": "organisation-subrole-bkms"
+    },
+    {
+     "value": "tender_recipient_organization",
+     "listName": "organisation-subrole-bkms"
+    }
+   ]
+  },
+  "ORG-0002": {
+   "roles": [
+    {
+     "value": "reviewer",
+     "listName": "organisation-role"
+    }
+   ]
+  }
+ },
+ "issueDateTime": "2026-11-20T10:57:00+01:00",
+ "eformsVersion": "eforms-de-1.14",
+ "procedureIdentifier": "106838b8-cf08-42f6-a04e-0334edd39470",
+ "noticeIdentifier": "6cf764f6-7e09-4fe3-8a20-9e5325390803",
+ "noticeVersion": "01",
+ "noticePreferredPublicationDate": "2026-12-15+01:00",
+ "procedureLegalBasis": {
+  "value": "32014L0024",
+  "listName": "legal-basis"
+ },
+ "noticeType": {
+  "value": "cn-standard",
+  "listName": "competition"
+ },
+ "noticeSubType": {
+  "value": "16",
+  "listName": "notice-subtype"
+ },
+ "noticeOfficialLanguages": [
+  {
+   "value": "DEU",
+   "listName": "eu-official-language"
+  }
+ ],
+ "organisation": [
+  {
+   "organisationIdentifier": [
+    {
+     "value": "09562-AMT30-61"
+    }
+   ],
+   "partyIdentification": "ORG-0001",
+   "organisationName": "Stadt Erlangen - Zentrale Vergabestelle",
+   "organisationPartName": "Zentrale Vergabestelle",
+   "address": {
+    "street": "Rathausplatz 1",
+    "city": "Erlangen",
+    "postCode": "91052",
+    "countrySubdivision": {
+     "value": "DE252",
+     "listName": "nuts"
+    },
+    "countryCode": {
+     "value": "DEU",
+     "listName": "country"
+    }
+   },
+   "contactPoint": {
+    "emailAddress": "submissionsstelle@stadt.erlangen.de",
+    "telephoneNumber": "+49 9131863131",
+    "faxNumber": "+49 913186773131"
+   },
+   "organisationContactInternetAddress": "https://vergabe.bayern.de"
+  },
+  {
+   "organisationIdentifier": [
+    {
+     "value": "09-0358002-61"
+    }
+   ],
+   "partyIdentification": "ORG-0002",
+   "organisationName": "Vergabekammer Nordbayern, Regierung von Mittelfranken",
+   "address": {
+    "street": "Promenade 27",
+    "city": "Ansbach",
+    "postCode": "91522",
+    "countrySubdivision": {
+     "value": "DE251",
+     "listName": "nuts"
+    },
+    "countryCode": {
+     "value": "DEU",
+     "listName": "country"
+    }
+   },
+   "contactPoint": {
+    "emailAddress": "vergabekammer.nordbayern@reg-mfr.bayern.de",
+    "telephoneNumber": "+49 981531277",
+    "faxNumber": "+49 981531837"
+   },
+   "organisationContactInternetAddress": "https://www.regierung.mittelfranken.bayern.de/"
+  },
+  {
+   "organisationIdentifier": [
+    {
+     "value": "09562-AMT24-79"
+    }
+   ],
+   "partyIdentification": "ORG-0004",
+   "organisationName": "Stadt Erlangen - Amt 24",
+   "organisationPartName": "Amt für Gebäudemanagement",
+   "address": {
+    "street": "Schuhstraße 40",
+    "city": "Erlangen",
+    "postCode": "91052",
+    "countrySubdivision": {
+     "value": "DE252",
+     "listName": "nuts"
+    },
+    "countryCode": {
+     "value": "DEU",
+     "listName": "country"
+    }
+   },
+   "contactPoint": {
+    "emailAddress": "submissionsstelle@stadt.erlangen.de",
+    "telephoneNumber": "+49 9131863131",
+    "faxNumber": "+49 913186773131"
+   },
+   "organisationContactInternetAddress": "https://erlangen.de/"
+  }
+ ],
+ "buyers": [
+  {
+   "organisationReference": "ORG-0001",
+   "awardingCpb": false,
+   "buyerLegalType": {
+    "value": "kommun-beh",
+    "listName": "buyer-legal-type"
+   },
+   "activityAuthority": {
+    "value": "gen-pub",
+    "listName": "authority-activity"
+   },
+   "buyerProfileURL": "https://vergabe.bayern.de",
+   "serviceProviderReference": "ORG-0004"
+  }
+ ],
+ "procedure": {
+  "procedureType": {
+   "value": "open",
+   "listName": "procurement-procedure-type"
+  },
+  "procedureAccelerated": false,
+  "germanLegalBasis": {
+   "value": "vob-a-eu",
+   "listName": "german-legal-basis"
+  }
+ },
+ "exclusionGroundsSources": [
+  {
+   "value": "epo-notice",
+   "listName": "exclusion-grounds-source"
+  },
+  {
+   "value": "epo-procurement-document",
+   "listName": "exclusion-grounds-source"
+  }
+ ],
+ "exclusionGrounds": [
+  {
+   "tendererRequirementType": {
+    "value": "nati-ground",
+    "listName": "exclusion-ground"
+   },
+   "descriptions": [
+    {
+     "value": "Es gelten die gesetzlichen Ausschlussvoraussetzungen nach §§ 123 bis 126 GWB. \nDer Bieter hat anzugeben, ob Ausschlussgründe nach §§ 123, 124 GWB vorliegen und...",
+     "languageId": "DEU"
+    }
+   ]
+  }
+ ],
+ "purpose": {
+  "mainNature": {
+   "value": "works",
+   "listName": "contract-nature"
+  },
+  "title": [
+   {
+    "value": "Innenausbau Tischler BTB und Wandbekleidung BTE 2.BA",
+    "languageId": "DEU"
+   }
+  ],
+  "description": [
+   {
+    "value": "- ca. 120 m² Akustikverkleidung Brettsperrholz-Paneel, Eiche furniert, Wand+Decke über Eck, einschl. Stahl-UK\t\t\t\t\n- ca. 15 m Einbaumöbel Sitzfläche+Rückenlehne,...",
+    "languageId": "DEU"
+   }
+  ],
+  "internalIdentifier": "3090-109_4_CBBE"
+ },
+ "classification": {
+  "mainClassificationCode": {
+   "value": "45420000",
+   "listName": "cpv"
+  },
+  "additionalClassificationCode": []
+ },
+ "placeOfPerformance": [
+  {
+   "placePerformanceCity": "Erlangen",
+   "placePerformancePostCode": "91052",
+   "placePerformanceCountrySubdivision": {
+    "value": "DE252",
+    "listName": "nuts"
+   },
+   "placePerformanceCountryCode": {
+    "value": "DEU",
+    "listName": "country"
+   }
+  }
+ ],
+ "additionalInformation": [
+  {
+   "value": "Der Bieter hat anzugeben, inwieweit sein Unternehmen einen Bezug zu Russland hat. Dafür ist die “Eigenerklärung Bezug Russland“ (FB 127/L127/III.127) auszufülle...",
+   "languageId": "DEU"
+  }
+ ],
+ "lots": [
+  {
+   "id": "LOT-0000",
+   "schemaName": "Lot",
+   "previousPlanning": [],
+   "purpose": {
+    "mainNature": {
+     "value": "works",
+     "listName": "contract-nature"
+    },
+    "title": [
+     {
+      "value": "Innenausbau Tischler BTB und Wandbekleidung BTE 2.BA",
+      "languageId": "DEU"
+     }
+    ],
+    "description": [
+     {
+      "value": "- ca. 120 m² Akustikverkleidung Brettsperrholz-Paneel, Eiche furniert, Wand+Decke über Eck, einschl. Stahl-UK\t\t\t\t\n- ca. 15 m Einbaumöbel Sitzfläche+Rückenlehne,...",
+      "languageId": "DEU"
+     }
+    ],
+    "internalIdentifier": "3090-109_4_CBBE",
+    "recurrence": false
+   },
+   "classification": {
+    "mainClassificationCode": {
+     "value": "45420000",
+     "listName": "cpv"
+    },
+    "additionalClassificationCode": []
+   },
+   "placeOfPerformance": [
+    {
+     "placePerformanceCity": "Erlangen",
+     "placePerformancePostCode": "91052",
+     "placePerformanceCountrySubdivision": {
+      "value": "DE252",
+      "listName": "nuts"
+     },
+     "placePerformanceCountryCode": {
+      "value": "DEU",
+      "listName": "country"
+     }
+    }
+   ],
+   "duration": {
+    "durationStartDate": "2027-02-25+01:00",
+    "durationEndDate": "2027-07-02+02:00"
+   },
+   "procurementDocuments": [
+    {
+     "id": {
+      "value": "306028"
+     },
+     "url": "https://www.meinauftrag.rib.de/public/DetailsByPlatformIdAndTenderId/platformId/1/tenderId/306028",
+     "restricted": false,
+     "officialLanguages": [
+      {
+       "value": "DEU",
+       "listName": "language"
+      }
+     ]
+    }
+   ],
+   "secondStage": {},
+   "selectionCriteriaSources": [
+    {
+     "value": "epo-notice",
+     "listName": "selection-criteria-source"
+    },
+    {
+     "value": "epo-procurement-document",
+     "listName": "selection-criteria-source"
+    }
+   ],
+   "selectionCriteria": [
+    {
+     "selectionCriteriaType": {
+      "value": "slc-stand-to-spec",
+      "listName": "selection-criterion"
+     },
+     "selectionCriteriaDescription": "https://my.vergabe.bayern.de/eignungskriterien.php?lv_id=306028\n\nDie Eignungskriterien und die geforderten Nachweise, Bescheinigungen sind in der Eigenerklärung..."
+    },
+    {
+     "selectionCriteriaType": {
+      "value": "slc-abil-ref-work",
+      "listName": "selection-criterion"
+     },
+     "selectionCriteriaDescription": "https://my.vergabe.bayern.de/eignungskriterien.php?lv_id=306028\n\nDie Eignungskriterien und die geforderten Nachweise, Bescheinigungen sind in der Eigenerklärung..."
+    },
+    {
+     "selectionCriteriaType": {
+      "value": "slc-abil-staff-yrly-avg-mp",
+      "listName": "selection-criterion"
+     },
+     "selectionCriteriaDescription": "https://my.vergabe.bayern.de/eignungskriterien.php?lv_id=306028\n\nDie Eignungskriterien und die geforderten Nachweise, Bescheinigungen sind in der Eigenerklärung..."
+    },
+    {
+     "selectionCriteriaType": {
+      "value": "slc-suit-reg-prof",
+      "listName": "selection-criterion"
+     },
+     "selectionCriteriaDescription": "https://my.vergabe.bayern.de/eignungskriterien.php?lv_id=306028\nDie Eignungskriterien und die geforderten Nachweise, Bescheinigungen sind in der Eigenerklärung..."
+    }
+   ],
+   "otherRequirements": {
+    "reservedParticipation": {
+     "value": "none",
+     "listName": "reserved-procurement"
+    },
+    "performingStaffQualification": {
+     "value": "not-requ",
+     "listName": "requirement-stage"
+    }
+   },
+   "contractTerms": {
+    "reservedExecution": {
+     "value": "no",
+     "listName": "reserved-execution"
+    },
+    "tendererLegalForm": true,
+    "tendererLegalFormDescription": "Eine Bietergemeinschaft hat mit ihrem Angebot eine Erklärung aller Mitglieder in Textform abzugeben,\n- in der die Bildung einer Arbeitsgemeinschaft im Auftragsf...",
+    "termsPerformance": "Siehe Vergabeunterlagen.",
+    "electronicOrdering": true,
+    "electronicInvoicing": {
+     "value": "allowed",
+     "listName": "einvoicing"
+    },
+    "electronicPayment": true
+   },
+   "techniques": {
+    "frameworkAgreement": {
+     "value": "none",
+     "listName": "framework-agreement"
+    },
+    "frameworkMaximumParticipants": false,
+    "dynamicPurchasingSystem": {
+     "value": "none",
+     "listName": "dps-usage"
+    },
+    "electronicAuction": false
+   },
+   "submissionTerms": {
+    "submissionElectronic": {
+     "value": "required",
+     "listName": "esubmission"
+    },
+    "submissionUrl": "https://www.meinauftrag.rib.de",
+    "submissionLanguage": [
+     {
+      "value": "DEU",
+      "listName": "language"
+     }
+    ],
+    "submissionElectronicCatalogue": {
+     "value": "not-allowed",
+     "listName": "ecatalog-submission"
+    },
+    "submissionElectronicSignature": {
+     "value": "false",
+     "listName": "esignature-submission"
+    },
+    "variants": {
+     "value": "not-allowed",
+     "listName": "permission"
+    },
+    "multipleTenders": false,
+    "deadlineReceiptTenders": "2027-01-14T11:00:00+01:00",
+    "tenderValidityDeadline": {
+     "value": 60.0,
+     "unitCode": {
+      "value": "DAY",
+      "listName": "timeperiod-bkms"
+     }
+    },
+    "additionalInformationDeadline": "2027-01-08T11:00:00+01:00",
+    "publicOpeningDate": "2027-01-14T11:00:00+01:00",
+    "publicOpeningDescription": "Nur Vertreter des Auftraggebers.",
+    "lateTendererInformation": {
+     "value": "late-all",
+     "listName": "missing-info-submission"
+    },
+    "lateTendererInformationDescription": "Unterlagen werden gem. § 16a EU VOB/A nachgefordert.",
+    "guaranteeRequired": true,
+    "guaranteeRequiredDescription": "Sicherheitsleistung für die Vertragserfüllung (§ 17 VOB/B)\nSoweit die Auftragssumme mindestens 250.000 Euro ohne Umsatzsteuer beträgt, ist Sicherheit für die Ve..."
+   },
+   "awardCriteria": {
+    "awardCriterion": [
+     {
+      "awardCriterionType": {
+       "value": "price",
+       "listName": "award-criterion-type"
+      },
+      "awardCriterionName": "Der Preis ist das einzige Zuschlagskriterium.",
+      "awardCriterionDescription": "Der Preis ist das einzige Zuschlagskriterium.",
+      "awardCriterionNumber": []
+     }
+    ]
+   },
+   "appealTerms": {
+    "appealInformationProviderReference": "ORG-0001",
+    "appealReceiverReference": "ORG-0002"
+   },
+   "additionalInformation": {
+    "suitableForSmes": true,
+    "gpaCoverage": true,
+    "suitableFor": [
+     {
+      "value": "other-sme",
+      "listName": "german-suitable-business-type"
+     }
+    ]
+   },
+   "communication": {
+    "toolName": "https://www.meinauftrag.rib.de",
+    "toolAtypicalUrl": "https://www.meinauftrag.rib.de",
+    "reviewDeadlineDescriptions": [
+     {
+      "value": "Der Nachprüfungsantrag ist nach § 160 Abs. 3 GWB unzulässig, soweit der Antragsteller den geltend gemachten Verstoß gegen Vergabevorschriften vor Einreichen des...",
+      "languageId": "DEU"
+     }
+    ]
+   },
+   "euFunds": {
+    "value": "no-eu-funds",
+    "listName": "eu-funded"
+   },
+   "strategicProcurement": {
+    "strategicProcurement": [
+     {
+      "value": "none",
+      "listName": "strategic-procurement"
+     }
+    ],
+    "cleanVehiclesDirective": false
+   },
+   "additionalInformationProviderReference": "ORG-0001",
+   "tenderEvaluatorReferences": [
+    "ORG-0004"
+   ],
+   "tenderRecipientReference": "ORG-0001"
+  }
+ ]
+}
