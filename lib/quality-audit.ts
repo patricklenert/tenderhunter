@@ -211,7 +211,7 @@ const collectDownloadHosts = () => db.execute(sql`
   FROM documents
   WHERE download_status IN ('failed', 'downloaded')
     AND updated_at > now() - interval '7 days'
-    AND url IS NOT NULL
+    AND url ~ '^[a-zA-Z]+://'
   GROUP BY 1
 `);
 
@@ -285,10 +285,12 @@ const collectSourceRuns = () => db.execute(sql`
   FROM (SELECT DISTINCT source_key FROM ok UNION SELECT DISTINCT source_key FROM public_source_runs) keys
   LEFT JOIN ok ON ok.source_key = keys.source_key
   LEFT JOIN LATERAL (
-    SELECT status AS last_status, finished_at AS last_finished_at
+    -- DESC NULLS FIRST bedient den Index (source_key, finished_at) rückwärts;
+    -- DESC NULLS LAST sortiert für Quellen mit Hunderttausenden Läufen alles.
+    SELECT status AS last_status, COALESCE(finished_at, started_at) AS last_finished_at
     FROM public_source_runs s
     WHERE s.source_key = keys.source_key
-    ORDER BY finished_at DESC NULLS LAST
+    ORDER BY finished_at DESC NULLS FIRST
     LIMIT 1
   ) last ON TRUE
   GROUP BY keys.source_key, last.last_status, last.last_finished_at
