@@ -1497,6 +1497,7 @@ export const recoverIncompleteTenderPipelines = async (limit = 50): Promise<numb
            WHERE terminal_cache_failure.type = 'cache_detail'
              AND terminal_cache_failure.status = 'failed'
               AND terminal_cache_failure.last_error ~* ${TERMINAL_CACHE_DETAIL_FAILURE_PATTERN}
+             AND terminal_cache_failure.last_error !~* ${TRANSIENT_CACHE_DETAIL_ERROR_PATTERN}
              AND terminal_cache_failure.payload ->> 'tender_id' = ${tenders.id}::text
              AND ${currentPipelineVersionSql("terminal_cache_failure")}
              AND NOT EXISTS (
@@ -2369,12 +2370,15 @@ const retryBlockedDetail = async (
 };
 
 const TERMINAL_CACHE_DETAIL_FAILURE_PATTERN = "(participation_required|login_required|navigation_page|403|404|not found|nicht gefunden)";
+// retryBlockedDetail's future-deadline throw embeds a terminal reason token
+// but is deliberately transient ("wird spaeter erneut versucht").
+const TRANSIENT_CACHE_DETAIL_ERROR_PATTERN = "vorübergehend";
 const TERMINAL_CACHE_DETAIL_FAILURE_REGEX = new RegExp(TERMINAL_CACHE_DETAIL_FAILURE_PATTERN, "iu");
+const TRANSIENT_CACHE_DETAIL_ERROR_REGEX = new RegExp(TRANSIENT_CACHE_DETAIL_ERROR_PATTERN, "iu");
 
 export const isTerminalCacheDetailFailure = (lastError: string | null | undefined): boolean =>
-  // "vorübergehend" marks retryBlockedDetail's future-deadline throw — that
-  // failure must stay retryable even though it embeds a terminal reason token.
-  Boolean(lastError && !/vorübergehend/i.test(lastError) && TERMINAL_CACHE_DETAIL_FAILURE_REGEX.test(lastError));
+  Boolean(lastError && !TRANSIENT_CACHE_DETAIL_ERROR_REGEX.test(lastError)
+    && TERMINAL_CACHE_DETAIL_FAILURE_REGEX.test(lastError));
 
 export const getAccessLimitedCacheResult = (
   tender: Pick<Tender, "title" | "metadataJson" | "rawText">,
