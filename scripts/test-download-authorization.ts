@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { resolveSafeStoredDocumentPath } from "../app/api/tenders/public/download/route";
+import { resolveSafeDocumentPath as resolveSafeStoredDocumentPath } from "../lib/api-v1/documents";
 
 const root = "/tmp/tenderhunter-object-store";
 assert.equal(resolveSafeStoredDocumentPath(root, "tenders/42/document.pdf"), `${root}/tenders/42/document.pdf`);

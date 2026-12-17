@@ -13,6 +13,9 @@ const nextConfig: NextConfig = {
     optimizePackageImports: ["@mui/material", "@mui/icons-material", "lucide-react"],
     cpus: 2,
   },
+  typescript: {
+    ignoreBuildErrors: process.env.NEXT_BUILD_IGNORE_TYPECHECK === "1",
+  },
 };
 
 export default nextConfig;

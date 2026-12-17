@@ -7,6 +7,7 @@ import { documents, tenderResources, tenders } from "@/lib/schema";
 import { settings } from "@/lib/config";
 import { normalizeResourceUrl } from "@/lib/resource-discovery";
 import { isHtmlContentType } from "@/lib/document-identity";
+import { resolveSafeDocumentPath } from "@/lib/api-v1/documents";
 import { ColdStorageError, ensureLocalStored } from "@/lib/object-store-cold";
 
 export const runtime = "nodejs";
@@ -19,21 +20,6 @@ const parsePositiveInt = (value: string | null): number | null => {
   if (!value || !/^\d+$/.test(value)) return null;
   const parsed = Number(value);
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
-};
-
-/** Resolve only relative paths below the configured object store. */
-export const resolveSafeStoredDocumentPath = (root: string, storagePath: string): string | null => {
-  if (!root || !storagePath || storagePath.includes("\0") || storagePath.includes("\\") || storagePath.split("/").includes("..") || path.isAbsolute(storagePath)) {
-    return null;
-  }
-
-  const resolvedRoot = path.resolve(root);
-  const resolvedPath = path.resolve(resolvedRoot, storagePath);
-  const relative = path.relative(resolvedRoot, resolvedPath);
-  if (!relative || relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
-    return null;
-  }
-  return resolvedPath;
 };
 
 const isPathInside = (root: string, candidate: string): boolean => {
@@ -127,7 +113,7 @@ const storedDocumentResponse = async (document: {
     return NextResponse.json({ error: "document is not available" }, { status: 404 });
   }
 
-  const resolved = resolveSafeStoredDocumentPath(settings.objectStorePath, document.storagePath);
+  const resolved = resolveSafeDocumentPath(settings.objectStorePath, document.storagePath);
   if (!resolved) return NextResponse.json({ error: "invalid document path" }, { status: 403 });
 
   let filePath: string;
