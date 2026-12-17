@@ -106,7 +106,10 @@
     "test:tender-criteria": "tsx scripts/test-tender-criteria.ts",
     "test:profile-match": "tsx scripts/test-profile-match.ts",
     "test:tender-dossier": "tsx scripts/test-tender-dossier.ts",
-    "db:push": "drizzle-kit push"
+    "db:push": "drizzle-kit push",
+    "test:api-v1": "tsx scripts/test-api-v1.ts",
+    "test:api-v1:http": "tsx scripts/test-api-v1-http.ts",
+    "ted:submission-dryrun": "tsx scripts/ted-submission-dryrun.ts"
   },
   "dependencies": {
     "@better-auth/core": "^1.6.11",
