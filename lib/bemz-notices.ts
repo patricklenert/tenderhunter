@@ -17,6 +17,7 @@ import { desc, eq, isNull, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { deriveBundesland } from "@/lib/bundesland";
 import { normalizeCpvCode } from "@/lib/cpv-codes";
+import { isEvergabePortalPageUrl } from "@/lib/resource-url";
 import { normalizeOeffentlicheVergabeTitle } from "@/lib/public-tender-scraper";
 import { bemzNotices, bemzState, type BemzNoticeRow, type NewBemzNotice } from "@/lib/schema";
 
@@ -549,7 +550,12 @@ export function deriveBemzNoticeFields(domain: BemzNoticeDomain): BemzDerivedFie
   const documents: string[] = [];
   const addDocument = (raw: unknown) => {
     const url = asText(raw).trim();
-    if (/^https?:\/\//i.test(url) && !documents.includes(url)) documents.push(url);
+    if (!/^https?:\/\//i.test(url) || documents.includes(url)) return;
+    // evergabe tenderdetails/tenderdocuments pages are portal pages, never
+    // files: they answer HTTP 400 to downloads and created an endless
+    // retry treadmill on these resources.
+    if (isEvergabePortalPageUrl(url)) return;
+    documents.push(url);
   };
   for (const lot of lots) {
     const submissionTerms = asRecord(lot.submissionTerms);

@@ -92,6 +92,18 @@ const GENERIC_PORTAL_NAVIGATION_LABELS = new Set([
 const GENERIC_FOOTER_PATH = /(?:^|\/)(?:vergabemarktplatz-(?:impressum|datenschutz|nutzungsbedingungen|kontakt)|impressum|datenschutz|datenschutzerklärung|datenschutzerklaerung|nutzungsbedingungen)(?:\.html?|\.do)?(?:\/|$)/i;
 const GENERIC_PORTAL_ROOT_PATH = /^\/?(?:VMPSatellite|VMPCenter)$/i;
 const GENERIC_SOCIAL_SHARE_PATH = /(?:^|\/)(?:sharer\/sharer\.php|intent\/tweet|sharing\/share-offsite)(?:\/|$)/i;
+const GENERIC_PORTAL_ASSET_PATH = /(?:^|\/)(?:site\.webmanifest|manifest\.json|favicon(?:\.[a-z0-9]+)?|apple-touch-icon[^/]*\.(?:png|jpg))$/i;
+
+/** evergabe-online tender/document portal pages: always HTML, never files — cross-session downloads answer HTTP 400. */
+export function isEvergabePortalPageUrl(value: string): boolean {
+  try {
+    const parsed = new URL(value);
+    if (!/(^|\.)evergabe-online\.de$/i.test(parsed.hostname)) return false;
+    return /^\/(?:tenderdetails|tenderdocuments)\.html$/i.test(parsed.pathname);
+  } catch {
+    return false;
+  }
+}
 const MV_PUBLIC_PROCUREMENT_INFO_LABELS = new Set([
   "informationen zur öffentlichen auftragsvergabe",
   "öffentliche auftragsvergabe",
@@ -213,7 +225,8 @@ export function isGenericPortalNavigationResource({
       || isOtherMvNavigationUrl(value, normalizedLabel))
     || paths.some((path) => GENERIC_FOOTER_PATH.test(path)
       || GENERIC_PORTAL_ROOT_PATH.test(path)
-      || GENERIC_SOCIAL_SHARE_PATH.test(path))
+      || GENERIC_SOCIAL_SHARE_PATH.test(path)
+      || GENERIC_PORTAL_ASSET_PATH.test(path))
     || urls.some(isServiceBundNavigationUrl)
     || urls.some(isBareRootUrl);
 }

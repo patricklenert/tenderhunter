@@ -38,6 +38,7 @@ import { buildSafeRequestHeaders, isDocumentTooLargeError } from "../lib/storage
 import { readResponseBodyBounded } from "../lib/firecrawl";
 import { decodeTextBuffer } from "../lib/text-normalization";
 import { deduplicateDocumentRows, documentIdentityKey, isHtmlContentType, isHtmlDocumentResource } from "../lib/document-identity";
+import { isEvergabePortalPageUrl, isGenericPortalNavigationResource } from "../lib/resource-url";
 import { deduplicateParsedDocuments } from "../lib/document-aggregation";
 import { shouldRefineDocumentRole } from "../lib/document-classifier";
 
@@ -210,9 +211,29 @@ const main = async (): Promise<void> => {
   );
 };
 
-assert.equal(isTerminalCacheDetailFailure("Detailseite vorübergehend nicht verfügbar (login_required)"), true);
+assert.equal(
+  isTerminalCacheDetailFailure("Detailseite vorübergehend nicht verfügbar (login_required)"),
+  false,
+  "retryBlockedDetail's future-deadline throw is transient even though it embeds a terminal reason",
+);
+assert.equal(isTerminalCacheDetailFailure("Detailseite abgelaufen oder entfernt (login_required)"), true);
 assert.equal(isTerminalCacheDetailFailure("Portal returned navigation_page without tender details"), true);
 assert.equal(isTerminalCacheDetailFailure("temporary network timeout"), false);
+assert.equal(isEvergabePortalPageUrl("https://www.evergabe-online.de/tenderdetails.html?id=914486"), true);
+assert.equal(isEvergabePortalPageUrl("https://www.evergabe-online.de/tenderdocuments.html?id=913727"), true);
+assert.equal(isEvergabePortalPageUrl("https://www.evergabe-online.de/Bekanntmachung.pdf?id=782682"), false);
+assert.equal(isEvergabePortalPageUrl("https://www.dtvp.de/Satellite/notice/CX/documents"), false);
+assert.equal(isEvergabePortalPageUrl("keine url"), false);
+assert.equal(
+  isGenericPortalNavigationResource({ url: "https://oeffentlichevergabe.de/ui/site.webmanifest?v=1.1", resourceType: "page" }),
+  true,
+  "portal asset chrome (webmanifest) must not become a resource",
+);
+assert.equal(
+  isGenericPortalNavigationResource({ url: "https://www.dtvp.de/Satellite/notice/CX/documents", resourceType: "document" }),
+  false,
+  "document-typed candidates stay fetchable",
+);
 assert.equal(isStoredDocumentFileMissing(process.execPath), false, "an existing file must not be refetched");
 assert.equal(isStoredDocumentFileMissing(process.cwd()), true, "a directory is not a stored document file");
 assert.equal(

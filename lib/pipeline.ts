@@ -1213,6 +1213,10 @@ const FAILED_PIPELINE_RECOVERY_COOLDOWN_MS = 60 * 60 * 1000;
  * time — ~24 wasted parse jobs per broken document per day.
  */
 const MAX_DOCUMENT_PARSE_ATTEMPTS = 5;
+// A resource download that keeps failing (portal pages that answer 400, dead
+// links) is retired like an exhausted document parse instead of retrying
+// forever through the hourly recovery scan (queue treadmill: bemz x evergabe).
+const MAX_RESOURCE_FETCH_ATTEMPTS = 5;
 
 /** A failed document still inside its bounded parse-retry budget. */
 const parseRetryableDocumentSql = sql`EXISTS (
@@ -2126,6 +2130,13 @@ const discoverTenderResources = async (
   // scrape already stores real external notice PDFs in metadata (pdf_urls).
   if (tender.sourceKey === "bund-rss") return metadataCandidates;
 
+  // BEMZ notice URLs are SPA routes hydrated from the local bemz_notices
+  // table (format=domain). Static/rendered discovery on them only harvests
+  // SPA-shell navigation junk (site.webmanifest etc.) and burns browser
+  // contexts; their real document candidates come from the eForms export in
+  // metadata (pdf_urls).
+  if (tender.sourceKey === "bemz") return metadataCandidates;
+
   const pageCandidates: ResourceCandidateRecord[] = [];
   let staticPageUrl = sourcePageUrl;
   let staticResources: DiscoveredResource[] = [];
@@ -2361,7 +2372,9 @@ const TERMINAL_CACHE_DETAIL_FAILURE_PATTERN = "(participation_required|login_req
 const TERMINAL_CACHE_DETAIL_FAILURE_REGEX = new RegExp(TERMINAL_CACHE_DETAIL_FAILURE_PATTERN, "iu");
 
 export const isTerminalCacheDetailFailure = (lastError: string | null | undefined): boolean =>
-  Boolean(lastError && TERMINAL_CACHE_DETAIL_FAILURE_REGEX.test(lastError));
+  // "vorübergehend" marks retryBlockedDetail's future-deadline throw — that
+  // failure must stay retryable even though it embeds a terminal reason token.
+  Boolean(lastError && !/vorübergehend/i.test(lastError) && TERMINAL_CACHE_DETAIL_FAILURE_REGEX.test(lastError));
 
 export const getAccessLimitedCacheResult = (
   tender: Pick<Tender, "title" | "metadataJson" | "rawText">,
@@ -2759,7 +2772,7 @@ const upsertTenderResource = async (
   tenderId: number,
   candidate: ResourceCandidateRecord,
   database: TenderPipelineDatabase = db,
-): Promise<{ id: number; status: string }> => {
+): Promise<{ id: number; status: string; attempts: number }> => {
   const rows = await database
     .insert(tenderResources)
     .values({
@@ -2789,12 +2802,19 @@ const upsertTenderResource = async (
         method: candidate.method,
         contentType: candidate.contentType,
         contentDisposition: candidate.contentDisposition,
-        status: candidate.method === "GET" ? "pending" : "skipped",
-        errorMessage: candidate.method === "GET" ? null : "Nur sichere GET-Ressourcen werden automatisch geladen.",
+        // Terminal resource decisions (skipped: HTML-/Portalantwort, non-GET,
+        // permanent failure) must survive re-discovery — resetting them to
+        // pending resurrects retired resources on every refresh bucket.
+        status: candidate.method === "GET"
+          ? sql`CASE WHEN ${tenderResources.status} = 'skipped' THEN 'skipped' ELSE 'pending' END`
+          : "skipped",
+        errorMessage: candidate.method === "GET"
+          ? sql`CASE WHEN ${tenderResources.status} = 'skipped' THEN ${tenderResources.errorMessage} ELSE NULL END`
+          : "Nur sichere GET-Ressourcen werden automatisch geladen.",
         updatedAt: new Date(),
       },
     })
-    .returning({ id: tenderResources.id, status: tenderResources.status });
+    .returning({ id: tenderResources.id, status: tenderResources.status, attempts: tenderResources.attempts });
   return rows[0];
 };
 
@@ -2844,7 +2864,7 @@ const runFetchDocuments = async (payload: Record<string, JsonValue>): Promise<Re
   if (!await ensureCurrentPipelineVersion(tenderId, payload)) {
     return { skipped: true, reason: "veraltete Tender-Version" };
   }
-  const resourceRows = new Map<string, { id: number; status: string }>();
+  const resourceRows = new Map<string, { id: number; status: string; attempts: number }>();
   for (const candidate of candidates) {
     if (!await ensureCurrentPipelineVersion(tenderId, payload)) {
       return { skipped: true, reason: "veraltete Tender-Version" };
@@ -2991,7 +3011,11 @@ const runFetchDocuments = async (payload: Record<string, JsonValue>): Promise<Re
       resource.status = "downloaded";
     } catch (error) {
       const message = error instanceof Error ? error.message : "unbekannter Downloadfehler";
-      const permanentUnavailable = isPermanentResourceFailure(message);
+      // The attempt was counted when marking the resource downloading; once the
+      // bounded budget is exhausted the failure is treated as permanent so the
+      // recovery scan stops re-enqueueing a doomed download every hour.
+      const permanentUnavailable = isPermanentResourceFailure(message)
+        || resource.attempts + 1 >= MAX_RESOURCE_FETCH_ATTEMPTS;
       if (!permanentUnavailable) failedResources += 1;
       const persistedFailure = await withCurrentPipelineVersion(tenderId, payload, async (tx) => {
         await upsertFailedDocument(tenderId, candidate, classified, message, existingDocuments, tx);
