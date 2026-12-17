@@ -4194,12 +4194,28 @@ const runCacheDetail = async (payload: Record<string, JsonValue>): Promise<Recor
     cpv: result.cpvCodes ?? result.cpv_codes,
   });
 
+  const existingStructured = await db
+    .select({ jsonBlob: structuredData.jsonBlob, confidence: structuredData.confidence })
+    .from(structuredData)
+    .where(eq(structuredData.tenderId, tenderId))
+    .limit(1);
+
   const resultAccessPage = detectAccessPage(
     `${String(result.title ?? "")} ${String(result.description ?? "")} ${String(result.scope ?? "")}`,
     { title: tender.title ?? undefined, url: sourceUrl },
   );
   if (resultAccessPage.blocked) {
     console.warn(`[cache-detail] Blockiertes Ergebnis fuer Tender ${tenderId} (${resultAccessPage.reason})`);
+    // The metadata-grounded fallback result can be thin enough to read like an
+    // access page (e.g. only a title containing "Kategorie"), while the
+    // tender's real content already lives in raw_text/structured_data.
+    // Throwing the transient retryBlockedDetail error here turned those
+    // tenders into an hourly failure treadmill — keep the existing
+    // structure instead of waiting on a page that will not change.
+    if (existingStructured.length > 0) {
+      console.info(`[cache-detail] Behalte existierende Struktur fuer Tender ${tenderId}, Ergebnis nicht gemerged`);
+      return { detail_cached: false, kept_existing_structured: true };
+    }
     if (!await retryBlockedDetail(tender, resultAccessPage, payload)) {
       return { skipped: true, reason: "veraltete Tender-Version" };
     }
@@ -4208,11 +4224,6 @@ const runCacheDetail = async (payload: Record<string, JsonValue>): Promise<Recor
   // Merge cache_detail result into existing structured_data instead of overwriting.
   // This preserves the rich nested structure from structure_tender (hard_facts, decision_relevant, procurement)
   // while enriching it with the cache_detail's flatter data (description, requirements, scope, etc.).
-  const existingStructured = await db
-    .select({ jsonBlob: structuredData.jsonBlob, confidence: structuredData.confidence })
-    .from(structuredData)
-    .where(eq(structuredData.tenderId, tenderId))
-    .limit(1);
 
   let mergedBlob: Record<string, unknown>;
   let mergedConfidence: number;
