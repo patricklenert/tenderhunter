@@ -60,8 +60,14 @@ export async function GET(request: Request, { params }: Params): Promise<Respons
     return json({ error: "HTML-Seiten werden nicht als Datei ausgeliefert" }, { status: 415 });
   }
 
-  const safePath = resolveSafeDocumentPath(settings.objectStorePath, document.storagePath);
-  if (!safePath) return json({ error: "Ungueltiger Speicherpfad" }, { status: 403 });
+  const cacheRootRaw = process.env.COLD_HYDRATION_CACHE_PATH?.trim();
+  const allowedRoots = cacheRootRaw && path.resolve(cacheRootRaw) !== settings.objectStorePath
+    ? [settings.objectStorePath, path.resolve(cacheRootRaw)]
+    : [settings.objectStorePath];
+  const safePaths = allowedRoots
+    .map((root) => resolveSafeDocumentPath(root, document.storagePath))
+    .filter((candidate): candidate is string => candidate !== null);
+  if (safePaths.length === 0) return json({ error: "Ungueltiger Speicherpfad" }, { status: 403 });
 
   let filePath: string;
   try {
@@ -76,7 +82,7 @@ export async function GET(request: Request, { params }: Params): Promise<Respons
     return json({ error: cold ? "Cold Storage nicht erreichbar" : "Dokumentdatei fehlt" }, { status: cold ? 503 : 404 });
   }
 
-  if (path.resolve(filePath) !== safePath && !isPathInside(settings.objectStorePath, filePath)) {
+  if (!safePaths.some((candidate) => path.resolve(candidate) === path.resolve(filePath))) {
     return json({ error: "Ungueltiger Speicherpfad" }, { status: 403 });
   }
 
@@ -89,9 +95,11 @@ export async function GET(request: Request, { params }: Params): Promise<Respons
   if (!stat.isFile()) return json({ error: "Dokumentdatei fehlt" }, { status: 404 });
   if (stat.size > MAX_FILE_BYTES) return json({ error: "Datei zu gross" }, { status: 413 });
 
-  const rootRealPath = await fs.promises.realpath(settings.objectStorePath).catch(() => path.resolve(settings.objectStorePath));
+  const allowedRealRoots = await Promise.all(
+    allowedRoots.map((root) => fs.promises.realpath(root).catch(() => null)),
+  );
   const fileRealPath = await fs.promises.realpath(filePath).catch(() => null);
-  if (!fileRealPath || !isPathInside(rootRealPath, fileRealPath)) {
+  if (!fileRealPath || !allowedRealRoots.some((root) => root && isPathInside(root, fileRealPath))) {
     return json({ error: "Ungueltiger Speicherpfad" }, { status: 403 });
   }
 

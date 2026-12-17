@@ -47,26 +47,32 @@ const coldBucket = (): string => process.env.COLD_S3_BUCKET ?? "tender-cold";
 
 const hydrationEnabled = (): boolean => process.env.COLD_HYDRATION_ENABLED !== "0";
 
-/** Mirror of the download-route guard: only relative paths inside the object store. */
-const safeAbsoluteFromStored = (storagePath: string): string | null => {
+/** Optional writable cache for hydrated archives while the object store stays read-only. */
+const hydrationCacheRoot = (): string => {
+  const configured = process.env.COLD_HYDRATION_CACHE_PATH?.trim();
+  return configured ? path.resolve(configured) : settings.objectStorePath;
+};
+
+const safeAbsoluteFromStored = (storagePath: string, root: string): string | null => {
   if (!storagePath || storagePath.includes("\0") || storagePath.includes("\\") || path.isAbsolute(storagePath)) {
     return null;
   }
   const segments = storagePath.split("/");
   if (segments.some((segment) => segment === "..")) return null;
   if (segments.length < 2) return null;
-  return path.join(settings.objectStorePath, ...segments);
+  return path.join(root, ...segments);
 };
 
 const parseColdKey = (
   storagePath: string,
-): { segment: string; id: string; absolute: string } | null => {
-  const absolute = safeAbsoluteFromStored(storagePath);
-  if (!absolute) return null;
+): { segment: string; id: string; absolute: string; cacheAbsolute: string } | null => {
+  const absolute = safeAbsoluteFromStored(storagePath, settings.objectStorePath);
+  const cacheAbsolute = safeAbsoluteFromStored(storagePath, hydrationCacheRoot());
+  if (!absolute || !cacheAbsolute) return null;
   const [segment, id] = storagePath.split("/");
   if (!COLD_SEGMENTS.has(segment)) return null;
   if (!/^[\w .-]{1,64}$/.test(id) || id === "." || id === "..") return null;
-  return { segment, id, absolute };
+  return { segment, id, absolute, cacheAbsolute };
 };
 
 const archiveKey = (segment: string, id: string): string => `${segment}/${id}.tar.zst`;
@@ -194,20 +200,23 @@ const waitOrTimeoutLock = async (lockDir: string): Promise<void> => {
  * Datei lokal nicht existiert. Gibt sonst den absoluten Pfad unverändert zurück.
  */
 export const ensureLocalStored = async (storagePath: string): Promise<string> => {
+  const cacheRoot = hydrationCacheRoot();
   const fallback = path.join(settings.objectStorePath, storagePath);
   const cold = parseColdKey(storagePath);
   if (!cold || !hydrationEnabled()) return fallback;
 
-  const { segment, id, absolute } = cold;
+  const { segment, id, absolute, cacheAbsolute } = cold;
   if (fs.existsSync(absolute)) return absolute;
+  if (cacheAbsolute !== absolute && fs.existsSync(cacheAbsolute)) return cacheAbsolute;
 
-  const lockDir = path.join(settings.objectStorePath, ".cold-hydrating", `${segment}-${id}`);
+  const lockDir = path.join(cacheRoot, ".cold-hydrating", `${segment}-${id}`);
   const temporaryDir = fs.mkdtempSync(path.join("/tmp", "cold-hydrate-"));
   const archiveFile = path.join(temporaryDir, `${id}.tar.zst`);
   try {
     await waitOrTimeoutLock(lockDir);
     try {
       if (fs.existsSync(absolute)) return absolute;
+      if (fs.existsSync(cacheAbsolute)) return cacheAbsolute;
       await coldClient().fGetObject(coldBucket(), archiveKey(segment, id), archiveFile);
       const sidecar = await downloadSidecar(segment, id);
       if (sidecar) {
@@ -219,21 +228,21 @@ export const ensureLocalStored = async (storagePath: string): Promise<string> =>
         validateMembers(members, id, sidecar);
       }
       // Archive members are relative to the segment folder (e.g. tenders/),
-      // so extraction targets objectStorePath/<segment>.
-      const segmentDir = path.join(settings.objectStorePath, segment);
+      // so extraction targets <cacheRoot>/<segment>.
+      const segmentDir = path.join(cacheRoot, segment);
       fs.mkdirSync(segmentDir, { recursive: true });
       await runTar(["--zstd", "-xf", archiveFile, "-C", segmentDir, "--no-same-owner", "--no-same-permissions"]);
       // Directory lookups in the huge tenders/ folder can lag briefly behind
       // the tar exit code; retry the existence check a few times.
-      let hydrated = fs.existsSync(absolute);
+      let hydrated = fs.existsSync(cacheAbsolute);
       for (let attempt = 0; !hydrated && attempt < 10; attempt += 1) {
         await new Promise((resolve) => setTimeout(resolve, 200));
-        hydrated = fs.existsSync(absolute);
+        hydrated = fs.existsSync(cacheAbsolute);
       }
       if (!hydrated) {
         throw new ColdStorageError(`Hydration abgeschlossen, Datei fehlt weiterhin: ${storagePath}`);
       }
-      return absolute;
+      return cacheAbsolute;
     } finally {
       releaseLock(lockDir);
     }
