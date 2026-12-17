@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { getIndexableCpvCategoryKeys, getTenderContext, hasCpvCode, hasIndexableCpvContent, type TenderSitemapRow } from "../app/sitemap";
+import { getIndexableCpvCategoryKeys, getTenderContext, hasCpvCode, hasIndexableCpvContent, hasIndexableTenderDetail, type TenderSitemapRow } from "../app/sitemap";
 import { getCanonicalTenderSlug } from "../lib/tender-canonical";
 
 const row: TenderSitemapRow = {
@@ -27,6 +27,18 @@ assert.equal(hasCpvCode(context, "34100000"), true);
 assert.equal(hasCpvCode(context, "90911000"), false);
 assert.equal(hasIndexableCpvContent(context), true);
 assert.equal(hasIndexableCpvContent(getTenderContext({ ...row, rawText: "   " })), false);
+
+// SEO: thin detail rows must stay out of the sitemap (GSC "Discovered –
+// currently not indexed" systemic cause: sitemap advertised thin detail URLs).
+assert.equal(hasIndexableTenderDetail(row), false, "short rawText is thin detail content");
+assert.equal(hasIndexableTenderDetail({ ...row, rawText: "x".repeat(499) }), false);
+assert.equal(hasIndexableTenderDetail({ ...row, rawText: "x".repeat(500) }), true, "500 chars reach the thin-content threshold");
+assert.equal(hasIndexableTenderDetail({ ...row, rawText: null }), false);
+assert.match(
+  readFileSync("app/sitemap.ts", "utf8"),
+  /if \(!hasIndexableTenderDetail\(row\)\) continue;/,
+  "thin detail rows must be skipped in the sitemap detail loop",
+);
 
 const cpvCategoryKeys = getIndexableCpvCategoryKeys([
   context,

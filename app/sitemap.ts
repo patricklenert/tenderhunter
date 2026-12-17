@@ -103,6 +103,19 @@ export function hasIndexableCpvContent(row: TenderContext): boolean {
   return Boolean(row.rawText?.trim());
 }
 
+/**
+ * SEO: Detail URLs below this amount of scraped main text are thin content and
+ * stay out of the sitemap. They remain reachable through listings and internal
+ * links, but Google should not be mass-pointed at them (GSC
+ * "Discovered – currently not indexed": the sitemap previously advertised
+ * ~9,700 URLs of which ~2,800 detail rows carried under 500 characters).
+ */
+export const TENDER_DETAIL_MIN_RAW_TEXT_CHARS = 500;
+
+export function hasIndexableTenderDetail(row: Pick<TenderSitemapRow, "rawText">): boolean {
+  return Boolean(row.rawText && row.rawText.trim().length >= TENDER_DETAIL_MIN_RAW_TEXT_CHARS);
+}
+
 /** Pre-index CPV/category pairs once instead of scanning every tender for each pair. */
 export function getIndexableCpvCategoryKeys(rows: TenderContext[]): Set<string> {
   const keys = new Set<string>();
@@ -421,6 +434,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
 
   for (const row of contexts) {
+    // SEO: thin detail rows stay out of the sitemap (reachable via listings)
+    if (!hasIndexableTenderDetail(row)) continue;
     const slug = getCanonicalTenderSlug(
       row.slug,
       row.title,
