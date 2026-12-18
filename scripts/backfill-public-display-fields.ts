@@ -138,7 +138,10 @@ const repairDescriptionMarkdown = (metadata: JsonRecord): { changed: boolean; re
       const validate = labelValidator[match[1]] ?? normalizePublicDisplayCandidate;
       const normalized = validate(match[2].trim());
       if (!normalized) return null;
-      return labelValidator[match[1]] ? `- **${match[1]}:** ${normalized}` : line;
+      // Auch Content-Bullets werden auf den normalisierten Wert umgeschrieben:
+      // klebende Heading-Reste ("… 4200 m \#\#Erstellen …") und Entities werden
+      // repariert statt erhalten. Ein sauberer Wert bleibt byte-identisch.
+      return `- **${match[1]}:** ${normalized}`;
     })
     .filter((line): line is string => line !== null)
     .join("\n");

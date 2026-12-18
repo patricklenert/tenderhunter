@@ -853,6 +853,10 @@ for (const invalidLocation of [
   "94469 Deggendorf Bayern Karte anschauen Hinweis: service.bund.de",
   "hat die Postleitzahl 30625.",
   "Postleitzahl 30625",
+  ".",
+  "..",
+  "...",
+  "…",
   "Ort",
   "Ort:",
   "Standort:",
@@ -894,6 +898,36 @@ for (const label of portalActionLabels) {
     || projectedLabelFallback.location !== "55116 Mainz") {
     throw new Error(`Portalaktion wurde als Zusammenfassung/Standort akzeptiert oder blockiert den Fallback: ${label}`);
   }
+}
+// Glued Markdown-Heading-Reste mitten im Fließtext ("… 4200 m ##Erstellen der
+// Werk- und Montageplanung") werden repariert statt den Kandidaten zu
+// verwerfen — reine `##`-Zeilen und reine `##`-Werte fallen weiter durch.
+const gluedHeadingPrefix = "Sanierung des Gebäudes, wesentliche Ausführungsarbeiten sind: - 3 ASP für Heizung und Raumlufttechnik - Datenleitung ca. 7000 m";
+const gluedHeadingSuffix = "Erstellen der Werk- und Montageplanung - optional: Wartungsvertrag (wird nach Abnahme gesondert beauftragt)";
+const gluedHeadingRepaired = `${gluedHeadingPrefix} ${gluedHeadingSuffix}`;
+for (const gluedVariant of [
+  `${gluedHeadingPrefix} ##${gluedHeadingSuffix}`,
+  `${gluedHeadingPrefix} \\#\\#${gluedHeadingSuffix}`,
+]) {
+  const normalizedGlued = normalizePublicDisplayCandidate(gluedVariant);
+  if (normalizedGlued !== gluedHeadingRepaired) {
+    throw new Error(`Klebender Markdown-Heading-Rest wurde nicht repariert: ${JSON.stringify(normalizedGlued)}`);
+  }
+}
+// Heading-Rest mit Leerzeichen ("m ## Erstellen …") bleibt unter der
+// bestehenden Inline-Heading-Logik verworfen und blockiert keinen Fallback.
+if (normalizePublicDisplayCandidate(`${gluedHeadingPrefix} ## ${gluedHeadingSuffix}`) !== null) {
+  throw new Error("Inline-Heading mit Leerzeichen wurde nicht mehr verworfen");
+}
+if (normalizePublicDisplayCandidate("Entwicklung in C# und TypeScript mit React") === null) {
+  throw new Error("C#-Prosa wurde durch die Heading-Rest-Reparatur beschädigt");
+}
+const gluedHeadingProjection = projectPublicDisplayFields({
+  title: "Sanierung Otfried-Müller-Haus",
+  summary: [`${gluedHeadingPrefix} ##${gluedHeadingSuffix}`, cleanText],
+});
+if (gluedHeadingProjection.summary !== gluedHeadingRepaired) {
+  throw new Error("Klebender Heading-Rest blockierte die Zusammenfassung oder den Fallback");
 }
 const inlineMarkdownCandidates = [
   "[Lieferung von Schulungsmaterial](https://example.test)",

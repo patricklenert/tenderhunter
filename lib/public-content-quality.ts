@@ -99,7 +99,9 @@ const isPublicNavTabToken = (value: string): boolean => {
 const STANDALONE_PORTAL_LABEL = /^(?:anmelden|anmeldung|registrieren|registrierung|login|log\s*in|sign\s*in|alle ausschreibungen)[.!:…]*$/iu;
 const STANDALONE_FORM_LABEL = /^formblatt\s+\d+$/iu;
 
-const PLACEHOLDER = /^(?:n\/?a|na|n\.\s*a\.|k\.?\s*a\.|tbd|unknown|unbekannt|vergessen\??|nicht bekannt|nicht verfuegbar|nicht verfügbar|entfaellt|entfällt|entfallen|zweck|null|undefined|leer|nicht angegeben|keine angabe|\?+|siehe(?:\s+(?:oben|unten|anhang|anlagen|unterlagen|leistungsbeschreibung|ausschreibung|bekanntmachung|vergabeunterlagen))?(?:\s+[a-z]\))?[.!?…]*|wird nachgereicht|[-–—]+)$/iu;
+// Reine Punkt-/Ellipsen-Läufe (".", "..", "...", "…") sind Portal-Platzhalter
+// für fehlende Werte ("Leistungsort: .") — nie ein brauchbarer Anzeige-Wert.
+const PLACEHOLDER = /^(?:n\/?a|na|n\.\s*a\.|k\.?\s*a\.|tbd|unknown|unbekannt|vergessen\??|nicht bekannt|nicht verfuegbar|nicht verfügbar|entfaellt|entfällt|entfallen|zweck|null|undefined|leer|nicht angegeben|keine angabe|\?+|siehe(?:\s+(?:oben|unten|anhang|anlagen|unterlagen|leistungsbeschreibung|ausschreibung|bekanntmachung|vergabeunterlagen))?(?:\s+[a-z]\))?[.!?…]*|wird nachgereicht|[-–—]+|\.{1,3}|…+)$/iu;
 const FIELD_ONLY_ARTIFACT = /^(?:sart\b|verfahrensart|verfahren|auftraggeber|vergabestelle|auftragsgegenstand|leistungsumfang|leistungsort|erfüllungsort|ausführungsort|angebotsfrist|teilnahmefrist)\s*:/iu;
 const CLIENT_FIELD_LABEL = /^(?:sart|verfahrensart|verfahren|auftraggeber|vergabestelle)\s*:?[\s-]*$/iu;
 // Nackte Feld-Labels (mit/ohne Doppelpunkt) sind nie brauchbare Anzeige-Werte,
@@ -617,6 +619,18 @@ const stripMarkdownHeadingLines = (value: string): string =>
     .join("\n")
     .trim();
 
+// Portal-/PDF-Quellen kleben Markdown-Heading-Reste ohne Trennung an den
+// Fließtext ("… 4200 m ##Erstellen der Werk- und Montageplanung", escapte
+// Builder-Varianten "… 4200 m \#\#Erstellen …"). Ein `#`-Run nach Whitespace
+// ist in deutscher Ausschreibungsprosa nie Inhalt — der Run wird als Rest
+// entfernt, der Text dahinter bleibt erhalten (Reparatur statt Verwerfen, damit
+// valide Zusammenfassungen nicht ganz fallen). Headings mit Leerzeichen nach
+// dem Run ("## Kurzinfo") bleiben unter der bestehenden Zeilen-/Inline-Logik,
+// ein `#` nach Buchstabe ("C#") bleibt unangetastet.
+const stripGluedMarkdownHeadingTokens = (value: string): string => value
+  .replace(/(?<=^|\s)(?:\\#){2,}(?=\S)/gmu, "")
+  .replace(/(?<=\s)#+(?=\S)/gmu, "");
+
 // Some portals glue the end of a navigation label to the procedure value,
 // e.g. "Offenes Verfahren (sangaben)". These fragments are not procedure
 // facts; only the exact known trailing forms may be removed.
@@ -888,7 +902,8 @@ const normalizePublicDisplayCandidateInternal = (value: unknown, allowInlineMark
   const decoded = repairPublicEncoding(decodePublicHtmlEntities(value))
     .replace(/\u00ad/g, "")
     .trim();
-  const withoutMarkdownHeadings = stripMarkdownHeadingLines(decoded);
+  const withoutGluedHeadings = stripGluedMarkdownHeadingTokens(decoded);
+  const withoutMarkdownHeadings = stripMarkdownHeadingLines(withoutGluedHeadings);
   if (!withoutMarkdownHeadings
     || isMarkdownRemnant(withoutMarkdownHeadings)
     || INTERNAL_DOCUMENT_MARKERS.test(decoded)
