@@ -854,7 +854,7 @@ for (const invalidLocation of [
   "hat die Postleitzahl 30625.",
   "Postleitzahl 30625",
   ".",
-  "..",
+  "..", "....", "..... …", ". . .",
   "...",
   "…",
   "Ort",
