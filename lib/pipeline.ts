@@ -2138,6 +2138,16 @@ const discoverTenderResources = async (
   // metadata (pdf_urls).
   if (tender.sourceKey === "bemz") return metadataCandidates;
 
+  // deutsche-eVergabe (evergabe-de) lists its tenders via the JSON API. The
+  // linked Dashboard_off URL is the same client-side shell the bayern-api
+  // guard below already skips: page-based discovery there harvests only
+  // login/register links and CLDR i18n JSON files (0 real documents across
+  // 585 tenders) while every rendered attempt averaged ~185 s of browser
+  // slot time and starved the shared worker pool for hours. Documents for
+  // these tenders, when they exist, arrive via the oeffentlichevergabe.de
+  // enrichment into metadata pdf_urls and stay discoverable below.
+  if (tender.sourceKey === "evergabe-de") return metadataCandidates;
+
   const pageCandidates: ResourceCandidateRecord[] = [];
   let staticPageUrl = sourcePageUrl;
   let staticResources: DiscoveredResource[] = [];
