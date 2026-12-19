@@ -3905,20 +3905,15 @@ const runCacheDetail = async (payload: Record<string, JsonValue>): Promise<Recor
           }
         }
 
-        // If enrichment found a public portal URL, update the tender's source URL
+        // If enrichment found a public portal URL, expose it via the result's
+        // sourceUrl (display fallback), but DO NOT rewrite tenders.url: the
+        // sweeping sources re-upsert the tender under their own source URL, so
+        // a rewritten url made every re-seen look like a change — version bump,
+        // deleted analysis, full pipeline re-run, next rewrite — a loop.
         const portalUrl = oeffDetails.portalUrl;
         if (portalUrl) {
           console.log(`[cache-detail] Oeffentl. Portal-URL: ${portalUrl.slice(0, 80)}`);
           result.sourceUrl = portalUrl;
-          try {
-            const updated = await withCurrentPipelineVersion(tenderId, payload, async (tx) => {
-              await tx.update(tenders).set({ url: portalUrl, updatedAt: new Date() })
-                .where(eq(tenders.id, tenderId));
-            });
-            if (!updated.current) return { skipped: true, reason: "veraltete Tender-Version" };
-          } catch (e) {
-            console.warn("[cache-detail] Portal-URL Update fehlgeschlagen:", e);
-          }
         }
       }
     } catch (error) {
