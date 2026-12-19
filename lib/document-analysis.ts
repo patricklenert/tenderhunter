@@ -5,6 +5,7 @@ import {
   isPdfFormBoilerplate,
   isPdfFormBoilerplateFragment,
   isPopulatedTenderNotice,
+  normalizePublicDisplayCandidate,
 } from "./public-content-quality";
 
 export type DocumentCoverageStatus = "complete" | "partial" | "unknown" | "blocked";
@@ -141,7 +142,10 @@ const quoteFromText = (text: string, patterns: RegExp[]): { quote: string; page:
         const quote = normalizedQuote.length > 420
           ? normalizedQuote.slice(0, 420).replace(/\s+\S*$/, "").trim()
           : normalizedQuote;
-        if (quote.length >= 20 && !isPdfFormBoilerplateFragment(quote)) {
+        // Belegzitate sind bewusst verbatim — aber unbrauchbare Portal-/Form-
+        // Fragmente (Navigation, Login-Wall, Mojibake, Markdown-Reste) werden
+        // als Kandidat verworfen, statt sie als „Beleg" anzuzeigen.
+        if (quote.length >= 20 && !isPdfFormBoilerplateFragment(quote) && normalizePublicDisplayCandidate(quote) !== null) {
           return { quote: quote.slice(0, 420), page: page.page };
         }
         if (match[0].length === 0) globalPattern.lastIndex += 1;
@@ -276,6 +280,8 @@ export const withEvidenceValues = (
   ...analysis,
   evidence: analysis.evidence.map((evidence) => ({
     ...evidence,
-    value: values[evidence.field] ?? evidence.value,
+    value: values[evidence.field] === undefined || values[evidence.field] === null
+      ? evidence.value
+      : normalizePublicDisplayCandidate(values[evidence.field]),
   })),
 });

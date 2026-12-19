@@ -5684,7 +5684,9 @@ const promoteHydratedBemzNotices = async (): Promise<{
       }
 
       const locationRaw = [row.buyerCity, derived.land ?? row.land].filter(Boolean).join(", ");
-      const client = projectPublicDisplayFields({ title, client: buyer }).client || buyer;
+      // Kein unvalidierter ||-Fallback: schlägt die Validierung fehl, bleibt
+      // das Feld null und die UI zeigt den neutralen Fallback.
+      const client = projectPublicDisplayFields({ title, client: buyer }).client;
       const display = projectPublicDisplayFields({
         title,
         client,
@@ -5692,10 +5694,10 @@ const promoteHydratedBemzNotices = async (): Promise<{
         summary: [derived.description, derived.lotDescription],
       });
       const location = display.location || null;
-      const description = display.description || derived.description || "";
+      const description = display.description || "";
       const procedure = pickValidatedPublicProcedure(derived.procedureType) || null;
       const scope = normalizePublicDisplayCandidate(derived.lotDescription) ?? null;
-      const referenceNumber = row.procedureIdentifier ?? null;
+      const referenceNumber = pickValidatedPublicCandidate(row.procedureIdentifier) || null;
       const estimatedValue = derived.value === null
         ? null
         : `${derived.value.toLocaleString("de-DE")} ${derived.currency ?? "EUR"}`;

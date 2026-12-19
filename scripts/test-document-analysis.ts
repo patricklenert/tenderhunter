@@ -138,6 +138,34 @@ assert.ok(mixedTemplateAnalysis.evidence.every((evidence) => !/fortgeschrittener
 const enriched = withEvidenceValues(analysis, { deadline: "15.08.2026" });
 assert.equal(enriched.evidence.find((evidence) => evidence.field === "deadline")?.value, "15.08.2026");
 
+// Unbrauchbare Fallback-Werte (Markdown-Reste, Portalnavigation) dürfen nicht
+// als scheinbar gültige Anzeige gespeichert werden.
+const enrichedGarbage = withEvidenceValues(analysis, {
+  scope: "##",
+  deadline: "- Verfahren - - - Lose - Ergebnisse - Verträge - - - -",
+});
+assert.equal(enrichedGarbage.evidence.find((evidence) => evidence.field === "scope")?.value, null);
+assert.equal(enrichedGarbage.evidence.find((evidence) => evidence.field === "deadline")?.value, null);
+// Null/undefiniert lässt den vorhandenen Wert unverändert (bestehendes Verhalten).
+const enrichedValidScope = withEvidenceValues(analysis, { scope: "Rodungsarbeiten Umfang ca. 3.000 m2" });
+assert.equal(enrichedValidScope.evidence.find((evidence) => evidence.field === "scope")?.value, "Rodungsarbeiten Umfang ca. 3.000 m2");
+const enrichedNullKeepsExisting = withEvidenceValues(enrichedValidScope, { scope: null });
+assert.equal(enrichedNullKeepsExisting.evidence.find((evidence) => evidence.field === "scope")?.value, "Rodungsarbeiten Umfang ca. 3.000 m2");
+
+// Belegzitate: Portalnavigation / Login-Wall darf nicht als „Beleg" erscheinen.
+const wallQuoteAnalysis = buildDocumentAnalysis([{
+  id: 11,
+  role: "bekanntmachung",
+  parseStatus: "parsed",
+  downloadStatus: "downloaded",
+  errorMessage: null,
+  extractedText: "Registrieren Sie sich, um die vollständige Leistungsbeschreibung einzusehen. Melden Sie sich an, um Zugriff auf die Vergabeunterlagen zu erhalten. Art der Leistung: Melden Sie sich bitte an, damit Sie Zugriff auf die Ausschreibungsdetails erhalten. Bitte melden Sie sich an, um das Vergabeverfahren zu starten. Anmeldung erforderlich, um die Ausschreibungsunterlagen anzusehen.",
+  pageCount: 1,
+  roleConfidence: 0.9,
+}]);
+assert.ok(!wallQuoteAnalysis.evidence.some((evidence) => /zugriff auf die vergabeunterlagen/iu.test(evidence.quote)),
+  "ein Belegzitat aus einer Login-/Teilnahme-Wand darf nicht erscheinen");
+
 const partial = buildDocumentAnalysis([
   {
     id: 3,
