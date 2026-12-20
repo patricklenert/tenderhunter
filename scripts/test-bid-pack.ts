@@ -57,6 +57,7 @@ const run = async () => {
     url: `https://bid-pack-${suffix}.example.test/tender`,
     title: "Softwareplattform für öffentliche Verwaltung",
     deadlineAt: new Date("2026-09-30T12:00:00.000Z"),
+    qualityStatus: "qualified",
   }).returning({ id: tenders.id });
   tenderId = tender[0].id;
 
@@ -110,6 +111,8 @@ const run = async () => {
   assert.equal(first.requirements.length, 4);
   assert.equal(first.tasks.length, 2);
   assert.equal(first.requirements.filter((item) => item.isMandatory).length, 3);
+  assert.ok(first.strategy.rules.some((rule) => rule.includes("keine Optionen")));
+  assert.ok(first.strategy.formalChecks.some((check) => check.includes("Formfehler-Check")));
 
   const second = await createBidPack({ userId, trackedTenderId });
   assert.equal(second.id, first.id, "creation must be idempotent");
