@@ -4,9 +4,18 @@ import {
   tedApiLocalizedString,
   tedApiGermanStrings,
   tedApiNoticeToTender,
+  tedApiListingQuery,
 } from "../lib/public-tender-scraper";
 import { parseDeadlineDate } from "../lib/date-utils";
 import assert from "node:assert";
+
+// tedApiListingQuery: the sort clause must live in the query — the API ignores
+// a body-level "sortOrder" and then returns the window oldest-first, so the
+// freshest notices would wait for a full ascending walk.
+const tedQuery = tedApiListingQuery("20261206");
+assert.ok(tedQuery.includes("place-of-performance=DEU"), "country filter missing");
+assert.ok(tedQuery.includes("publication-date>=20261206"), "window filter missing");
+assert.ok(/SORT BY publication-date DESC\s*$/.test(tedQuery), `sort clause missing or not terminal: ${tedQuery}`);
 
 // parseTedApiListing: valid numbers kept, junk dropped, dedupe, total + notices carried.
 const tedListing = parseTedApiListing({

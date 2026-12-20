@@ -2441,17 +2441,27 @@ export function parseTedApiListing(payload: TedApiSearchResponse): TedApiListing
   return { ids, total: Number(payload.totalNoticeCount ?? 0), notices };
 }
 
+/**
+ * Expert query for the TED DE window. The sort MUST live in the query string:
+ * the search API silently ignores a body-level "sortOrder" (verified live
+ * 2026-12-20 — unknown body properties are dropped), so without the clause the
+ * result is oldest-first and the freshest notices wait for a full ~73-page
+ * ascending walk. Exported for tests.
+ */
+export function tedApiListingQuery(publishedFromYyyymmdd: string): string {
+  return `place-of-performance=DEU AND publication-date>=${publishedFromYyyymmdd} SORT BY publication-date DESC`;
+}
+
 async function fetchTedApiListingPage(pageNumber: number, publishedFromYyyymmdd: string): Promise<TedApiListingPage> {
   const resp = await fetch("https://api.ted.europa.eu/v3/notices/search", {
     method: "POST",
     headers: { "Content-Type": "application/json", "Accept": "application/json" },
     signal: AbortSignal.timeout(30000),
     body: JSON.stringify({
-      query: `place-of-performance=DEU AND publication-date>=${publishedFromYyyymmdd}`,
+      query: tedApiListingQuery(publishedFromYyyymmdd),
       limit: 100,
       page: pageNumber,
       fields: TED_API_LISTING_FIELDS,
-      sortOrder: ["publication-date DESC"],
     }),
   });
   if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
@@ -5064,7 +5074,11 @@ async function scrapeSachsenAnhalt(cursor: PublicSourceCursor | null): Promise<P
       pendingDetails,
       pagesFetched,
       paginationStrategy: "sachsen-anhalt-snapshot",
-      listedCount: unseenRows.length,
+      // Count the rows the portal actually listed: a stable snapshot (every
+      // row already processed) must report a listed sweep, otherwise the run
+      // is misclassified as an unexpectedly empty portal and fails in a
+      // backoff loop.
+      listedCount: rows.length,
       detailAttempted: pendingRun.detailAttempted + detailRun.detailAttempted,
       detailFailed: pendingRun.detailFailed + detailRun.detailFailed,
       extra: { highWater: nextHighWater, nextUrl, snapshotComplete: !hasMore },
@@ -6252,7 +6266,10 @@ async function scrapeBundRss(cursor: PublicSourceCursor | null): Promise<PublicS
       pendingDetails,
       pagesFetched: items.length > 0 ? 1 : 0,
       paginationStrategy: "bund-rss-high-water",
-      listedCount: detailRefs.length,
+      // The feed listed `items` entries even when none are newer than the
+      // high water mark; counting only new detail refs would misclassify the
+      // quiet state as an unexpectedly empty portal (backoff failure loop).
+      listedCount: items.length,
       detailAttempted: pendingRun.detailAttempted + detailRun.detailAttempted,
       detailFailed: pendingRun.detailFailed + detailRun.detailFailed,
       extra: { highWater: newestKey ?? "", snapshot },
