@@ -46,6 +46,8 @@ export interface SmallVendorSignals {
   isAnu: boolean;
   isFrameworkOrGu: boolean;
   isHardwareOrLicenceOnly: boolean;
+  isProjectBusiness: boolean;
+  isPriceDrivenCommodity: boolean;
   isItDomain: "strong" | "weak" | "none";
   isLot: boolean;
   mandatoryDocumentCount: number;
@@ -150,7 +152,7 @@ export const extractSmallVendorSignals = (title: string, structured: unknown): S
   const domainText = [titleLower, scopeLower, summaryLower].join(" \n ");
 
   const priceWeightPct = extractPriceWeightPct(procurement, awardCriteria);
-  const qualityWeightHint = extractQualityWeightHint(procurement);
+  const qualityWeightHint = extractQualityWeightHint(procurement, awardCriteria);
 
   let revenueMinEur: number | null = null;
   for (const pattern of REVENUE_PATTERNS) {
@@ -219,6 +221,17 @@ export const extractSmallVendorSignals = (title: string, structured: unknown): S
   const devWorkInTitle = /(entwicklung|programmierung|implementierung|konzeption|integration|anpassung|migration|wartung|pflege|betrieb|schulung|api|schnittstelle)/i.test(titleLower);
   const isHardwareOrLicenceOnly = (hardwareOnly || (procurementTitle && !devWorkInTitle)) && !/softwareentwicklung|software-?entwicklung|webentwicklung|app(?:-|\s)?entwicklung|programmierung/i.test(titleLower);
 
+  // Project business (development, concepts, integration, consulting) is where
+  // small software vendors win on understanding and quality. Commodity
+  // procurement (hardware, licences, infrastructure, managed services) is
+  // usually decided on price (Interview Maxim Abrams, 2026-12-14).
+  const projectWorkInText = /(entwicklung|programmierung|implementierung|konzeption|integration|schnittstelle|\bapi\b|automatisierung|digitalisierung|beratung|software-?(?:entwicklung|lösung)|web(?:anwendung|entwicklung|portal)|app(?:-|\s)?entwicklung|künstliche intelligenz|ki-?(?:lösung|system|projekt|anwendung)|\bllm\b|maschinelles lernen|machine learning|prototyp|mvp)/i.test(domainText);
+  const commodityWorkInText = /(hardware|infrastruktur|netzwerk(?:technik)?|firewall|managed[ -]?services?|rechenzentrum|endgeräte|gerätebeschaffung|lizenz(?:en|beschaffung)?|softwarelizenzen)/i.test(domainText + " " + barrierLower);
+  const isProjectBusiness = projectWorkInText || /entwicklung|programmierung|implementierung|konzeption|integration|anpassung|migration|wartung|pflege|schulung|\bapi\b|schnittstelle/i.test(titleLower);
+  const isPriceDrivenCommodity = !isProjectBusiness
+    && (isHardwareOrLicenceOnly || commodityWorkInText)
+    && (isHardwareOrLicenceOnly || (priceWeightPct ?? 0) >= 50 || (qualityWeightHint ?? 0) < 20);
+
   const cpvCodes = asStringArray(procurement.cpv_codes);
   const cpvPrefixes = cpvCodes.map((code) => code.replace(/\D/g, ""));
   const cpvIt = cpvPrefixes.some((code) => code.startsWith("72") || code.startsWith("48"));
@@ -261,6 +274,8 @@ export const extractSmallVendorSignals = (title: string, structured: unknown): S
     isAnu,
     isFrameworkOrGu,
     isHardwareOrLicenceOnly,
+    isProjectBusiness,
+    isPriceDrivenCommodity,
     isItDomain,
     isLot,
     mandatoryDocumentCount: mandatoryDocuments.length,
@@ -296,7 +311,7 @@ const extractPriceWeightPct = (procurement: LooseRecord, awardCriteria: string[]
   return null;
 };
 
-const extractQualityWeightHint = (procurement: LooseRecord): number | null => {
+const extractQualityWeightHint = (procurement: LooseRecord, awardCriteria: string[]): number | null => {
   const detailed = Array.isArray(procurement.award_criteria_detailed) ? procurement.award_criteria_detailed : [];
   const entries = detailed
     .map((item) => {
@@ -308,9 +323,19 @@ const extractQualityWeightHint = (procurement: LooseRecord): number | null => {
     })
     .filter((entry) => entry.criterion);
 
-  const qualityEntry = entries.find((entry) => /qualität|qualitaet|konzept|leistung|qualität des angebots/i.test(entry.criterion) && entry.weight !== null);
-  if (qualityEntry && qualityEntry.weight !== null) {
-    return normalizeWeight(qualityEntry.weight, entries);
+  const qualityEntries = entries.filter((entry) =>
+    entry.weight !== null && !/preis|kosten|money|price/i.test(entry.criterion));
+  if (qualityEntries.length > 0) {
+    const qualityTotal = qualityEntries.reduce((sum, entry) => sum + (entry.weight ?? 0), 0);
+    return normalizeWeight(qualityTotal, entries);
+  }
+
+  for (const criterion of awardCriteria) {
+    const match = criterion.match(/(?:qualität|qualitaet|konzept|leistung|projektmanagement|zusammenarbeit|methode)[^0-9%]{0,40}?(\d{1,3})\s*%/i);
+    if (match) {
+      const value = Number.parseInt(match[1], 10);
+      if (value >= 0 && value <= 100) return value;
+    }
   }
   return null;
 };
@@ -324,13 +349,25 @@ const normalizeWeight = (weight: number, entries: Array<{ weight: number | null 
   return Math.round(weight);
 };
 
-const scorePriceWeighting = (priceWeightPct: number | null): number => {
-  if (priceWeightPct === null) return 0.35;
-  if (priceWeightPct >= 90) return 1;
-  if (priceWeightPct >= 70) return 0.9;
-  if (priceWeightPct >= 50) return 0.6;
-  if (priceWeightPct >= 40) return 0.4;
-  return 0.15;
+// Factor name kept for API compatibility: it now measures how attractive the
+// award criteria are for a quality-oriented small vendor, not the price weight
+// itself. Quality/concept weighting is positive; pure price fights and
+// commodity procurement are negative.
+const scorePriceWeighting = (signals: SmallVendorSignals): number => {
+  if (signals.isPriceDrivenCommodity) return 0.1;
+  const quality = signals.qualityWeightHint;
+  if (quality !== null) {
+    if (quality >= 50) return 1;
+    if (quality >= 30) return 0.75;
+    if (quality >= 20) return 0.55;
+    return 0.35;
+  }
+  const price = signals.priceWeightPct;
+  if (price === null) return 0.35;
+  if (price >= 90) return 0.2;
+  if (price >= 70) return 0.35;
+  if (price >= 50) return 0.5;
+  return 0.65;
 };
 
 const scoreSizeFit = (signals: SmallVendorSignals): number => {
@@ -364,7 +401,7 @@ const scoreSizeFit = (signals: SmallVendorSignals): number => {
 
 export const computeSmallVendorFit = (signals: SmallVendorSignals): SmallVendorFit => {
   const techFit = signals.isItDomain === "strong" ? 1 : signals.isItDomain === "weak" ? 0.55 : 0.05;
-  const priceWeighting = scorePriceWeighting(signals.priceWeightPct);
+  const priceWeighting = scorePriceWeighting(signals);
   const sizeFit = scoreSizeFit(signals);
   const remoteFit = signals.mandatoryOnSite ? 0.25 : signals.remoteFriendly ? 1 : 0.65;
 
@@ -472,6 +509,14 @@ export const computeSmallVendorFit = (signals: SmallVendorSignals): SmallVendorF
   if (killReasons.length > 0) {
     fit = Math.min(fit, 20);
   }
+  if (signals.isPriceDrivenCommodity) {
+    fit = Math.min(fit, 45);
+  }
+  // Pure price fights are not the playing field a small quality vendor should
+  // chase; keep them out of the "hohe Passung" highlight threshold.
+  if (signals.priceWeightPct !== null && signals.priceWeightPct >= 90 && (signals.qualityWeightHint ?? 0) < 20) {
+    fit = Math.min(fit, 65);
+  }
 
   return {
     fit: Math.round(Math.max(0, Math.min(100, fit))),
@@ -495,6 +540,11 @@ const formatEur = (value: number): string => {
 export const deriveBadges = (signals: SmallVendorSignals, fit: number): string[] => {
   const badges: string[] = [];
   if (signals.isItDomain !== "none") badges.push("IT / Software");
+  if (signals.isPriceDrivenCommodity) badges.push("Preisgetriebenes Geschäft");
+  else if (signals.isProjectBusiness) badges.push("Projektgeschäft");
+  if (signals.qualityWeightHint !== null && signals.qualityWeightHint >= 20) {
+    badges.push(`Qualitäts-/Konzeptwertung ${signals.qualityWeightHint} %`);
+  }
   if (signals.priceWeightPct !== null && signals.priceWeightPct >= 90) badges.push(`Preis ${signals.priceWeightPct} %`);
   else if (signals.priceWeightPct !== null && signals.priceWeightPct >= 70) badges.push(`Preis hoch (${signals.priceWeightPct} %)`);
   if (signals.revenueMinEur === null) badges.push("Kein Mindestumsatz erkannt");
@@ -528,10 +578,23 @@ export const buildSmallVendorExplanation = (
 ): { why: string[]; risks: string[] } => {
   const why: string[] = [];
 
-  if (signals.priceWeightPct !== null) {
-    why.push(`Zuschlagskriterium Preis ist mit ${signals.priceWeightPct} % gewichtet — gute Chance für ein preislich attraktives Angebot.`);
-  } else {
-    why.push("Die Preisgewichtung ist nicht explizit dokumentiert — Details vorab prüfen.");
+  if (!signals.isPriceDrivenCommodity) {
+    if (signals.qualityWeightHint !== null && signals.qualityWeightHint >= 20) {
+      why.push(`Qualitäts-/Konzeptwertung ${signals.qualityWeightHint} % — Projektgeschäft, in dem Verständnis, Methodik und Zusammenarbeit zählen.`);
+    } else if (signals.priceWeightPct !== null) {
+      if (signals.priceWeightPct >= 90) {
+        why.push(`Preis ist mit ${signals.priceWeightPct} % das einzige erkennbare Zuschlagskriterium — nur als Preiswettbewerb verfolgen.`);
+      } else if (signals.priceWeightPct >= 70) {
+        why.push(`Preis ist mit ${signals.priceWeightPct} % hoch gewichtet — Qualitätsvorteile wirken nur begrenzt.`);
+      } else {
+        why.push(`Preis ist mit ${signals.priceWeightPct} % gewichtet — ausreichend Raum für Qualität und Konzept.`);
+      }
+    } else {
+      why.push("Die Preis- und Qualitätsgewichtung ist nicht explizit dokumentiert — Details vorab prüfen.");
+    }
+  }
+  if (signals.isProjectBusiness) {
+    why.push("Projektgeschäft: Im Software-/KI-Projekt zählen Verständnis, Methodik, Projektmanagement und Zusammenarbeit — nicht der niedrigste Preis.");
   }
   if (signals.isItDomain === "strong") {
     why.push("Klare Software-/IT-Leistung — passt zum Leistungsspektrum eines spezialisierten Entwicklungsunternehmens.");
@@ -545,7 +608,7 @@ export const buildSmallVendorExplanation = (
     why.push("Keine Mindestumsatz-, Referenz- oder Mitarbeiterzahl-Anforderungen erkennbar.");
   }
   if (signals.subcontractingAllowed === true || signals.suitabilityLeaseAllowed) {
-    why.push("Nachunternehmer-/Eignungsleihelösungen sind zulässig — Kapazitäten flexibel skallierbar.");
+    why.push("Nachunternehmer-/Eignungsleihelösungen sind zulässig — Kapazitäten flexibel skalierbar.");
   }
   if (signals.personalReferencesOk) {
     why.push("Persönliche Expertenreferenzen sind zulässig.");
@@ -554,10 +617,19 @@ export const buildSmallVendorExplanation = (
     why.push("Remote-Ausführung ist erkennbar möglich.");
   }
   if (fitResult.barrierNotes.length === 0 && fitResult.killReasons.length === 0) {
-    why.push("Insgesamt geringe formale Eignungshürden — Fokus liegt auf Preis und fachlicher Passung.");
+    why.push("Insgesamt geringe formale Eignungshürden — Fokus liegt auf Verständnis, Angebotsqualität und fachlicher Passung.");
   }
 
   const risks: string[] = [...fitResult.killReasons, ...fitResult.barrierNotes];
+  if (signals.isPriceDrivenCommodity && !signals.isHardwareOrLicenceOnly) {
+    risks.push("Preisgetriebene Beschaffung (Hardware/Lizenzen/Infrastruktur/Managed Service) — Qualität wird kaum bewertet; für Qualitätsanbieter unattraktiv.");
+  }
+  if (!signals.isPriceDrivenCommodity
+    && signals.priceWeightPct !== null
+    && signals.priceWeightPct >= 90
+    && (signals.qualityWeightHint ?? 0) < 20) {
+    risks.push(`Preis dominiert (${signals.priceWeightPct} %) — das Angebot wird fast ausschließlich über den Preis entschieden; ein Qualitätskonzept bringt kaum Punkte.`);
+  }
   if (signals.isFrameworkOrGu) {
     risks.push("Rahmenvertrag/Generalunternehmer-Struktur — hohen Koordinationsaufwand prüfen.");
   }
@@ -588,6 +660,9 @@ export const analyzeTenderForSmallVendor = (title: string, structured: unknown):
 export interface SmallVendorCompact {
   fit: number;
   priceWeightPct: number | null;
+  qualityWeightPct?: number | null;
+  isProjectBusiness?: boolean;
+  isPriceDrivenCommodity?: boolean;
   lowEntryBarrier: boolean;
   remoteFriendly: boolean;
   isItDomain: boolean;
@@ -597,6 +672,9 @@ export interface SmallVendorCompact {
 export const toCompact = (analysis: SmallVendorAnalysis): SmallVendorCompact => ({
   fit: analysis.fit,
   priceWeightPct: analysis.signals.priceWeightPct,
+  qualityWeightPct: analysis.signals.qualityWeightHint,
+  isProjectBusiness: analysis.signals.isProjectBusiness,
+  isPriceDrivenCommodity: analysis.signals.isPriceDrivenCommodity,
   lowEntryBarrier: !analysis.signals.securityClearance
     && analysis.signals.revenueMinEur === null
     && analysis.signals.referenceCountMin === null
@@ -610,6 +688,11 @@ export const toCompact = (analysis: SmallVendorAnalysis): SmallVendorCompact => 
 export const deriveCompactBadges = (compact: SmallVendorCompact): string[] => {
   const badges: string[] = [];
   if (compact.isItDomain) badges.push("IT / Software");
+  if (compact.isPriceDrivenCommodity) badges.push("Preisgetriebenes Geschäft");
+  else if (compact.isProjectBusiness) badges.push("Projektgeschäft");
+  if (typeof compact.qualityWeightPct === "number" && compact.qualityWeightPct >= 20) {
+    badges.push(`Qualitäts-/Konzeptwertung ${compact.qualityWeightPct} %`);
+  }
   if (compact.priceWeightPct !== null && compact.priceWeightPct >= 90) badges.push(`Preis ${compact.priceWeightPct} %`);
   else if (compact.priceWeightPct !== null && compact.priceWeightPct >= 70) badges.push(`Preis hoch (${compact.priceWeightPct} %)`);
   if (compact.lowEntryBarrier) badges.push("Keine erkannten Einstiegshürden");

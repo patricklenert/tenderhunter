@@ -19,6 +19,7 @@ import {
 } from "@mui/material";
 import { PaywallPanel } from "@/components/billing/PaywallPanel";
 import type { BidPackDecisionStatus, BidPackRequirementStatus, BidPackTaskStatus } from "@/lib/bid-pack-types";
+import type { BidStrategy } from "@/lib/bid-strategy";
 
 interface BidPackRequirement {
   id: number;
@@ -87,6 +88,7 @@ interface BidPackItem {
   };
   requirements: BidPackRequirement[];
   tasks: BidPackTask[];
+  strategy?: BidStrategy | null;
 }
 
 interface BidPackResponse {
@@ -615,6 +617,43 @@ export function BidPackPanel({ companyId, tenderId, trackedTenderId, onCreated }
             </Box>
           </Stack>
         </Paper>
+
+        {pack.strategy && (
+          <Paper variant="outlined" sx={{ p: 2 }}>
+            <Stack spacing={1.5}>
+              <Stack direction="row" spacing={1} alignItems="center">
+                <ShieldCheck size={17} />
+                <Typography variant="subtitle2" fontWeight={700}>Angebotsstrategie</Typography>
+              </Stack>
+              <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.6 }}>
+                {pack.strategy.positioning}
+              </Typography>
+              {pack.strategy.warnings.map((warning) => (
+                <Alert key={warning} severity="warning" sx={{ py: 0.25 }}>{warning}</Alert>
+              ))}
+              <Box>
+                <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>Regeln für das Konzept</Typography>
+                <Box component="ul" sx={{ m: 0, mt: 0.5, pl: 2.25, color: "text.secondary" }}>
+                  {pack.strategy.rules.map((rule) => (
+                    <li key={rule}>
+                      <Typography variant="body2" sx={{ lineHeight: 1.55 }}>{rule}</Typography>
+                    </li>
+                  ))}
+                </Box>
+              </Box>
+              <Box>
+                <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>Formfehler-Check</Typography>
+                <Box component="ul" sx={{ m: 0, mt: 0.5, pl: 2.25, color: "text.secondary" }}>
+                  {pack.strategy.formalChecks.map((item) => (
+                    <li key={item}>
+                      <Typography variant="body2" sx={{ lineHeight: 1.55 }}>{item}</Typography>
+                    </li>
+                  ))}
+                </Box>
+              </Box>
+            </Stack>
+          </Paper>
+        )}
 
         <Paper variant="outlined" sx={{ p: 2 }}>
           <Stack spacing={1.5}>

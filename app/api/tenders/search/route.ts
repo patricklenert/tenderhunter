@@ -117,6 +117,9 @@ export async function GET(request: Request): Promise<Response> {
         ? {
             fit: hit.smallVendorFit ?? 0,
             priceWeightPct: hit.priceWeightPct,
+            qualityWeightPct: hit.qualityWeightPct ?? null,
+            isProjectBusiness: hit.isProjectBusiness ?? false,
+            isPriceDrivenCommodity: hit.isPriceDrivenCommodity ?? false,
             lowEntryBarrier: hit.lowEntryBarrier,
             remoteFriendly: hit.remoteFriendly,
             isItDomain: hit.isItDomain,

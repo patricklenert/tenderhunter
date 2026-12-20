@@ -844,7 +844,7 @@ Eine gute Ausschreibung zeichnet sich durch präzise Leistungsbeschreibung, fair
     datePublished: "2025-07-04",
     dateModified: "2025-07-04",
     relatedCategories: ["Bauarbeiten", "IT-Dienstleistungen", "Facility Management"],
-    relatedArticles: ["wie-funktioniert-ausschreibung", "oeffentliche-auftraege-finden", "ausschreibung-muster"],
+    relatedArticles: ["wie-funktioniert-ausschreibung", "oeffentliche-auftraege-finden", "ausschreibung-muster", "angebotskonzept-schreiben"],
     howToSteps: [
       { name: "Passende Ausschreibungen finden", text: "Durchsuchen Sie regelmäßig DTVP, TED und evergabe nach passenden Aufträgen. Nutzen Sie KI-Tools wie Tenderhunter, um relevante Ausschreibungen frühzeitig zu erkennen." },
       { name: "Ausschreibungsunterlagen sorgfältig lesen", text: "Lesen Sie die Leistungsbeschreibung vollständig. Prüfen Sie Zuschlagskriterien, Eignungsanforderungen und Formalien — Fehler führen zum Ausschluss." },
@@ -902,7 +902,7 @@ Bei öffentlichen Ausschreibungen entscheidet meist der Preis — aber nicht imm
 - Investieren Sie in ein überzeugendes Qualitätskonzept
 - Dokumentieren Sie Referenzen, Zertifikate und besondere Qualifikationen
 
-**Tipp:** Bei Preis-Plus-Qualität-Vergaben lohnt es sich, mehr in Qualität zu investieren — der Preisvorteil eines Konkurrenten kann durch bessere Qualität ausgeglichen werden.
+**Tipp:** Bei Preis-Plus-Qualität-Vergaben lohnt es sich, mehr in Qualität zu investieren — der Preisvorteil eines Konkurrenten kann durch bessere Qualität ausgeglichen werden. Bei Software- und Projektleistungen entscheiden oft Verständnis, Methodik, Projektmanagement und Zusammenarbeit; preisgetrieben sind vor allem einfache Hardware-, Lizenz- und Infrastrukturbeschaffungen.
 
 ## Tipp 5: Referenzen und Nachweise strategisch auswählen
 
@@ -930,6 +930,8 @@ In der vorgesehenen Frage- und Angebotsfrist können Bieter Fragen stellen. Nutz
 - Stellen Sie Fragen zu unklaren Anforderungen
 - Fragen Sie nach technischen Details, die in der Leistungsbeschreibung fehlen
 - Relevante Antworten müssen nach dem anwendbaren Vergaberecht gleichbehandlungs- und transparent bereitgestellt werden
+
+**Wichtig für das Angebotskonzept:** Bieterfragen gehören in das vorgesehene Frageverfahren. Im Konzept selbst stellen Sie keine Fragen an den Auftraggeber und bieten keine Optionslisten an — dort geben Sie einen begründeten Lösungsweg vor und formulieren offene Punkte als selbst gesetzte Annahme.
 
 ## Tipp 8: Nachverhandlungen vorbereiten
 
@@ -1131,7 +1133,7 @@ Das Nachprüfungsverfahren ist ein starkes Instrument für Bieter bei Vergabefeh
     datePublished: "2026-07-05",
     dateModified: "2026-10-20",
     relatedCategories: ["Bauarbeiten", "IT-Dienstleistungen", "Facility Management", "Lieferung"],
-    relatedArticles: ["wie-funktioniert-ausschreibung", "ausschreibung-gewinnen", "vob-vergabe"],
+    relatedArticles: ["wie-funktioniert-ausschreibung", "ausschreibung-gewinnen", "vob-vergabe", "angebotskonzept-schreiben"],
     relatedGlossaryTerms: ["angebot", "vergabeunterlagen", "e-vergabe", "eignungskriterien", "zuschlagskriterien", "nachforderung-unterlagen", "leistungsbeschreibung", "vob-a", "vob-a-eu", "uvgo"],
     howToSteps: [
       { name: "Bekanntmachung und Unterlagen prüfen", text: "Prüfen Sie Leistungsbeschreibung, Lose, Vertragsbedingungen, Zuschlagskriterien, Frist und Übermittlungsweg. Berücksichtigen Sie Antworten auf Bieterfragen und Änderungen der Vergabestelle." },
@@ -1159,7 +1161,7 @@ Beantworten Sie die Leistungsbeschreibung vollständig und nutzen Sie die vorgeg
 
 Kalkulieren Sie auf Grundlage Ihrer tatsächlichen Kosten, der ausgeschriebenen Leistung, der Laufzeit und der verlangten Preisstruktur. Es gibt keine verlässliche, branchenweit gültige Standardmarge. Berücksichtigen Sie gesetzliche, tarifliche und landesrechtliche Vorgaben, soweit sie für den konkreten Auftrag gelten. In einem Verfahren nach VgV kann ein ungewöhnlich niedriger Preis eine Aufklärung nach § 60 VgV auslösen; ein niedriger Preis führt nicht ohne Prüfung automatisch zum Ausschluss.
 
-Der Zuschlag richtet sich nach den vorab bekannt gemachten Zuschlagskriterien. Das kann der Preis allein sein oder das beste Preis-Leistungs-Verhältnis anhand der veröffentlichten Kriterien. Zusätzliche Qualitätsversprechen oder Nachweise helfen nur, wenn sie zulässig sind und nach diesen Kriterien bewertet werden.
+Der Zuschlag richtet sich nach den vorab bekannt gemachten Zuschlagskriterien. Das kann der Preis allein sein oder das beste Preis-Leistungs-Verhältnis anhand der veröffentlichten Kriterien. Zusätzliche Qualitätsversprechen oder Nachweise helfen nur, wenn sie zulässig sind und nach diesen Kriterien bewertet werden. Für die inhaltliche Gestaltung des Konzepts gilt: Anforderungen in den Worten des Auftraggebers spiegeln, einen begründeten Lösungsweg vorgeben und im Konzept keine Fragen an den Auftraggeber stellen oder Optionslisten anbieten.
 
 ## Form, Signatur und elektronische Abgabe
 
@@ -1716,6 +1718,96 @@ Tenderhunter bietet eine KI-gestützte Alternative zu herkömmlichen Vergabeport
 
 Die Wahl des richtigen Vergabeportals hängt von der Branche, der Unternehmensgröße und den Zielmärkten ab. Für die meisten deutschen Unternehmen empfiehlt sich die Kombination aus DTVP für die Suche und evergabe für die Angebotstellung. Wer EU-weit tätig ist, sollte zusätzlich TED nutzen. Tenderhunter bietet als KI-gestützte Alternative eine intelligente Ergänzung zu den klassischen Portalen.
 `,
+  },
+  "angebotskonzept-schreiben": {
+    slug: "angebotskonzept-schreiben",
+    title: "Angebotskonzept schreiben: Was Entscheider wirklich lesen wollen",
+    description:
+      "So überzeugen Sie in öffentlichen IT-Ausschreibungen: Anforderungen in den Worten des Auftraggebers spiegeln, einen Lösungsweg vorgeben, keine Fragen oder Optionen anbieten, Beratung einplanen und Preis-Mythen vermeiden.",
+    datePublished: "2026-12-20",
+    dateModified: "2026-12-20",
+    relatedCategories: ["IT-Dienstleistungen", "Planungsleistungen"],
+    relatedArticles: ["angebot-oeffentliche-ausschreibung-schreiben", "ausschreibung-gewinnen", "oeffentliche-auftraege-finden"],
+    relatedGlossaryTerms: ["angebot", "zuschlagskriterien", "eignungskriterien", "leistungsbeschreibung", "bieterfragen", "vergabeunterlagen"],
+    lastReviewed: "2026-12-20",
+    howToSteps: [
+      { name: "Anforderungen und Entscheiderperspektive verstehen", text: "Lesen Sie Leistungsbeschreibung und Zuschlagskriterien und notieren Sie, welches Problem der Auftraggeber hinter der Ausschreibung wirklich lösen will." },
+      { name: "Konzept an den Anforderungen entlang gliedern", text: "Spiegeln Sie die Anforderungen in den Worten des Auftraggebers und beantworten Sie jede Anforderung mit einem konkreten Vorschlag." },
+      { name: "Einen Lösungsweg vorgeben", text: "Entscheiden Sie sich für genau einen Weg mit Methodik, operativen Schritten und Projektmanagement und begründen Sie, warum er das Problem löst. Keine Optionen, keine Fragen an den Auftraggeber." },
+      { name: "Annahmen selbst setzen und Beratung einplanen", text: "Formulieren Sie Lücken als Annahme im Konzept und planen Sie die Beratungsleistung ein, die Sie als Experte erbringen und bepreisen." },
+      { name: "Formfehler und Vollständigkeit prüfen", text: "Prüfen Sie Unterschriften, Häkchen, Pflichtformulare, Anlagen, Preise und den Upload vor der Frist." },
+    ],
+    content: `
+## Warum Angebotskonzepte scheitern
+
+Ein Angebotskonzept ist keine Selbstdarstellung und keine Sammlung guter Ideen. Der Entscheider sitzt vor mehreren Unterlagen und fragt sich: Versteht dieser Bieter meine Anforderung wirklich — und kann ich sicher sein, dass das Projekt funktioniert? Wer im Konzept vor allem die eigene Eignung beteuert, beantwortet eine Frage, die der Auftraggeber längst beantwortet hat: Wer sich bewirbt, wird für leistungsfähig gehalten. Entscheidend ist, ob der Bieter die Anforderung besser versteht als alle anderen.
+
+## 1. Nicht die eigene Eignung beweisen
+
+Referenzen und Zertifikate gehören in die geforderten Nachweise — nicht als Leitmotiv in das Konzept. Der Auftraggeber geht davon aus, dass Sie leisten können. Nutzen Sie den Platz stattdessen für die Anforderung selbst: Was wird gebraucht, warum wird es gebraucht und wie setzen Sie es konkret um? Der Vergleich mit anderen Bietern entscheidet sich daran, ob der Entscheider seine eigene Ausschreibung in Ihren Unterlagen wiedererkennt.
+
+## 2. Anforderungen in den Worten des Auftraggebers spiegeln
+
+Gliedern Sie das Konzept entlang der Leistungsbeschreibung und der Zuschlagskriterien. Übernehmen Sie die Begriffe des Auftraggebers, statt sie durch eigene Marketingbegriffe zu ersetzen. Transparenz schafft Sicherheit: Beschreiben Sie nachvollziehbar, welche Methodik, welche operativen Prozesse, welche Rollen und welche Zusammenarbeit Sie einsetzen. Je präziser die Anforderung im Konzept wieder auftaucht, desto leichter kann der Entscheider nachvollziehen, dass Sie sie verstanden haben.
+
+## 3. Einen Weg vorgeben statt Optionen und Fragen
+
+Der Auftraggeber kann oft nicht beurteilen, welche technische Variante die richtige ist — sonst bräuchte er Sie nicht. Deshalb ist eine Optionsliste im Konzept der schnellste Weg, den Auftrag zu verlieren: Sie zwingt den Entscheider zu einer Entscheidung, die er nicht treffen kann, und schafft Unsicherheit. Besser ist ein klar begründeter Lösungsweg, auch wenn er nicht in jedem Detail perfekt sein mag. Sagen Sie, was Sie tun, wie Sie es tun und warum genau dieser Weg das Problem des Auftraggebers löst.
+
+## 4. Keine Fragen an den Auftraggeber im Konzept
+
+Formale Rückfragen im vorgesehenen Bieterfragen-Verfahren sind etwas anderes als Fragen im Angebotskonzept. Wer im Konzept schreibt, die Schnittstelle sei zu ungenau beschrieben und deshalb nicht kalkulierbar, verlangt vom Auftraggeber eine Antwort, die dieser nicht geben kann. Stattdessen gilt: Beschreiben Sie die Schnittstelle selbst, treffen Sie eine plausible Annahme, begründen Sie sie und kalkulieren Sie sie. Formulieren Sie offene Punkte als selbst gesetzte Annahme, nicht als Frage.
+
+## 5. Beratung einplanen und bepreisen
+
+Kundenorientierung heißt, das eigentliche Problem hinter der Ausschreibung zu erkennen. Wer eine Website ausschreibt, will nicht eine Website, sondern mehr Kunden oder reibungslosere Abläufe. Wer eine Schnittstelle ausschreibt, will Daten konsistent zusammenführen. Benennen Sie dieses Problem und zeigen Sie, wie Sie als Berater begleiten: Prozessaufnahme, Konzeption, Abstimmung, Qualitätssicherung. Planen Sie diese Beratungsleistung im Projekt ein und bepreisen Sie sie, statt sie als kostenlose Zugabe zu verschenken.
+
+## 6. Den Preis-Mythos im Projektgeschäft verstehen
+
+Bei einfachen Lieferungen — Hardware, Lizenzen, Infrastruktur, Managed Services — entscheidet fast ausschließlich der Preis, weil es kaum Qualitätsunterschiede gibt. In Software- und KI-Projekten ist das anders: Der Auftraggeber bewertet Projektmanagement, Zusammenarbeit, Technologie-Stack, Schnittstellen und Funktionen. Der niedrigste Preis ist dort ein Mythos als alleiniges entscheidendes Kriterium. Prüfen Sie trotzdem die Zuschlagskriterien genau: Ist der Preis mit 90 oder 100 Prozent gewichtet und gibt es keine Qualitätswertung, ist es ein Preiswettbewerb — dann nur bieten, wenn Sie preislich wirklich vorn liegen können.
+
+## 7. Für Entscheider ohne tiefes Technikwissen schreiben
+
+Sachbearbeiter, Direktoren, Lehrstuhlleitungen oder Universitätsverwaltungen sind selten Technikexperten. Fachjargon und Architekturdiagramme ohne Erklärung erzeugen keine Sicherheit. Schreiben Sie kurze Sätze, erklären Sie Fachbegriffe und beschreiben Sie vor allem, welchen Nutzen eine Lösung oder ein Prozessschritt für den Auftraggeber hat. Ein verständliches Konzept wirkt professioneller als ein technisch beeindruckendes, das der Entscheider nicht bewerten kann.
+
+## 8. Formfehler vermeiden und dranbleiben
+
+In der Praxis scheitert ein erheblicher Teil der Angebote an formalen Fehlern: fehlende Unterschrift, nicht gesetzte Häkchen, unvollständige Formulare oder Anlagen. Ein Formfehler-Check vor der Abgabe ist deshalb Pflicht. Gleichzeitig ist Ausschreiben ein Prozess über viele Angebote hinweg: Wer regelmäßig bietet, seinen Ablauf standardisiert und aus Absagen lernt, erhöht seine Gewinnchance mit jedem Durchlauf. Als Einstieg eignen sich kleinere Projektaufträge, mit denen Sie Referenzen für größere Aufträge aufbauen. Eine klare Nische — etwa KI für Kommunen oder Forschungsinstitute — macht die Ansprache und das Konzept deutlich präziser.
+
+## Checkliste für Ihr Angebotskonzept
+
+- Hauptteil spiegelt die Anforderungen in den Worten des Auftraggebers
+- Das eigentliche Problem hinter der Ausschreibung ist benannt
+- Genau ein Lösungsweg mit Methodik und operativen Schritten ist beschrieben
+- Keine Fragen an den Auftraggeber und keine Optionslisten im Konzept
+- Offene Punkte sind als begründete Annahmen formuliert
+- Beratungsleistung ist eingeplant und bepreist
+- Projektmanagement, Zusammenarbeit und Schnittstellen sind konkret beschrieben
+- Sprache ist für Entscheider ohne tiefes Technikwissen verständlich
+- Zuschlagskriterien und Preisgewichtung sind berücksichtigt
+- Formfehler-Check vor der Abgabe durchgeführt
+
+## Häufige Fragen
+
+### Darf ich im Angebotskonzept Fragen an den Auftraggeber stellen?
+
+Nein. Formale Bieterfragen gehören ausschließlich in das vorgesehene Frageverfahren. Im Konzept selbst treffen Sie eine begründete Annahme und geben einen klaren Weg vor. Fragen im Konzept zwingen den Entscheider zu einer Antwort, die er oft selbst nicht geben kann.
+
+### Soll ich im Konzept mehrere Lösungsvarianten anbieten?
+
+Nein. Mehrere Optionen wirken wie Unsicherheit und zwingen den Auftraggeber zu einer Entscheidung, für die ihm die Grundlage fehlt. Schlagen Sie genau einen Lösungsweg vor und begründen Sie nachvollziehbar, warum er das Problem löst.
+
+### Ist der Preis bei öffentlichen Ausschreibungen entscheidend?
+
+Das hängt von den Zuschlagskriterien ab. Bei Hardware-, Lizenz- und Infrastrukturbeschaffungen ist der Preis oft nahezu allein entscheidend. Bei Software- und KI-Projekten zählen dagegen Konzept, Methodik, Projektmanagement und Zusammenarbeit. Prüfen Sie die Gewichtung in den Vergabeunterlagen, bevor Sie Aufwand in ein Konzept investieren.
+
+### Muss ich im Konzept erklären, warum mein Unternehmen geeignet ist?
+
+Nein. Die Eignung wird über die geforderten Nachweise belegt, und der Auftraggeber setzt bei einem Bewerber grundsätzlich die Leistungsfähigkeit voraus. Das Konzept soll zeigen, dass Sie die Anforderung besser verstehen als andere und einen überzeugenden Weg zu ihrer Umsetzung vorschlagen.
+`,
+    sources: [
+      { title: "Interview: Öffentliche Ausschreibungen für IT Freelancer (Maxim Abrams)", url: "https://www.youtube.com/watch?v=h4f2bUhGR60" },
+    ],
   },
 };
 

@@ -70,6 +70,18 @@ export async function GET(request: Request, { params }: Params): Promise<Respons
       "## Entscheidungshinweis",
       pack.analysis.explanation ?? "Keine Erklärung vorhanden.",
       "",
+      "## Angebotsstrategie",
+      pack.strategy.positioning,
+      "",
+      ...(pack.strategy.warnings.length > 0
+        ? ["### Hinweise", ...pack.strategy.warnings.map((warning) => `- ${warning}`), ""]
+        : []),
+      "### Regeln für das Konzept",
+      ...pack.strategy.rules.map((rule) => `- ${rule}`),
+      "",
+      "### Formfehler-Check",
+      ...pack.strategy.formalChecks.map((item) => `- [ ] ${item}`),
+      "",
       "## Anforderungen",
       ...pack.requirements.map((requirement) => {
         const evidence = requirement.evidence.map((item) => item.title).join(", ") || "kein Nachweis verknüpft";

@@ -88,6 +88,37 @@ check("Preisgewichtung aus Text-Fallback (Preis 80 %)", () => {
   assert.equal(signals.priceWeightPct, 80);
 });
 
+check("Qualitäts-/Konzeptwertung summiert alle Nicht-Preis-Kriterien", () => {
+  const signals = extractSmallVendorSignals("Softwareentwicklung Portal", structured({
+    procurement: {
+      contract_value: { min: null, max: null, currency: "EUR" },
+      contract_duration: { months: null, renewal: false },
+      award_criteria_detailed: [
+        { criterion: "Preis", weight: 30 },
+        { criterion: "Qualität und Konzept", weight: 40 },
+        { criterion: "Projektmanagement", weight: 30 },
+      ],
+      participation_requirements: [],
+      cpv_codes: ["72220000-6"],
+      procedure_type: "Offenes Verfahren",
+    },
+  }));
+  assert.equal(signals.priceWeightPct, 30);
+  assert.equal(signals.qualityWeightHint, 70);
+  assert.equal(signals.isProjectBusiness, true);
+  assert.equal(signals.isPriceDrivenCommodity, false);
+});
+
+check("Qualitätswertung aus Text-Fallback (Qualität 70 %)", () => {
+  const signals = extractSmallVendorSignals("API-Anbindung", structured({
+    decision_relevant: {
+      scope: [], requirements: [], mandatory_documents: [],
+      award_criteria: ["Preis (30 %)", "Qualität (70 %)"],
+    },
+  }));
+  assert.equal(signals.qualityWeightHint, 70);
+});
+
 check("Mindestumsatz im Millionenbereich wird erkannt", () => {
   const signals = extractSmallVendorSignals("Rahmenvertrag IT", structured({
     decision_relevant: {
@@ -213,9 +244,55 @@ const smallClearItTender = analyzeTenderForSmallVendor(
     procurement: {
       contract_value: { min: 100_000, max: 250_000, currency: "EUR" },
       contract_duration: { months: 12, renewal: false },
+      award_criteria_detailed: [
+        { criterion: "Preis", weight: 30 },
+        { criterion: "Qualität und Konzept", weight: 70 },
+      ],
+      participation_requirements: [],
+      cpv_codes: ["72220000-6"],
+      procedure_type: "Offenes Verfahren",
+    },
+  }),
+);
+
+const purePriceItTender = analyzeTenderForSmallVendor(
+  "Weiterentwicklung Webanwendung und API-Anbindung",
+  structured({
+    summary: "Weiterentwicklung einer bestehenden Webanwendung inklusive Schnittstellen.",
+    hard_facts: { location: "Remote", deadline: null, budget: null, buyer: "Stadt X", contract_type: null },
+    decision_relevant: {
+      scope: ["Weiterentwicklung Webanwendung", "API-Anbindung", "Automatisierung von Prozessen"],
+      requirements: ["Arbeit remote möglich"],
+      mandatory_documents: [],
+      award_criteria: [],
+    },
+    procurement: {
+      contract_value: { min: 100_000, max: 250_000, currency: "EUR" },
+      contract_duration: { months: 12, renewal: false },
       award_criteria_detailed: [{ criterion: "Preis", weight: 100 }],
       participation_requirements: [],
       cpv_codes: ["72220000-6"],
+      procedure_type: "Offenes Verfahren",
+    },
+  }),
+);
+
+const priceDrivenHardwareTender = analyzeTenderForSmallVendor(
+  "Lieferung von Netzwerk-Hardware, Servern und Softwarelizenzen",
+  structured({
+    summary: "Beschaffung und Installation von Netzwerktechnik inklusive Lizenzen.",
+    decision_relevant: {
+      scope: ["Lieferung von Netzwerk-Hardware", "Server und Softwarelizenzen"],
+      requirements: [],
+      mandatory_documents: [],
+      award_criteria: [],
+    },
+    procurement: {
+      contract_value: { min: 80_000, max: 120_000, currency: "EUR" },
+      contract_duration: { months: 6, renewal: false },
+      award_criteria_detailed: [{ criterion: "Preis", weight: 100 }],
+      participation_requirements: [],
+      cpv_codes: ["32420000-3"],
       procedure_type: "Offenes Verfahren",
     },
   }),
@@ -253,10 +330,34 @@ const largeEnterpriseTender = analyzeTenderForSmallVendor(
   }),
 );
 
-check("Klarer kleiner IT-Tender hat hohen Fit (>= 75)", () => {
+check("Klarer kleiner IT-Tender mit Qualitätswertung hat hohen Fit (>= 75)", () => {
   assert.ok(
     smallClearItTender.fit >= SMALL_VENDOR_HIGHLIGHT_THRESHOLD,
     `erwartet >= ${SMALL_VENDOR_HIGHLIGHT_THRESHOLD}, erhalten ${smallClearItTender.fit}`,
+  );
+});
+
+check("Reiner Preiswettbewerb wird unter die Highlight-Schwelle gedeckelt und als Risiko benannt", () => {
+  assert.ok(
+    purePriceItTender.fit <= 65,
+    `erwartet <= 65, erhalten ${purePriceItTender.fit}`,
+  );
+  assert.ok(!purePriceItTender.badges.includes("Hohe Passung für kleine Unternehmen"));
+  assert.ok(purePriceItTender.risks.some((risk) => risk.includes("Preis dominiert")));
+  assert.equal(purePriceItTender.signals.isProjectBusiness, true);
+});
+
+check("Preisgetriebene Hardware-/Lizenzbeschaffung wird niedrig bewertet und gewarnt", () => {
+  assert.equal(priceDrivenHardwareTender.signals.isPriceDrivenCommodity, true);
+  assert.ok(priceDrivenHardwareTender.fit <= 45, `erwartet <= 45, erhalten ${priceDrivenHardwareTender.fit}`);
+  assert.ok(priceDrivenHardwareTender.badges.includes("Preisgetriebenes Geschäft"));
+  assert.ok(priceDrivenHardwareTender.risks.some((risk) => risk.includes("Preisgetriebene Beschaffung") || risk.includes("Hardware- oder reine Lizenzbeschaffung")));
+});
+
+check("Qualitätsgewichteter IT-Tender schlägt den reinen Preis-Tender", () => {
+  assert.ok(
+    smallClearItTender.fit > purePriceItTender.fit + 15,
+    `Differenz zu klein: ${smallClearItTender.fit} vs ${purePriceItTender.fit}`,
   );
 });
 
@@ -279,9 +380,10 @@ check("Enterprise-Tender hat Ausschluss-/Barrier-Hinweise", () => {
   assert.ok(largeEnterpriseTender.why.length >= 1);
 });
 
-check("Badges für den kleinen IT-Tender zeigen hohe Passung und Preis 100 %", () => {
+check("Badges für den kleinen IT-Tender zeigen hohe Passung und Qualitätswertung", () => {
   assert.ok(smallClearItTender.badges.includes("Hohe Passung für kleine Unternehmen"));
-  assert.ok(smallClearItTender.badges.some((badge) => badge.startsWith("Preis")));
+  assert.ok(smallClearItTender.badges.includes("Projektgeschäft"));
+  assert.ok(smallClearItTender.badges.includes("Qualitäts-/Konzeptwertung 70 %"));
   assert.ok(!smallClearItTender.badges.includes("Remote"));
 });
 
@@ -365,6 +467,35 @@ check("deriveCompactBadges kennzeichnet hohe Passung bei hohem Fit", () => {
   assert.ok(badges.includes("Keine erkannten Einstiegshürden"));
   assert.ok(badges.includes("Ortsunabhängig möglich"));
   assert.ok(!badges.includes("Remote"));
+});
+
+check("deriveCompactBadges kennzeichnet Projektgeschäft, Qualitätswertung und Preisgeschäft", () => {
+  const project = deriveCompactBadges({
+    fit: 85,
+    priceWeightPct: 30,
+    qualityWeightPct: 70,
+    isProjectBusiness: true,
+    isPriceDrivenCommodity: false,
+    lowEntryBarrier: true,
+    remoteFriendly: true,
+    isItDomain: true,
+    isLot: false,
+  });
+  assert.ok(project.includes("Projektgeschäft"));
+  assert.ok(project.includes("Qualitäts-/Konzeptwertung 70 %"));
+  const commodity = deriveCompactBadges({
+    fit: 30,
+    priceWeightPct: 100,
+    qualityWeightPct: null,
+    isProjectBusiness: false,
+    isPriceDrivenCommodity: true,
+    lowEntryBarrier: true,
+    remoteFriendly: false,
+    isItDomain: false,
+    isLot: false,
+  });
+  assert.ok(commodity.includes("Preisgetriebenes Geschäft"));
+  assert.ok(!commodity.includes("Projektgeschäft"));
 });
 
 check("deriveCompactBadges kennzeichnet niedrigen Fit nicht als hohe Passung", () => {

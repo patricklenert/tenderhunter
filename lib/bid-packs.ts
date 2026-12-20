@@ -20,6 +20,7 @@ import type {
   BidPackRequirementStatus,
   BidPackTaskStatus,
 } from "@/lib/bid-pack-types";
+import { buildBidStrategy } from "@/lib/bid-strategy";
 import type { JsonValue } from "@/lib/types";
 
 export class BidPackError extends Error {
@@ -238,6 +239,7 @@ const mapPack = async (base: BidPackBaseRow) => {
   const snapshotScore = asRecord(snapshot.score);
   const snapshotInsight = asRecord(snapshot.insight);
   const snapshotStructured = snapshot.structured ?? base.structured;
+  const title = typeof snapshotTender.title === "string" ? snapshotTender.title : base.title ?? `Ausschreibung #${base.tenderId}`;
 
   return {
     id: base.id,
@@ -245,7 +247,8 @@ const mapPack = async (base: BidPackBaseRow) => {
     companyId: base.companyId,
     companyName: base.companyName ?? `Firma #${base.companyId}`,
     tenderId: base.tenderId,
-    title: typeof snapshotTender.title === "string" ? snapshotTender.title : base.title ?? `Ausschreibung #${base.tenderId}`,
+    title,
+    strategy: buildBidStrategy(title, snapshotStructured),
     source: typeof snapshotTender.source === "string" ? snapshotTender.source : base.source ?? "Unbekannte Quelle",
     url: typeof snapshotTender.url === "string" ? snapshotTender.url : base.url,
     decisionStatus: base.decisionStatus,

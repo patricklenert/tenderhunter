@@ -326,8 +326,44 @@ export function SmallVendorDeepDive({ tenderId, initial }: SmallVendorDeepDivePr
               </Typography>
             </TextBlock>
           )}
-          {result.offenePunkte.length > 0 && (
-            <ListBlock title="Offene Punkte" items={result.offenePunkte} />
+          {(result.kundenproblem
+            || result.loesungsvorschlag
+            || result.beratungsleistung
+            || (Array.isArray(result.angebotsregeln) && result.angebotsregeln.length > 0)
+            || result.preisgeschaeft) && (
+            <Box component="section" sx={{ borderTop: 1, borderColor: "divider", pt: 2.25 }}>
+              <Typography component="h3" sx={{ ...blockHeadingSx, fontSize: "1.0625rem", mb: 1.5 }}>
+                Angebotsstrategie
+              </Typography>
+              <Stack spacing={2.25}>
+                {result.kundenproblem && (
+                  <TextBlock title="Das eigentliche Problem des Auftraggebers">
+                    <Typography sx={bodyTextSx}>{result.kundenproblem}</Typography>
+                  </TextBlock>
+                )}
+                {result.loesungsvorschlag && (
+                  <TextBlock title="Empfohlener Lösungsweg – eine Lösung, keine Optionen">
+                    <Typography sx={bodyTextSx}>{result.loesungsvorschlag}</Typography>
+                  </TextBlock>
+                )}
+                {result.beratungsleistung && (
+                  <TextBlock title="Beratungsleistung einplanen und bepreisen">
+                    <Typography sx={bodyTextSx}>{result.beratungsleistung}</Typography>
+                  </TextBlock>
+                )}
+                {Array.isArray(result.angebotsregeln) && result.angebotsregeln.length > 0 && (
+                  <ListBlock title="Regeln für Ihr Konzept" items={result.angebotsregeln} />
+                )}
+                {result.preisgeschaeft && (
+                  <TextBlock title="Projektgeschäft oder Preisgeschäft?">
+                    <Typography sx={bodyTextSx}>{result.preisgeschaeft}</Typography>
+                  </TextBlock>
+                )}
+              </Stack>
+            </Box>
+          )}
+          {Array.isArray(result.offenePunkte) && result.offenePunkte.length > 0 && (
+            <ListBlock title="Offene Punkte (Annahmen selbst setzen – nicht den Auftraggeber fragen)" items={result.offenePunkte} />
           )}
           {result.quellen.length > 0 && (
             <Box>

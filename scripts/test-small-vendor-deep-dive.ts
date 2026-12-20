@@ -164,28 +164,38 @@ async function main(): Promise<void> {
   const voll = normalizeDeepDiveResult({
     zusammenfassung: "Kurze Zusammenfassung des Auftrags",
     zielAuftraggeber: "Stadtverwaltung Musterstadt",
+    kundenproblem: "Bürger sollen Anträge online stellen können",
     wasWirdGekauft: ["Software", "Wartung"],
     umfang: "Mittelgrosser Auftrag",
     anforderungen: ["ISO 27001"],
     hindernisse: ["Ü3 erforderlich"],
     budgetLaufzeit: "250.000 EUR, 24 Monate",
     verfahrenFristen: "Offenes Verfahren",
+    loesungsvorschlag: "Ein durchgängiges Bürgerkonto mit klarer Antragsstrecke",
+    beratungsleistung: "Prozessaufnahme und Schnittstellenkonzept einplanen",
+    angebotsregeln: ["Anforderungen in den Worten des Auftraggebers spiegeln"],
+    preisgeschaeft: "Projektgeschäft mit Qualitätswertung",
     einschaetzung: "Lohnt sich fuer Spezialisten",
-    offenePunkte: ["Budget unklar"],
+    offenePunkte: ["Budget unklar", "Annahme: Basisschnittstelle wird eingeplant"],
     quellen: [{ dokument: "leistungsbeschreibung.pdf", seite: 3 }],
   });
   check(
     "vollstaendiges Payload: alle Felder korrekt gemappt",
     voll.zusammenfassung === "Kurze Zusammenfassung des Auftrags" &&
       voll.zielAuftraggeber === "Stadtverwaltung Musterstadt" &&
+      voll.kundenproblem === "Bürger sollen Anträge online stellen können" &&
       voll.umfang === "Mittelgrosser Auftrag" &&
       voll.budgetLaufzeit === "250.000 EUR, 24 Monate" &&
       voll.verfahrenFristen === "Offenes Verfahren" &&
+      voll.loesungsvorschlag === "Ein durchgängiges Bürgerkonto mit klarer Antragsstrecke" &&
+      voll.beratungsleistung === "Prozessaufnahme und Schnittstellenkonzept einplanen" &&
+      JSON.stringify(voll.angebotsregeln) === JSON.stringify(["Anforderungen in den Worten des Auftraggebers spiegeln"]) &&
+      voll.preisgeschaeft === "Projektgeschäft mit Qualitätswertung" &&
       voll.einschaetzung === "Lohnt sich fuer Spezialisten" &&
       JSON.stringify(voll.wasWirdGekauft) === JSON.stringify(["Software", "Wartung"]) &&
       JSON.stringify(voll.anforderungen) === JSON.stringify(["ISO 27001"]) &&
       JSON.stringify(voll.hindernisse) === JSON.stringify(["Ü3 erforderlich"]) &&
-      JSON.stringify(voll.offenePunkte) === JSON.stringify(["Budget unklar"]) &&
+      JSON.stringify(voll.offenePunkte) === JSON.stringify(["Budget unklar", "Annahme: Basisschnittstelle wird eingeplant"]) &&
       JSON.stringify(voll.quellen) === JSON.stringify([{ dokument: "leistungsbeschreibung.pdf", seite: 3 }]),
   );
 
@@ -210,6 +220,33 @@ async function main(): Promise<void> {
       JSON.stringify(snake.offenePunkte) === JSON.stringify(["Frage offen"]) &&
       snake.budgetLaufzeit === "100.000 EUR" &&
       snake.verfahrenFristen === "Frist endet am 1.3.",
+  );
+
+  const snakeStrategy = normalizeDeepDiveResult({
+    zusammenfassung: "Z",
+    kunden_problem: "Manueller Prozess bremst",
+    loesungs_vorschlag: "Ein Weg, keine Optionen",
+    beratungs_leistung: "Prozessberatung",
+    angebots_regeln: ["R1", "R2"],
+    preis_geschaeft: "Projektgeschäft",
+  });
+  check(
+    "Snake-Case-Fallbacks fuer Angebotsstrategie werden gelesen",
+    snakeStrategy.kundenproblem === "Manueller Prozess bremst" &&
+      snakeStrategy.loesungsvorschlag === "Ein Weg, keine Optionen" &&
+      snakeStrategy.beratungsleistung === "Prozessberatung" &&
+      JSON.stringify(snakeStrategy.angebotsregeln) === JSON.stringify(["R1", "R2"]) &&
+      snakeStrategy.preisgeschaeft === "Projektgeschäft",
+  );
+
+  const legacyResult = normalizeDeepDiveResult({ zusammenfassung: "Alt", zielAuftraggeber: "Stadt" });
+  check(
+    "alte gespeicherte Ergebnisse ohne Strategie-Felder bleiben gueltig",
+    legacyResult.kundenproblem === "" &&
+      legacyResult.loesungsvorschlag === "" &&
+      legacyResult.beratungsleistung === "" &&
+      legacyResult.angebotsregeln.length === 0 &&
+      legacyResult.preisgeschaeft === "",
   );
 
   const quellen = normalizeDeepDiveResult({
@@ -291,6 +328,16 @@ async function main(): Promise<void> {
     messages[0].role === "system" &&
       messages[0].content.includes("zusammenfassung") &&
       messages[0].content.includes("quellen"),
+  );
+  check(
+    "System-Prompt verlangt Angebotsstrategie und verbietet Fragen/Optionslisten",
+    messages[0].content.includes("kundenproblem") &&
+      messages[0].content.includes("loesungsvorschlag") &&
+      messages[0].content.includes("beratungsleistung") &&
+      messages[0].content.includes("angebotsregeln") &&
+      messages[0].content.includes("preisgeschaeft") &&
+      messages[0].content.includes("KEINE FRAGEN") &&
+      messages[0].content.includes("OPTIONSLISTEN"),
   );
   check(
     "Nachricht 2 enthaelt fakten und dokumentTexte",

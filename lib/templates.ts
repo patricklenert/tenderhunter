@@ -760,6 +760,61 @@ export const TEMPLATES: TemplateEntry[] = [
     ],
     relatedTemplates: ["bvb-vorlage", "angebot-vorlage-ausschreibung"],
   },
+  {
+    slug: "angebotskonzept-vorlage",
+    title: "Angebotskonzept Vorlage",
+    metaTitle: "Angebotskonzept Vorlage – Struktur für überzeugende Konzepte in öffentlichen Ausschreibungen",
+    metaDescription: "Kostenlose Angebotskonzept Vorlage für öffentliche Ausschreibungen: Gliederung, Regeln für Entscheider und Formfehler-Check für Ihr Konzept.",
+    category: "Angebotsunterlagen",
+    intro: [
+      "Ein Angebotskonzept überzeugt Entscheider nicht durch die lauteste Selbstdarstellung, sondern durch nachvollziehbares Verständnis der Anforderung. Der Auftraggeber geht davon aus, dass ein Bieter leisten kann; das Konzept soll zeigen, dass Sie seine Aufgabe besser verstehen als andere.",
+      "Die Vorlage strukturiert Ihr Konzept entlang der Anforderungen des Auftraggebers: Problem, ein klar begründeter Lösungsweg, Methodik, operative Prozesse, Projektmanagement, Zusammenarbeit und Schnittstellen. Offene Punkte werden als selbst gesetzte Annahmen formuliert — nicht als Fragen an den Auftraggeber.",
+      "Verwenden Sie die Gliederung als Leitfaden und passen Sie sie an die konkreten Vorgaben und Zuschlagskriterien der Ausschreibung an. Formelle Vorgaben der Vergabeunterlagen gehen immer vor.",
+    ],
+    whenToUse: [
+      "Bei Ausschreibungen mit qualitativen Zuschlagskriterien oder Konzeptwertung",
+      "Bei Software-, KI- und Digitalisierungsprojekten mit Beratungsanteil",
+      "Als Checkliste für das Angebotskonzept vor der Abgabe",
+    ],
+    contents: [
+      "Verständnis der Anforderung in den Worten des Auftraggebers",
+      "Das eigentliche Problem hinter der Ausschreibung und das Zielbild",
+      "Genau ein empfohlener Lösungsweg mit Begründung",
+      "Methodik und operative Prozesse",
+      "Projektmanagement, Rollen und Zusammenarbeit",
+      "Schnittstellen, Datenfluss und Technologie-Stack",
+      "Qualitätssicherung und Abnahme",
+      "Beratungsleistung und ihre Einordnung in den Projektplan",
+      "Annahmen zu offenen Punkten statt Fragen an den Auftraggeber",
+      "Preis und Preisbestandteile gemäß den Vorgaben",
+    ],
+    tips: [
+      "Beweisen Sie im Konzept nicht die eigene Eignung — der Auftraggeber setzt sie voraus. Zeigen Sie stattdessen Verständnis für seine Anforderung",
+      "Spiegeln Sie die Begriffe und die Gliederung der Leistungsbeschreibung in Ihrem Konzept",
+      "Geben Sie genau einen Lösungsweg vor: keine Optionslisten und keine Fragen an den Auftraggeber im Konzept",
+      "Formulieren Sie unklare Punkte als begründete Annahme und kalkulieren Sie sie, statt den Auftraggeber zu fragen",
+      "Planen und bepreisen Sie Ihre Beratungsleistung, statt sie kostenlos dazuzugeben",
+      "Schreiben Sie für Entscheider, die keine Technikexperten sind: kurze Sätze, Nutzen und Ablauf statt Fachjargon",
+      "Prüfen Sie die Zuschlagskriterien: Bei reiner Preiswertung ist das Konzept weniger entscheidend als bei Qualitäts- und Konzeptwertung",
+      "Führen Sie vor der Abgabe einen Formfehler-Check durch: Unterschriften, Häkchen, Pflichtformulare, Anlagen und Upload",
+    ],
+    faq: [
+      {
+        question: "Wie lang sollte ein Angebotskonzept sein?",
+        answer: "Die Länge richtet sich nach den Vorgaben der Ausschreibung und der Komplexität der Aufgabe. Entscheidend ist nicht die Seitenzahl, sondern ob jede Anforderung verständlich, transparent und mit einem klaren Lösungsweg beantwortet ist.",
+      },
+      {
+        question: "Darf ich im Angebotskonzept Fragen an den Auftraggeber stellen?",
+        answer: "Nein. Formale Bieterfragen gehören in das vorgesehene Frageverfahren. Im Konzept treffen Sie eine begründete Annahme und geben einen klaren Weg vor; Fragen oder Optionslisten zwingen den Entscheider zu einer Entscheidung, die er oft nicht treffen kann.",
+      },
+      {
+        question: "Soll ich mehrere Lösungsvarianten anbieten?",
+        answer: "Nein. Mehrere Optionen schaffen Unsicherheit und verlagern die Entscheidung auf den Auftraggeber. Schlagen Sie einen Weg vor und begründen Sie, warum er das Problem des Auftraggebers löst.",
+      },
+    ],
+    relatedTemplates: ["angebot-vorlage-ausschreibung", "deckblatt-vgv-vorlage", "bieterfrage-muster"],
+    relatedCategories: ["IT-Dienstleistungen", "Planungsleistungen"],
+  },
 ];
 
 // Helper maps

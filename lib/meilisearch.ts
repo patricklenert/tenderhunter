@@ -64,6 +64,9 @@ export interface TenderDocument {
   slug: string | null;
   smallVendorFit: number | null;
   priceWeightPct: number | null;
+  qualityWeightPct?: number | null;
+  isProjectBusiness?: boolean;
+  isPriceDrivenCommodity?: boolean;
   lowEntryBarrier: boolean;
   remoteFriendly: boolean;
   isItDomain: boolean;
@@ -227,6 +230,9 @@ export const buildTenderIndexDocument = (item: TenderIndexInput): TenderDocument
     slug: canonicalSlug,
     smallVendorFit: smallVendor.fit,
     priceWeightPct: smallVendor.priceWeightPct,
+    qualityWeightPct: smallVendor.qualityWeightPct ?? null,
+    isProjectBusiness: smallVendor.isProjectBusiness ?? false,
+    isPriceDrivenCommodity: smallVendor.isPriceDrivenCommodity ?? false,
     lowEntryBarrier: smallVendor.lowEntryBarrier,
     remoteFriendly: smallVendor.remoteFriendly,
     isItDomain: smallVendor.isItDomain,

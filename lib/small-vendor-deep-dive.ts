@@ -37,12 +37,17 @@ export interface DeepDiveQuelle {
 export interface DeepDiveResult {
   zusammenfassung: string;
   zielAuftraggeber: string;
+  kundenproblem: string;
   wasWirdGekauft: string[];
   umfang: string;
   anforderungen: string[];
   hindernisse: string[];
   budgetLaufzeit: string;
   verfahrenFristen: string;
+  loesungsvorschlag: string;
+  beratungsleistung: string;
+  angebotsregeln: string[];
+  preisgeschaeft: string;
   einschaetzung: string;
   offenePunkte: string[];
   quellen: DeepDiveQuelle[];
@@ -147,20 +152,29 @@ Antworte AUSSCHLIESSLICH als JSON-Objekt mit genau diesen Feldern:
 {
   "zusammenfassung": string (2-3 Sätze in einfacher Sprache: Worum geht es overall?),
   "zielAuftraggeber": string (1-3 Sätze: Was will der Auftraggeber am Ende erreichen? Welches Problem löst er?),
+  "kundenproblem": string (1-3 Sätze: Das eigentliche Problem HINTER der Ausschreibung - warum braucht der Auftraggeber das wirklich?),
   "wasWirdGekauft": string[] (3-8 Stichpunkte: konkret zu liefernde Produkte/Dienstleistungen),
   "umfang": string (1-3 Sätze: Größenordnung des Aufwands, Lose, Laufzeit, Vertragsart),
   "anforderungen": string[] (3-8 Stichpunkte: harte Teilnahme-/Eignungsanforderungen, Zertifikate, Referenzen),
   "hindernisse": string[] (0-6 Stichpunkte: was speziell für KLEINE Anbieter schwierig sein könnte - Ü2/Ü3, Mindestumsatz, Mindestreferenzen, Versicherungssummen, Präsenz vor Ort),
   "budgetLaufzeit": string (Budget/Auftragswert und Laufzeit, oder "Nicht angegeben"),
   "verfahrenFristen": string (Vergabeverfahren, Fristen, kommende Schritte),
+  "loesungsvorschlag": string (3-5 Sätze: genau EIN empfohlener Lösungsweg mit Methodik und operativen Schritten; begründe, warum er das Problem löst. Keine Alternativen, keine Optionen, keine Fragen an den Auftraggeber),
+  "beratungsleistung": string (1-3 Sätze: welche Beratungsleistung der Bieter einplanen und bepreisen sollte),
+  "angebotsregeln": string[] (3-6 konkrete Regeln für das Angebotskonzept: Anforderungen in den Worten des Auftraggebers spiegeln, nicht die eigene Eignung beweisen, maximale Transparenz und Sicherheit schaffen, keine Fragen oder Optionslisten, Annahmen selbst setzen, Beratung einplanen),
+  "preisgeschaeft": string (1-2 Sätze: Projektgeschäft mit Qualitätswertung oder preisgetriebenes Geschäft wie Hardware/Lizenzen/Infrastruktur/Managed Services?),
   "einschaetzung": string (2-3 Sätze ehrliche Einschätzung: lohnt sich eine Angebotsabgabe für ein kleines spezialisiertes Software-Unternehmen?),
-  "offenePunkte": string[] (0-6 Stichpunkte: wichtige Fragen, die in den Unterlagen NICHT beantwortet werden),
+  "offenePunkte": string[] (0-6 Stichpunkte: wichtige Lücken in den Unterlagen. Formuliere zu jedem Punkt die Annahme oder Entscheidung, die der Bieter im Konzept selbst setzt - als Aussage, NICHT als Frage an den Auftraggeber),
   "quellen": [{"dokument": string (Dateiname oder Dokument-ID), "seite": number|null}] (max 6 Belegstellen)
 }
 
 Regeln:
-- EINFACHE SPRACHE: kurze Sätze, keine Behörden-Floskeln, Fachbegriffe kurz erklären.
-- Erfinde NICHTS. Steht etwas in den Unterlagen nicht, sage es in "offenePunkte" oder schreibe "Nicht angegeben".
+- EINFACHE SPRACHE: kurze Sätze, keine Behörden-Floskeln, Fachbegriffe kurz erklären. Schreibe für Entscheider, die oft keine Techniker sind: konkreter Nutzen und Ablauf statt Fachjargon.
+- Der Auftraggeber geht davon aus, dass der Bieter geeignet ist. Das Konzept muss nicht die eigene Eignung beweisen, sondern zeigen, dass der Bieter die Anforderung besser versteht als andere Anbieter.
+- KEINE FRAGEN UND KEINE OPTIONSLISTEN: Gib im "loesungsvorschlag" genau einen Weg vor und begründe, warum er das Problem löst. Der Auftraggeber kann Entscheidungen, die er nicht treffen kann, nicht beantworten; mehrere Alternativen sind der Tod des Angebots. Formuliere Lücken als selbst gesetzte Annahme, nie als Frage an den Auftraggeber.
+- Beratung einplanen: Benenne das eigentliche Problem hinter der Ausschreibung und welche Beratungsleistung der Bieter einplanen und bepreisen sollte.
+- Projektgeschäft (Software/KI) entscheidet über Verständnis, Methodik, Projektmanagement und Zusammenarbeit, nicht über den niedrigsten Preis. Preisgetrieben sind vor allem Hardware, Lizenzen, Infrastruktur und Managed Services - ordne die Ausschreibung in "preisgeschaeft" klar ein.
+- Erfinde NICHTS. Steht etwas in den Unterlagen nicht, formuliere in "offenePunkte" die Annahme, die der Bieter selbst setzt, oder schreibe "Nicht angegeben".
 - Nutze nur die bereitgestellten Dokumente und Texte als Wissensbasis.
 - Antworte auf Deutsch.`;
 
@@ -202,12 +216,17 @@ export const normalizeDeepDiveResult = (raw: unknown): DeepDiveResult => {
   const result: DeepDiveResult = {
     zusammenfassung: asString(record.zusammenfassung),
     zielAuftraggeber: asString(record.zielAuftraggeber) || asString(record.ziel_auftraggeber),
+    kundenproblem: asString(record.kundenproblem) || asString(record.kunden_problem),
     wasWirdGekauft: asStringList(record.wasWirdGekauft ?? record.was_wird_gekauft, 8),
     umfang: asString(record.umfang),
     anforderungen: asStringList(record.anforderungen, 8),
     hindernisse: asStringList(record.hindernisse, 6),
     budgetLaufzeit: asString(record.budgetLaufzeit) || asString(record.budget_laufzeit) || "Nicht angegeben",
     verfahrenFristen: asString(record.verfahrenFristen) || asString(record.verfahren_fristen),
+    loesungsvorschlag: asString(record.loesungsvorschlag) || asString(record.loesungs_vorschlag),
+    beratungsleistung: asString(record.beratungsleistung) || asString(record.beratungs_leistung),
+    angebotsregeln: asStringList(record.angebotsregeln ?? record.angebots_regeln, 6),
+    preisgeschaeft: asString(record.preisgeschaeft) || asString(record.preis_geschaeft),
     einschaetzung: asString(record.einschaetzung),
     offenePunkte: asStringList(record.offenePunkte ?? record.offene_punkte, 6),
     quellen,
