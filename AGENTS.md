@@ -24,6 +24,13 @@
 - `jobs(job_key, id)`-Partialindex (`idx_jobs_job_key_id`): `enqueueJob` suchte den letzten Job per `job_key` ohne Statusfilter und scannte sonst ~300k Jobs (~2,5 s pro Enqueue).
 - Junk-Ressourcen-Harvest (z. B. Firmenhilfe.pdf/Bietercockpit-Manuale als "Dokumente" page-basierter Portale) wird nicht am Scraper bekämpft, sondern am gemeinsamen Validator (`lib/public-content-quality.ts`): Manual-Dumps werden vor Anzeige/Strukturierung/Index verworfen und fallen auf den nächsten validen Kandidaten zurück. Neu entdeckte Boilerplate-Klassen gehören in `isPublicDocumentArtifact`/Marker-Listen + Regressionstest in `scripts/test-public-description.ts`.
 
+## Bid guidance & small-vendor semantics
+
+- Decision-maker psychology (Interview Maxim Abrams, 2026-12-14) is a product rule: concepts prove understanding of the requirement, not the bidder's suitability; mirror the buyer's wording; prescribe exactly one path (no questions to the buyer, no option lists in the concept); turn open points into self-set assumptions; plan and price the consulting role; software/AI project business is quality-driven, while hardware/licence/infrastructure/managed services are price-driven.
+- `lib/small-vendor.ts`: high `priceWeightPct` is a risk, not an advantage; `qualityWeightHint` (sum of non-price award criteria) is positive; `isProjectBusiness` vs `isPriceDrivenCommodity`; pure price fights cap fit at 65, commodity procurement at 45. Never reintroduce "gute Chance für ein preislich attraktives Angebot" wording.
+- `lib/small-vendor-deep-dive.ts` prompt/result carries `kundenproblem`, `loesungsvorschlag`, `beratungsleistung`, `angebotsregeln`, `preisgeschaeft`. LLM keys remain disabled in code/env, so those fields fill only once an LLM is re-enabled; deterministic guidance lives in `lib/bid-strategy.ts` (Bid Pack UI + Markdown export).
+- Content: `lib/articles.ts` slug `angebotskonzept-schreiben`, `lib/templates.ts` slug `angebotskonzept-vorlage`.
+
 ## graphify
 
 This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
