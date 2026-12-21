@@ -82,3 +82,28 @@ export function getIndexableAgency(value: unknown): { name: string; slug: string
   const slug = normalizeAgencySlug(name);
   return slug.length >= 3 ? { name, slug } : null;
 }
+
+/**
+ * SEO: different scraped spellings of the same buyer (em dash vs "?", commas,
+ * parentheses) normalize to the SAME slug and therefore one /auftraggeber/
+ * URL. Resolve such a slug to all matching raw client strings plus one
+ * deterministic canonical name — otherwise the unordered DB groupBy decides
+ * which variant's tenders the profile shows, and page content flips between
+ * runs (GSC "Duplicate, Google chose different canonical" neighbourhood).
+ * Only same-slug variants are merged; never across different slugs.
+ */
+export function resolveAgencySlugGroup(
+  clients: Iterable<string>,
+  slug: string,
+): { canonicalAgency: { name: string; slug: string }; variants: string[] } | null {
+  const variants: string[] = [];
+  for (const client of clients) {
+    if (getIndexableAgency(client)?.slug === slug) variants.push(client);
+  }
+  if (variants.length === 0) return null;
+  // Codepoint order: locale collation ignores punctuation, which makes the
+  // pick unstable for comma/dash variants of the same name.
+  const canonicalRaw = [...variants].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))[0];
+  const canonicalAgency = getIndexableAgency(canonicalRaw);
+  return canonicalAgency ? { canonicalAgency, variants } : null;
+}

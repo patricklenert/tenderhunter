@@ -134,12 +134,47 @@ export const revalidate = 3600;
 // editorial fallback entries.
 export const dynamic = "force-dynamic";
 
+// SEO: One sitemap request rebuilds every catalog URL (~60 s CPU). Googlebot,
+// monitoring and humans fetch the sitemap repeatedly; without an in-process
+// cache every fetch paid the full rebuild again and stacked up until the event
+// loop saturated the whole app (prod incident 2026-12-21: nine hours of
+// unresponsive serving). force-dynamic keeps the build request-time, the
+// memoized promise keeps repeated fetches cheap.
+const SITEMAP_CACHE_TTL_MS = 60 * 60 * 1_000;
+let sitemapCache: { entries: MetadataRoute.Sitemap; builtAt: number; promise: Promise<MetadataRoute.Sitemap> | null } = {
+  entries: [],
+  builtAt: 0,
+  promise: null,
+};
+
+function getSitemapCached(): Promise<MetadataRoute.Sitemap> {
+  if (sitemapCache.entries.length > 0 && Date.now() - sitemapCache.builtAt < SITEMAP_CACHE_TTL_MS) {
+    return Promise.resolve(sitemapCache.entries);
+  }
+  if (!sitemapCache.promise) {
+    sitemapCache.promise = sitemap()
+      .then((entries) => {
+        sitemapCache = { entries, builtAt: Date.now(), promise: null };
+        return entries;
+      })
+      .catch((error) => {
+        sitemapCache.promise = null;
+        throw error;
+      });
+  }
+  return sitemapCache.promise;
+}
+
+export default async function cachedSitemap(): Promise<MetadataRoute.Sitemap> {
+  return getSitemapCached();
+}
+
 /**
  * Emit only clean canonical URLs. Editorial hubs are always present; result
  * landing pages are added only when the same qualified/open catalog contains
  * at least one matching tender.
  */
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+export async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
   const entries: MetadataRoute.Sitemap = [];
   const urls = new Set<string>();

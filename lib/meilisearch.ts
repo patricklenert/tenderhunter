@@ -641,7 +641,7 @@ export const selectTenderSearchFallbackResults = (
  * concurrent requests must share one rebuild. Keep a short-lived process-wide
  * snapshot and rebuild in single flight.
  */
-const FALLBACK_SNAPSHOT_TTL_MS = 15 * 60_000;
+const FALLBACK_SNAPSHOT_TTL_MS = 60 * 60_000;
 let fallbackSnapshot: { documents: TenderDocument[]; builtAt: number } | null = null;
 let fallbackSnapshotPromise: Promise<TenderDocument[]> | null = null;
 
@@ -650,6 +650,8 @@ async function buildFallbackDocuments(): Promise<TenderDocument[]> {
   // different category/source filters, which selectTenderSearchFallbackResults
   // applies per request on the built documents (same semantics as before — the
   // previous SQL prefilter was redundant with that per-request JS filter).
+  const buildStartedAt = Date.now();
+  console.warn(`[meilisearch] Baue DB-Fallback-Snapshot (Qualifizierte: alle Zeilen) …`);
   const rows = await db
     .select({
       id: tenders.id,
@@ -682,6 +684,10 @@ async function buildFallbackDocuments(): Promise<TenderDocument[]> {
     // loop for ~350ms per batch (plus GC pressure from the growing snapshot).
     await new Promise((resolve) => setImmediate(resolve));
   }
+  // The 2026-12-21 incident showed a fallback build plus repeated sitemap
+  // rebuilds can saturate the event loop for hours; the long TTL keeps a
+  // sustained Meilisearch outage from re-paying this cost every 15 minutes.
+  console.warn(`[meilisearch] DB-Fallback-Snapshot fertig: ${documents.length} Dokumente in ${Math.round((Date.now() - buildStartedAt) / 1000)}s`);
   return documents;
 }
 

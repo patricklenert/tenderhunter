@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { notFound } from "next/navigation";
 import { NextRequest } from "next/server";
 import { ALL_ARTICLE_SLUGS } from "../lib/articles";
-import { getIndexableAgency } from "../lib/agencies";
+import { getIndexableAgency, resolveAgencySlugGroup } from "../lib/agencies";
 import { matchesCpvCode } from "../lib/cpv-codes";
 import { getListingRobots, getPaginationHref, NOINDEX_FOLLOW } from "../lib/seo-indexability";
 import { dependencyUnavailableResponse, optionalPublicRows, rethrowPublicDataError } from "../lib/public-route-resilience";
@@ -60,6 +60,27 @@ assert.deepEqual(getIndexableAgency("Auftraggeber: Stadt München"), {
   name: "Stadt München",
   slug: "stadt-muenchen",
 });
+
+// Same buyer spelled differently must resolve to ONE deterministic canonical
+// name under the SAME slug (page content otherwise flips with the unordered
+// DB groupBy). Variants never merge across different slugs.
+{
+  const group = resolveAgencySlugGroup(
+    ["Bundesagentur für Arbeit Regionales Einkaufszentrum Nord", "Bundesagentur für Arbeit, Regionales Einkaufszentrum Nord"],
+    "bundesagentur-fuer-arbeit-regionales-einkaufszentrum-nord",
+  );
+  assert.ok(group, "same-slug variants must resolve");
+  assert.equal(group.canonicalAgency.slug, "bundesagentur-fuer-arbeit-regionales-einkaufszentrum-nord");
+  assert.equal(group.canonicalAgency.name, "Bundesagentur für Arbeit Regionales Einkaufszentrum Nord");
+  assert.equal(group.variants.length, 2);
+  assert.equal(
+    resolveAgencySlugGroup(["Bundesagentur für Arbeit Regionales Einkaufszentrum Nord"], "andere-agentur"),
+    null,
+    "unknown slug must not resolve",
+  );
+  const disjoint = resolveAgencySlugGroup(["Stadt München"], "bundesagentur-fuer-arbeit-regionales-einkaufszentrum-nord");
+  assert.equal(disjoint, null, "different slugs must not merge");
+}
 
 for (const value of [
   "Nicht ermittelbar",

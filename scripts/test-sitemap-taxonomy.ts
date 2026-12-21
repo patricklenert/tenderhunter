@@ -137,4 +137,16 @@ assert.match(
   "empty portal roots must not be advertised when their route has no live tenders",
 );
 
+// SEO: a sitemap request rebuilds every catalog URL (~60 s CPU). Repeated
+// fetches (Googlebot, monitoring) must share one build instead of stacking
+// rebuilds until the event loop saturates the app (prod incident 2026-12-21).
+const sitemapSource = readFileSync("app/sitemap.ts", "utf8");
+assert.match(sitemapSource, /SITEMAP_CACHE_TTL_MS/, "sitemap must memoize repeated requests in-process");
+assert.match(sitemapSource, /export default async function cachedSitemap/, "the sitemap route must serve through the cache");
+assert.match(
+  readFileSync("lib/meilisearch.ts", "utf8"),
+  /FALLBACK_SNAPSHOT_TTL_MS = 60 \* 60_000/,
+  "the fallback snapshot TTL must not re-trigger a full catalog build every 15 minutes",
+);
+
 console.log("Sitemap taxonomy tests passed.");

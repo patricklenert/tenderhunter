@@ -19,7 +19,7 @@ import { db } from "@/lib/db";
 import { tenders } from "@/lib/schema";
 import { and, eq, or, isNull, gt, sql, desc } from "drizzle-orm";
 import { CATEGORY_LABELS, CATEGORY_SLUGS } from "@/lib/categories";
-import { getIndexableAgency } from "@/lib/agencies";
+import { resolveAgencySlugGroup } from "@/lib/agencies";
 import { getCanonicalTenderSlug } from "@/lib/tender-canonical";
 import { SiteFooter } from "@/components/seo/SiteFooter";
 import { getListingRobots, getPageNumber, getPaginationHref, type SeoSearchParams } from "@/lib/seo-indexability";
@@ -63,21 +63,20 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
       )
       .groupBy(sql`(${tenders.metadataJson}::jsonb->>'client')`);
 
-    const matchingRow = rows.find((r) => getIndexableAgency(r.client)?.slug === slug);
-    const matchingAgency = matchingRow ? getIndexableAgency(matchingRow.client) : null;
-    const matchingClientRaw = matchingRow?.client;
-    const matchingClient = matchingAgency?.name ?? "";
-    if (!matchingClientRaw || !matchingClient) return { title: "Auftraggeber nicht gefunden", robots: { index: false, follow: true } };
+    const slugGroup = resolveAgencySlugGroup(rows.map((r) => r.client), slug);
+    const matchingClient = slugGroup?.canonicalAgency.name ?? "";
+    if (!slugGroup || !matchingClient) return { title: "Auftraggeber nicht gefunden", robots: { index: false, follow: true } };
 
     // Count tenders for this client (open first; archived ones keep the
-    // profile indexable between procurements)
+    // profile indexable between procurements). All same-slug spelling
+    // variants count — the page lists them merged, so metadata must match.
     const countResult = await db
       .select({ count: sql<number>`count(*)::int` })
       .from(tenders)
       .where(
         and(
           eq(tenders.qualityStatus, "qualified"),
-          sql`(${tenders.metadataJson}::jsonb->>'client') = ${matchingClientRaw}`,
+          sql`(${tenders.metadataJson}::jsonb->>'client') IN (${sql.join(slugGroup.variants.map((variant) => sql`${variant}`), sql`, `)})`,
         ),
       );
     const count = countResult[0]?.count ?? 0;
@@ -124,14 +123,14 @@ export default async function AuftraggeberPage({ params, searchParams }: PagePro
     )
     .groupBy(sql`(${tenders.metadataJson}::jsonb->>'client')`);
 
-   const matchingRow = clientRows.find((r) => getIndexableAgency(r.client)?.slug === slug);
-   const matchingAgency = matchingRow ? getIndexableAgency(matchingRow.client) : null;
-   const matchingClientRaw = matchingRow?.client;
-   const matchingClient = matchingAgency?.name ?? "";
-   if (!matchingClientRaw || !matchingClient) notFound();
+   const slugGroup = resolveAgencySlugGroup(clientRows.map((r) => r.client), slug);
+   const matchingClient = slugGroup?.canonicalAgency.name ?? "";
+   if (!slugGroup || !matchingClient) notFound();
+   const clientVariants = slugGroup.variants;
 
   // Fetch tenders for this client with pagination, plus category counts for cross-links
   const offset = (currentPage - 1) * PAGE_SIZE;
+  const clientCondition = sql`(${tenders.metadataJson}::jsonb->>'client') IN (${sql.join(clientVariants.map((variant) => sql`${variant}`), sql`, `)})`;
 
   const [tenderRows, countResult, sourceUrlRow, categoryCounts, openCountResult] = await Promise.all([
     db
@@ -148,7 +147,7 @@ export default async function AuftraggeberPage({ params, searchParams }: PagePro
       .where(
         and(
           eq(tenders.qualityStatus, "qualified"),
-          sql`(${tenders.metadataJson}::jsonb->>'client') = ${matchingClientRaw}`,
+          clientCondition,
         ),
       )
       // SEO: open tenders first, then the newest archived ones so the profile
@@ -162,7 +161,7 @@ export default async function AuftraggeberPage({ params, searchParams }: PagePro
       .where(
         and(
           eq(tenders.qualityStatus, "qualified"),
-          sql`(${tenders.metadataJson}::jsonb->>'client') = ${matchingClientRaw}`,
+          clientCondition,
         ),
       ),
     // SEO: Fetch one source URL for Organization sameAs structured data
@@ -172,7 +171,7 @@ export default async function AuftraggeberPage({ params, searchParams }: PagePro
       .where(
         and(
           eq(tenders.qualityStatus, "qualified"),
-          sql`(${tenders.metadataJson}::jsonb->>'client') = ${matchingClientRaw}`,
+          clientCondition,
         ),
       )
       .limit(1),
@@ -183,7 +182,7 @@ export default async function AuftraggeberPage({ params, searchParams }: PagePro
       .where(
         and(
           eq(tenders.qualityStatus, "qualified"),
-          sql`(${tenders.metadataJson}::jsonb->>'client') = ${matchingClientRaw}`,
+          clientCondition,
         ),
       )
       .groupBy(tenders.category),
@@ -196,7 +195,7 @@ export default async function AuftraggeberPage({ params, searchParams }: PagePro
         and(
           eq(tenders.qualityStatus, "qualified"),
           or(isNull(tenders.deadlineAt), gt(tenders.deadlineAt, now)),
-          sql`(${tenders.metadataJson}::jsonb->>'client') = ${matchingClientRaw}`,
+          clientCondition,
         ),
       ),
   ]);
