@@ -371,6 +371,21 @@ if (!isPdfFormBoilerplate(firmenhilfeManualDump)
 if (normalizePublicDisplayCandidate("Die Bieterhilfe der Vergabestelle erklärt das Anmeldeverfahren für neue Auftragnehmer.") === null) {
   throw new Error("Alltägliche Nennung einer Bieter- bzw. Firmenhilfe darf nicht als Boilerplate verworfen werden");
 }
+// RIB Tender (meinauftrag.rib.de) hängt auf jeder Detailseite denselben
+// "Nutzungsbedingungen für Bieter"-PDF an. Wird sein Text als Tender-Rohtext
+// geparst, stuft der Access-Detector die Ausschreibung fälschlich als
+// Zugriffsseite ein und 107 gültige Ausschreibungen wurden als
+// paywall_or_terms verworfen. Der Dump muss als Boilerplate verworfen werden,
+// ohne legitime Nennungen von Nutzungsbedingungen zu treffen.
+const ribTenderTermsDump = "R IB Software GmbH RIB Tender - Nutzungsbedingungen für Bieter Seite 1 von 1 RIB Tender Nutzungsbedingungen für Bieter RIB Software GmbH (Stand: 05/2026) Präambel (1) RIB Tender ist eine Metaplattform für Ausschreibungen. Mit ihr können sich Interessenten, Bewerber und Bieter über Ausschreibungen und Bekanntmachungen der folgenden Vergabeplattformen informieren: vergabeplattform.berlin.de evergabe.gmsh.de vergabe.stuttgart.de. § 1 Allgemeines (1) Anbieter von RIB Tender ist die RIB Software GmbH, Epplestraße 225, Haus 2, 70567 Stuttgart.";
+if (!isPdfFormBoilerplate(ribTenderTermsDump)
+  || !isPdfFormBoilerplateFragment(ribTenderTermsDump)
+  || normalizePublicDisplayCandidate(ribTenderTermsDump) !== null) {
+  throw new Error("RIB-Tender-Nutzungsbedingungen-Dump muss als Boilerplate verworfen werden");
+}
+if (normalizePublicDisplayCandidate("Die allgemeinen Nutzungsbedingungen der Vergabeplattform gelten für die Angebotsabgabe.") === null) {
+  throw new Error("Alltägliche Nennung von Nutzungsbedingungen darf nicht als Boilerplate verworfen werden");
+}
 if (normalizePublicDisplayCandidate("Standort: ##") !== null) {
   throw new Error("Standort-Wert '##' muss verworfen werden");
 }

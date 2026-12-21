@@ -332,6 +332,14 @@ const isCookieOrSourceQualificationDump = (value: string): boolean =>
   && PROCUREMENT_FORM_MARKERS.some((pattern) => pattern.test(value))
   && !hasSubstantiveScope(value);
 
+// RIB Tender (meinauftrag.rib.de) hängt auf jeder Detailseite denselben PDF-Link
+// "RIB Tender - Nutzungsbedingungen für Bieter" an. Der Text der PDF ist reine
+// Plattform-Boilerplate; landet er im Tender-Rohtext, stuft der Access-Detector
+// die Ausschreibung fälschlich als Zugriffsseite ein (paywall_or_terms).
+const RIB_TENDER_TERMS_MARKER = /\bnutzungsbedingung(?:en)?\s*[-–—]?\s*f(?:ü|ue)r\s+bieter\b/iu;
+
+const isPlatformTermsDump = (value: string): boolean => RIB_TENDER_TERMS_MARKER.test(value);
+
 const isPureFormalDocumentDump = (value: string): boolean => {
   const attachmentLabels = value.match(new RegExp(ATTACHMENT_LABEL.source, "giu"))?.length ?? 0;
   const leadingNumbered = value.match(LEADING_NUMBERED_ATTACHMENT)?.length ?? 0;
@@ -359,6 +367,7 @@ export const isPublicDocumentArtifact = (value: string): boolean =>
   || isExplicitDocumentDump(value)
   || isBietercockpitManualDump(value)
   || isDeutscheEvergabeDashboardArtifact(value)
+  || isPlatformTermsDump(value)
   || isNoConcreteTenderExplanation(value)
   || STANDALONE_MANUAL.test(value)
   || isCheckboxLotFormDump(value)
