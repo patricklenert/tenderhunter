@@ -24,7 +24,7 @@ const main = async (): Promise<void> => {
       description: sql<string | null>`${tenders.metadataJson} ->> 'description'`,
       hasRibTerms: sql<boolean>`EXISTS (
         SELECT 1 FROM documents d
-        WHERE d.tender_id = ${tenders.id}
+        WHERE d.tender_id = tenders.id
           AND d.download_status = 'downloaded'
           AND d.extracted_text ILIKE '%nutzungsbedingungen für bieter%'
       )`,
