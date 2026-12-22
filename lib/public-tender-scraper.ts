@@ -123,6 +123,15 @@ export function cleanTenderTitle(raw: string, referenceNumber?: string | null): 
   return stripLeadingReference(title, referenceNumber);
 }
 
+/** Titles made of RIB Tender portal chrome (nav labels/search box) are not notice titles. */
+export const isGenericPublicDetailTitle = (title: unknown): boolean => {
+  const value = typeof title === "string" ? title.trim() : "";
+  if (value.length < 5) return true;
+  if (/^(?:Information|Publications|Registration|Login)$/i.test(value)) return true;
+  if (/\b(?:back to hit list|show more search options|search term\(s\))\b/i.test(value)) return true;
+  return false;
+};
+
 /** NetServer pages put the portal heading before the actual notice heading. */
 export function extractNetServerTenderTitle(markdown: string): string | null {
   const headings = Array.from(markdown.matchAll(/^\s*#{1,6}\s+(.+?)\s*$/gm))
@@ -1330,7 +1339,7 @@ export function extractPublicPortalFacts(text: string): PublicPortalFacts {
   const captureFields = (patterns: RegExp[]): string[] => patterns
     .map((pattern) => fieldText.match(pattern)?.[1]?.replace(/\s+/g, " ").trim() ?? "")
     .filter(Boolean);
-  const portalFactLineLabel = /^(?:[a-z]\)\s*)?(?:Ausschreibende Stelle|Öffentlicher Auftraggeber(?:\s*\(Vergabestelle\))?|Vergabestelle|Haupterfüllungsort|Erfüllungsort|Ausführungsort|Hauptleistungsort|Leistungsort|Ort der Ausführung|Ort der Leistungserbringung|Ort der Leistung|Vergabeart|Vergabeverfahren|Verfahren|Abgabe(?:frist)?|Angebotsfrist|Teilnahmefrist|Frist|Auftragsgegenstand|Leistungsgegenstand|Zuschlagskriterien|CPV(?:-Code)?|Bekanntmachungs-ID|Vergabenummer|Laufzeit|Auftragswert)(?:\s*:\s*|\s*$)/iu;
+  const portalFactLineLabel = /^(?:[a-z]\)\s*)?(?:Ausschreibende Stelle|Öffentlicher Auftraggeber(?:\s*\(Vergabestelle\))?|Vergabestelle|Contracting Authority|Haupterfüllungsort|Erfüllungsort|Ausführungsort|Hauptleistungsort|Leistungsort|Ort der Ausführung|Ort der Leistungserbringung|Ort der Leistung|Vergabeart|Vergabeverfahren|Verfahren|Tender Procedures|Abgabe(?:frist)?|Angebotsfrist|Teilnahmefrist|Frist|Auftragsgegenstand|Leistungsgegenstand|Zuschlagskriterien|CPV(?:-Code)?|Bekanntmachungs-ID|Vergabenummer|Laufzeit|Auftragswert)(?:\s*:\s*|\s*$)/iu;
   const lines = fieldText.split("\n").map((line) => line.replace(/\s+/g, " ").trim()).filter(Boolean);
   const lineValues = (labels: RegExp[], maxLines = 1): string[] => {
     const values: string[] = [];
@@ -1363,8 +1372,15 @@ export function extractPublicPortalFacts(text: string): PublicPortalFacts {
     /(?:^|\n|;|:)\s*Auftraggeber\s*\/\s*Ausschreibende Stelle\s*:?\s*([\s\S]+?)(?=\s*(?:#|;|\bAbgabe(?:frist)?\b|Angebotsfrist\b|Postanschrift|Straße|\bOrt\b|Telefon|Fax|E-?Mail|URL|Frist\b|Teilnahme(?:frist)?\b|Vergabeart\b|Veröffentlicht\b|Verfahren\b|Vergabeverfahren\b|Status\b|Auftragsgegenstand\b|Leistungsgegenstand\b|$))/i,
     /(?:^|\n|;|:)\s*Auftraggeber\b\s*:?\s*([\s\S]+?)(?=\s*(?:#|;|\bAbgabe(?:frist)?\b|Angebotsfrist\b|Postanschrift|Straße|\bOrt\b|Telefon|Fax|E-?Mail|URL|Frist\b|Teilnahme(?:frist)?\b|Vergabeart\b|Veröffentlicht\b|Verfahren\b|Vergabeverfahren\b|Status\b|Auftragsgegenstand\b|Leistungsgegenstand\b|$))/i,
   ]);
+  // RIB Tender (meinauftrag.rib.de) labels its notice block in English while
+  // the values stay German — accept the English labels for client/procedure.
+  // The browser text arrives flattened (useBodyText), so line values do not
+  // apply there; the captures stop at the next RIB section label.
+  const contractingAuthority = capture(/Contracting Authority\s*:? ([\s\S]+?)(?=\s*(?:[A-Za-zäöüß.]{2,30}(?:straße|str\.|weg|allee|platz|ring|damm|ufer|brücke|gasse|markt)\s|\d{5}\s|[\w.+-]+@[\w.-]+|Execution place|Awarded|Tender Procedures|$))/i);
+  const tenderProcedures = capture(/Tender Procedures\s*:? ([\s\S]+?)(?=\s*(?:Subdivision into lots|Side-offers|Several main offers|Delivery form|CPV Codes|Information on ongoing|$))/i);
   const client = pickValidatedPublicClient(
-    ...lineValues([/^Vergabestelle\s*:?/i]),
+    ...lineValues([/^Vergabestelle\s*:?/i, /^Contracting Authority\b\s*:?/i]),
+    contractingAuthority,
     ...clientCaptureCandidates,
   );
   const locationCandidates = [
@@ -1374,7 +1390,7 @@ export function extractPublicPortalFacts(text: string): PublicPortalFacts {
   ];
 
   const procedureTypeCandidates = lineValues([/^Vergabeart\s*:?/i]);
-  const procedureBasisCandidates = lineValues([/^(?:Vergabeverfahren|Verfahren)\s*:?/i]);
+  const procedureBasisCandidates = lineValues([/^(?:Vergabeverfahren|Verfahren|Tender Procedures)\s*:?/i]);
   const procedureType = pickPublicProcedureCandidate(...procedureTypeCandidates);
   const procedureBasis = pickPublicProcedureCandidate(...procedureBasisCandidates);
   const genericProcedureCandidates = captureAll(/(?:Vergabeart|Vergabeverfahren|\bVerfahren\b)\s*:?\s*(.+?)(?=\s*(?:#|;|Bekanntmachung|Zur Angebotsabgabe|Die Nachforderung|Veröffentlicht|Teilnahme|Auftraggeber|Abgabefrist|Angebotsfrist|Status|Auftragsgegenstand|Leistungsgegenstand|\b[a-z]\)\s*)|$)/i);
@@ -1385,6 +1401,7 @@ export function extractPublicPortalFacts(text: string): PublicPortalFacts {
     procedureType,
     procedureBasis,
     ...genericProcedureCandidates,
+    tenderProcedures,
   ) || null;
   const subject = pickValidatedPublicCandidate(
     ...lineValues([/^(?:Auftragsgegenstand|Leistungsgegenstand|Art und Umfang der Leistung)\s*:?/i], 2),
@@ -4192,7 +4209,10 @@ export async function scrapeBerlinHtml(cursor: PublicSourceCursor | null): Promi
     if (!detail) continue;
     const detailReference = detailRefs.find((reference) => reference.externalId === tender.externalId);
     const rawDetail = detailReference ? berlinDetailContent.get(detailReference.key) : undefined;
-    tender.title = detail.title || tender.title;
+    // The RIB notice block sits behind portal chrome lines; the deterministic
+    // title guess can pick a chrome label ("Information") or the whole chrome
+    // run — keep the listing card title in that case.
+    tender.title = isGenericPublicDetailTitle(detail.title) ? tender.title : (detail.title || tender.title);
     tender.client = detail.client || tender.client;
     tender.deadline = detail.deadline || tender.deadline;
     tender.description = rawDetail?.markdown.substring(0, 30000) || detail.description || tender.description;
