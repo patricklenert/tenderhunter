@@ -371,6 +371,25 @@ if (!isPdfFormBoilerplate(firmenhilfeManualDump)
 if (normalizePublicDisplayCandidate("Die Bieterhilfe der Vergabestelle erklärt das Anmeldeverfahren für neue Auftragnehmer.") === null) {
   throw new Error("Alltägliche Nennung einer Bieter- bzw. Firmenhilfe darf nicht als Boilerplate verworfen werden");
 }
+// NetServer-Firmenhilfe (vergabekooperation.berlin u. a.): dieselbe
+// Bedienungsanleitung hängt an jeder Detailseite, erwähnt aber kein
+// "Bietercockpit" und fiel durch den kombinierten Marker. Als einziges
+// Dokument wurde sie zum Tender-Rohtext und sogar qualifiziert
+// (39 Tender, 2026-12). "Firmenhilfe" + "Inhaltsverzeichnis" ist eine
+// Bedienungsanleitung, kommt in echten Ausschreibungstexten nicht vor.
+const netServerFirmenhilfeDump = "[Seite 1] Firmenhilfe Stand: April 2018 [Seite 2] Inhaltsverzeichnis Firmenhilfe 2 Vergabeplattform Seite 3 - 11 Startseite Meine Daten Meine Ausschreibungen Suchen Vergaberecherche 4 Registerkarte \"Suche\" 5 Speichern und Laden von Suchprofilen 8 Weitere Funktionen im Registerkarte \"Beobachtungsliste\" 9 Unter \"Vergabestellen\" finden Sie alle bei der Vergabeplattform registrierten Vergabestellen. Zum Ansehen der Ausschreibung klicken Sie auf das Vorschaubild. Vergabeunterlagen 11 Leistungen Leistungsverzeichnis lesen und verstehen.";
+if (!isPdfFormBoilerplate(netServerFirmenhilfeDump)
+  || !isPdfFormBoilerplateFragment(netServerFirmenhilfeDump)
+  || normalizePublicDisplayCandidate(netServerFirmenhilfeDump) !== null) {
+  throw new Error("NetServer-Firmenhilfe-Handbuch muss als Boilerplate verworfen werden");
+}
+// Redaktionelle ITA-Kurzbeschreibung (echter Tender-Inhalt, kein Stichwort
+// aus den formalen Listen): darf nicht als Boilerplate gelten.
+const itaEditorialDescription = "Ein Rahmenvertrag soll der Landesverwaltung die Nutzung einer Software ermöglichen, die Rechtsnormen in maschinenverarbeitbare Prüf- und Entscheidungsregeln übersetzt. Zur Lizenzierung kommen Softwarepflege und fachlicher Support.";
+if (isPdfFormBoilerplate(itaEditorialDescription)
+  || normalizePublicDisplayCandidate(itaEditorialDescription) === null) {
+  throw new Error("Redaktionelle Kurzbeschreibung darf nicht als Boilerplate verworfen werden");
+}
 // RIB Tender (meinauftrag.rib.de) hängt auf jeder Detailseite denselben
 // "Nutzungsbedingungen für Bieter"-PDF an. Wird sein Text als Tender-Rohtext
 // geparst, stuft der Access-Detector die Ausschreibung fälschlich als

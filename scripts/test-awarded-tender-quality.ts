@@ -49,4 +49,31 @@ assert.equal(assessTenderQuality(
   },
 ).status, "qualified");
 
+// Quality-Gate-Regression 2026-12-23: redaktionelle Kurzbeschreibungen
+// (it-ausschreibung.de) tragen keine formalen Vergabe-Schlagworte, aber die
+// Strukturierung liefert Hard Facts (Frist + Ort). Die Signals-Branch muss
+// extractedSignals ab 2 als Ausnahme werten (wie die Navigations-Branch).
+const editorialStructured: StructuredData = {
+  title: "Software zur Abbildung von Rechtsnormen und Verwaltungsentscheidungen",
+  summary: "Ein Rahmenvertrag soll der Landesverwaltung die Nutzung einer Software ermöglichen, die Rechtsnormen in maschinenverarbeitbare Prüf- und Entscheidungsregeln übersetzt.",
+  confidence: 0.04,
+  hard_facts: { deadline: "29.01.2027", budget: null, location: "Thüringen", buyer: null, contract_type: null },
+  decision_relevant: { scope: [], requirements: [], award_criteria: [], mandatory_documents: [] },
+  procurement: { contract_value: { min: null, max: null, currency: null }, contract_duration: { months: null, renewal: false }, award_criteria_detailed: [], participation_requirements: [], cpv_codes: [], procedure_type: null },
+};
+assert.equal(assessTenderQuality(
+  "Software zur Abbildung von Rechtsnormen und Verwaltungsentscheidungen",
+  "https://www.it-ausschreibung.de/ausschreibung/146026/software",
+  "Ein Rahmenvertrag soll der Landesverwaltung die Nutzung einer Software ermöglichen, die Rechtsnormen in maschinenverarbeitbare Prüf- und Entscheidungsregeln übersetzt. Zur Lizenzierung kommen Softwarepflege und fachlicher Support.",
+  editorialStructured,
+).status, "qualified", "Hard Facts (Frist + Ort) müssen die fehlenden formalen Schlagworte ausgleichen");
+
+// Ohne Hard Facts bleibt derselbe Text rejected (Junk-Schutz intakt).
+assert.equal(assessTenderQuality(
+  "Software zur Abbildung von Rechtsnormen und Verwaltungsentscheidungen",
+  "https://www.it-ausschreibung.de/ausschreibung/146026/software",
+  "Ein Rahmenvertrag soll der Landesverwaltung die Nutzung einer Software ermöglichen, die Rechtsnormen in maschinenverarbeitbare Prüf- und Entscheidungsregeln übersetzt.",
+  { ...editorialStructured, hard_facts: { ...editorialStructured.hard_facts, deadline: null, location: null } },
+).status, "rejected");
+
 console.log("Awarded tender quality tests passed.");

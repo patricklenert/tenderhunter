@@ -250,7 +250,11 @@ export const assessTenderQuality = (title: string, url: string, rawText: string,
     };
   }
 
-  if (structured.confidence < 0.35 && relevantLineCount < 3 && positiveMatches < 2) {
+  // Gelieferte Hard Facts (Frist, Ort) sind das staerkste Ausschreibungssignal:
+  // redaktionelle Kurzbeschreibungen (z. B. it-ausschreibung.de) enthalten keine
+  // formalen Vergabe-Schlagworte, aber echte Fristen. Gleiche Ausnahmesemantik
+  // wie in der Navigations-Pruefung darunter.
+  if (structured.confidence < 0.35 && relevantLineCount < 3 && positiveMatches < 2 && extractedSignals < 2) {
     return {
       status: "rejected",
       reason: "Zu wenig ausschreibungsrelevante Signale nach der Strukturierung.",

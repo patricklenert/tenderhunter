@@ -340,6 +340,18 @@ const RIB_TENDER_TERMS_MARKER = /\bnutzungsbedingung(?:en)?\s*[-–—]?\s*f(?:�
 
 const isPlatformTermsDump = (value: string): boolean => RIB_TENDER_TERMS_MARKER.test(value);
 
+// NetServer-Portale (z. B. vergabekooperation.berlin) hängen auf jeder
+// Detailseite dieselbe "Firmenhilfe"-PDF an (Portal-Bedienungsanleitung mit
+// Inhaltsverzeichnis und Registerkarten-Beschreibungen). Ist sie das einzige
+// Dokument, wurde sie bislang als Tender-Inhalt übernommen und sogar
+// qualifiziert. "Firmenhilfe" + Inhaltsverzeichnis kommt in echten
+// Ausschreibungstexten nicht vor.
+const PORTAL_HELP_MANUAL_MARKER = /\bfirmenhilfe\b/iu;
+const MANUAL_TOC_MARKER = /\binhaltsverzeichnis\b/iu;
+
+const isPortalHelpManualDump = (value: string): boolean =>
+  PORTAL_HELP_MANUAL_MARKER.test(value) && MANUAL_TOC_MARKER.test(value);
+
 const isPureFormalDocumentDump = (value: string): boolean => {
   const attachmentLabels = value.match(new RegExp(ATTACHMENT_LABEL.source, "giu"))?.length ?? 0;
   const leadingNumbered = value.match(LEADING_NUMBERED_ATTACHMENT)?.length ?? 0;
@@ -368,6 +380,7 @@ export const isPublicDocumentArtifact = (value: string): boolean =>
   || isBietercockpitManualDump(value)
   || isDeutscheEvergabeDashboardArtifact(value)
   || isPlatformTermsDump(value)
+  || isPortalHelpManualDump(value)
   || isNoConcreteTenderExplanation(value)
   || STANDALONE_MANUAL.test(value)
   || isCheckboxLotFormDump(value)

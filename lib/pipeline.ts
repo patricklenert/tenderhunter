@@ -1073,7 +1073,7 @@ const upsertUsTender = async (tender: UsExtractedTender): Promise<UpsertTenderRe
   return { id: current.id, changed, inserted: false };
 };
 
-const queueTenderStage = async (
+export const queueTenderStage = async (
   jobType: JobType,
   tenderId: number,
   payload: Record<string, JsonValue> = {},

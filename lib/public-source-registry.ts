@@ -34,6 +34,24 @@ const DISABLED_SOURCES: Record<string, string> = {
   // Ex-ante/Ex-post announcements without deadlines. 71 tenders (06-07/2026),
   // zero qualified, nothing since.
   niedersachsen: "Projektraeume antworten mit Zugriffs-Gate seit Frontend-Umbau (~2026-07); Liste enthaelt nur Ex-ante/Ex-post-Meldungen ohne Fristen, 0 qualifizierte Ausschreibungen seit 2026-07.",
+  // NetServer-Familie (seit 2026-11 aktiv, nie eine qualifizierte Ausschreibung
+  // geliefert): Die GetPublication- und DataProvider-Detail-Endpunkte rendern
+  // anonym nur die Login-/Portalschale — fetch findet 0 Dokumente, die Tenders
+  // stranden contentless in manual_review (~200/Woche). Ausnahme net-berlin:
+  // dort wird die "Firmenhilfe"-Bedienungsanleitung als einziges Dokument
+  // heruntergeladen und landete als Junk-Rohtext (durch Validator-Lücke,
+  // 2026-12-23 geschlossen). Details sind login-gesperrt; Inhalte dieser
+  // Bundesländer laufen nicht über Alternativquellen.
+  "net-sachsen": "NetServer-Detailseiten rendern anonym nur die Portalschale (Login), 0 qualifizierte Ausschreibungen seit Aktivierung.",
+  "net-sachsen-sib": "NetServer-Detailseiten rendern anonym nur die Portalschale (Login), 0 qualifizierte Ausschreibungen seit Aktivierung.",
+  "net-muenchen": "NetServer-Detailseiten rendern anonym nur die Portalschale (Login), 0 qualifizierte Ausschreibungen seit Aktivierung.",
+  "net-landbw": "NetServer-Detailseiten rendern anonym nur die Portalschale (Login), 0 qualifizierte Ausschreibungen seit Aktivierung.",
+  "net-hessen": "NetServer-Detailseiten rendern anonym nur die Portalschale (Login), 0 qualifizierte Ausschreibungen seit Aktivierung.",
+  "net-berlin": "NetServer-Detailseite liefert nur die Firmenhilfe-Bedienungsanleitung als Dokument, keine Ausschreibungsinhalte (Login-Gate).",
+  "net-mecklenburg-vorpommern": "NetServer-Detailseiten rendern anonym nur die Portalschale (Login), 0 qualifizierte Ausschreibungen seit Aktivierung.",
+  "net-rhein-neckar": "NetServer-Detailseiten rendern anonym nur die Portalschale (Login), 0 qualifizierte Ausschreibungen seit Aktivierung.",
+  "net-bremen": "NetServer-Detailseiten rendern anonym nur die Portalschale (Login), 0 qualifizierte Ausschreibungen seit Aktivierung.",
+  "net-saarland": "NetServer-Detailseiten rendern anonym nur die Portalschale (Login), 0 qualifizierte Ausschreibungen seit Aktivierung.",
 };
 
 export const getPublicSourceDisabledReason = (sourceKey: string): string | null =>
