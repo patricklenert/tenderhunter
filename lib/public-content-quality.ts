@@ -1506,17 +1506,43 @@ const LOCATION_LABEL_PREFIX = /^(?:Haupterfüllungsort|Erfüllungsort|Ausführun
 /** Platzhalter aus Portal-Formularen, wenn kein konkreter Ort angegeben ist. */
 const LOCATION_PLACEHOLDERS = /^Ort\s+im\s+betreffenden\s+Land$/iu;
 
+/**
+ * Portale (evergabe-nrw & Co.) kleben den Folge-Label-Wortlaut direkt an den
+ * Ortswert ("Ort: Wuppertal Fristen", "Ort: Essen Sonstiges:") — nachgestellte
+ * Label-Wörter werden abgestreift.
+ */
+const LOCATION_TRAILING_LABEL_TAIL = /(?:\s+(?:fristen?|sonstiges?|postanschrift|postadresse|besuchsadresse|lieferadresse|kontakt(?:daten)?|ansprechpartner|telefon|telefax|fax|e-?mail(?:adresse)?|internet|website|homepage|verfahrensart|vergabeart|beschreibung|zusatzinformationen?|hinweis(?:e|en)?|anmeldung|anmelden|login|teilnahme(?:bedingungen)?|ort|standort))+\s*:?\s*$/iu;
+
+const stripGluedLocationLabelTail = (value: string): { value: string; stripped: boolean } => {
+  let current = value.trim();
+  let stripped = false;
+  for (;;) {
+    const next = current.replace(LOCATION_TRAILING_LABEL_TAIL, "").trim();
+    if (!next || next === current) break;
+    current = next;
+    stripped = true;
+  }
+  return { value: current, stripped };
+};
+
 /** Location fields need stricter checks because portals expose labels as values. */
 export const pickValidatedPublicLocation = (...candidates: unknown[]): string => {
   for (const candidate of candidates) {
     for (const expanded of projectionCandidates(candidate, "location")) {
-      const locationCandidate = typeof expanded === "string"
-        ? expanded.replace(LOCATION_LABEL_PREFIX, "")
-        : expanded;
+      let tailStripped = false;
+      let locationCandidate: unknown = expanded;
+      if (typeof expanded === "string") {
+        const { value, stripped } = stripGluedLocationLabelTail(expanded.replace(LOCATION_LABEL_PREFIX, ""));
+        locationCandidate = value;
+        tailStripped = stripped;
+      }
       const normalized = normalizePublicDisplayCandidate(locationCandidate);
       if (!normalized) continue;
       if (LOCATION_PLACEHOLDERS.test(normalized)) continue;
       if (LOCATION_ARTIFACTS.test(normalized) || isBareLocationLabel(normalized)) continue;
+      // Blieb nach dem Abstreifen nur eine PLZ, war der Kandidat ein
+      // Portal-Adressblock ("07999 Postanschrift") — kein Standort.
+      if (tailStripped && !/\p{L}/u.test(normalized)) continue;
       return normalized;
     }
   }

@@ -919,6 +919,26 @@ if (pickValidatedPublicLocation("00023 NUTS-3-Code", "55116 Mainz") !== "55116 M
 if (pickValidatedPublicLocation("Alle Ausschreibungen", "55116 Mainz") !== "55116 Mainz") {
   throw new Error("Ungültiger kurzer Standort-Kandidat blockiert keinen gültigen Fallback");
 }
+// evergabe-nrw klebt den Folge-Label-Wortlaut direkt an den Ortswert.
+if (pickValidatedPublicLocation("Ort: Wuppertal Fristen") !== "Wuppertal") {
+  throw new Error("Angeklebtes Portal-Label (Fristen) wurde nicht vom Standort abgestreift");
+}
+if (pickValidatedPublicLocation("Ort: Essen Sonstiges:") !== "Essen") {
+  throw new Error("Angeklebtes Portal-Label (Sonstiges:) wurde nicht vom Standort abgestreift");
+}
+if (pickValidatedPublicLocation("07999 Postanschrift", "50667 Köln") !== "50667 Köln") {
+  throw new Error("Portal-Adressblock (nur PLZ nach Label-Abstreifen) wurde als Standort akzeptiert oder blockierte den Fallback");
+}
+const gluedLabelProjection = projectPublicDisplayFields({ location: ["Ort: Wuppertal Fristen"] });
+if (gluedLabelProjection.location !== "Wuppertal") {
+  throw new Error("Projektion übernimmt angeklebtes Portal-Label in das Anzeige-Standortfeld");
+}
+// Bereinigung angeklebter Labels darf gültige Standorte nicht beschädigen.
+if (pickValidatedPublicLocation("Freiburg im Breisgau") !== "Freiburg im Breisgau"
+  || pickValidatedPublicLocation("Land Brandenburg") !== "Land Brandenburg"
+  || pickValidatedPublicLocation("80798 München Teilnahmebedingungen") !== "80798 München") {
+  throw new Error("Label-Tail-Bereinigung zerstört gültige Standort-Werte");
+}
 const portalActionLabels = ["Login", "Log in", "Sign in", "Anmeldung", "Registrieren", "Registrierung"];
 for (const label of portalActionLabels) {
   const projectedLabelFallback = projectPublicDisplayFields({
