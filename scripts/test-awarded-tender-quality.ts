@@ -59,7 +59,7 @@ const editorialStructured: StructuredData = {
   confidence: 0.04,
   hard_facts: { deadline: "29.01.2027", budget: null, location: "Thüringen", buyer: null, contract_type: null },
   decision_relevant: { scope: [], requirements: [], award_criteria: [], mandatory_documents: [] },
-  procurement: { contract_value: { min: null, max: null, currency: null }, contract_duration: { months: null, renewal: false }, award_criteria_detailed: [], participation_requirements: [], cpv_codes: [], procedure_type: null },
+  procurement: { contract_value: { min: null, max: null, currency: "EUR" }, contract_duration: { months: null, renewal: false }, award_criteria_detailed: [], participation_requirements: [], cpv_codes: [], procedure_type: "offen" },
 };
 assert.equal(assessTenderQuality(
   "Software zur Abbildung von Rechtsnormen und Verwaltungsentscheidungen",
