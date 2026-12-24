@@ -20,6 +20,7 @@ import {
   pickValidatedPublicLocationForTender,
   pickValidatedPublicCandidate,
   pickValidatedPublicProcedure,
+  pickValidatedPublicSummaryForTender,
   projectPublicDisplayFields,
   isCanonicalPublicDescriptionMarkdown,
   normalizePublicCpvSubject,
@@ -1305,6 +1306,7 @@ export interface PublicPortalFacts {
   deadline: string | null;
   location: string | null;
   subject: string | null;
+  summary: string | null;
 }
 
 const isAccessOnlyProcedureCandidate = (value: string): boolean => {
@@ -1408,6 +1410,12 @@ export function extractPublicPortalFacts(text: string): PublicPortalFacts {
     capture(/(?:Auftragsgegenstand|Leistungsgegenstand)\s*:?\s*(.+?)(?=\s*(?:\.|Die vollständige Leistungsbeschreibung|Für\s+[„"]|Öffentlich sichtbar)|$)/i),
   );
 
+  // RIB Tender fasst den eigentlichen Inhalt unter "Brief Description"
+  // zusammen; die Sektion endet an der nächsten englischen Portal-Sektion
+  // ("Dates and deadlines" & Co.). Ohne sie würde der ganze Seitenrahmen
+  // (Navigationsreste, Cookie-Banner) als Beschreibung durchrutschen.
+  const briefDescription = capture(/Brief Description\s*:? ([\s\S]+?)(?=\s*(?:Dates and deadlines|Contracting Authority|Awarded Tender|Award period|Documents|CPV Codes|Information on ongoing|$))/i);
+
   // Portal lines append timezone suffixes ("03.08.2026 08:00 Ortszeit") that
   // downstream parsers do not expect — reduce to the strict date(+time) format.
   const normalizeDeadline = (value: string | null): string | null => {
@@ -1422,6 +1430,7 @@ export function extractPublicPortalFacts(text: string): PublicPortalFacts {
   return {
     client: client || null,
     procedure,
+    summary: pickValidatedPublicSummaryForTender(null, client, briefDescription) || null,
     deadline: normalizeDeadline(pickValidatedPublicCandidate(
       ...lineValues([/^(?:Abgabe(?:frist)?|Angebotsfrist|Teilnahmefrist)\s*:?/i]),
       capture(/(?:Abgabe(?:frist)?|Angebotsfrist|Teilnahmefrist)\s*:?\s*(\d{1,2}\.\d{1,2}\.\d{4}(?:\s+\d{1,2}:\d{2})?)/i),
@@ -1681,9 +1690,12 @@ const buildDeterministicDetailTender = (
   ) || cpvCodes.length > 0 || pdfUrls.length > 0;
   if (!grounded) return null;
   const scope = facts.subject;
-  const description = cleanPublicDescription(
-    truncated.split("\n").filter((line) => line.trim() && line.trim() !== title).join("\n").slice(0, 1500),
-  );
+  // RIB & Co. liefern die echte Kurzfassung als eigene Portal-Sektion —
+  // sie schlägt den rohen Seitenkopf-Ausschnitt (Navigationsreste).
+  const description = cleanPublicDescription(facts.summary ?? "")
+    || cleanPublicDescription(
+      truncated.split("\n").filter((line) => line.trim() && line.trim() !== title).join("\n").slice(0, 1500),
+    );
   const category = derivePublicTenderCategory(
     null,
     cpvCodes,

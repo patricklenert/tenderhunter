@@ -1247,6 +1247,7 @@ const parsedLocationFallback = buildPublicAccessLimitedDescription(accessFixture
   deadline: null,
   location: "55116 Mainz",
   subject: null,
+  summary: null,
 });
 assert.equal(extractPublicPortalFacts(parsedLocationFallback).location, "55116 Mainz");
 const parsedLocationMetadata = {
@@ -1476,6 +1477,7 @@ const sourceOnlyFacts = {
   deadline: "04.02.2030 23:59",
   location: "55116 Mainz",
   subject: "Erneuerung der Turnhalle",
+  summary: null,
 };
 const legacyServerTimezoneDeadline = new Date("2030-02-04T23:59:00.000Z");
 const correctedBerlinDeadline = parseDeadlineDate(sourceOnlyFacts.deadline)!;

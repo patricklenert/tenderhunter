@@ -26,7 +26,11 @@ export const projectPublicTenderDetailFallback = (input: PublicTenderDetailFallb
     source: input.source,
     sourceUrl: input.sourceUrl,
   });
-  const metadataStructured = normalizeStructured(input.metadataJson, title, input.fallbackFacts);
+  const metadataStructured = normalizeStructured(
+    sanitizeStructuredValue(input.metadataJson),
+    title,
+    input.fallbackFacts,
+  );
   const staleStructured = input.staleStructuredJson === undefined
     ? null
     : normalizeStructured(input.staleStructuredJson, title, input.fallbackFacts);

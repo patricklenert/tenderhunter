@@ -5,6 +5,7 @@ import { and, eq, gt, inArray, isNull, or, type SQL } from "drizzle-orm";
 import { getPublicAccessLimitedFallback } from "@/lib/public-tender-scraper";
 import { resolvePublicTenderDeadline, resolvePublicTenderDisplayFacts } from "@/lib/public-tender-display-facts";
 import { deriveBundesland, deriveCity } from "@/lib/bundesland";
+import { sanitizeStructuredValue } from "@/lib/text-normalization";
 import { getPublicSourceBundesland } from "@/lib/public-source-registry";
 import {
   pickValidatedPublicProcedure,
@@ -179,7 +180,11 @@ export const buildTenderIndexDocument = (item: TenderIndexInput): TenderDocument
     explicitlyAccessLimited: publicMeta.accessLimited,
   });
   const fallbackFacts = publicFacts.fallbackFacts;
-  const normalizedStructured = normalizeStructured(structured, item.title ?? "", fallbackFacts);
+  const normalizedStructured = normalizeStructured(
+    sanitizeStructuredValue(structured),
+    item.title ?? "",
+    fallbackFacts,
+  );
   const deadlineAt = resolvePublicTenderDeadline(publicFacts.deadlineAt, normalizedStructured.hard_facts.deadline);
   const baseDisplay = projectPublicTenderRecord({
     title: item.title,

@@ -51,6 +51,8 @@ const parseRecord = (value: unknown): JsonRecord | null => {
   }
 };
 
+import { extractPublicPortalFacts } from "../lib/public-tender-scraper";
+
 /**
  * Stored display fields that clean to empty under the shared display
  * validator are artifacts (glued portal text, `##` remnants, login walls).
@@ -64,10 +66,30 @@ const INVALID = (value: unknown): boolean =>
   && value.trim() !== ""
   && normalizePublicDisplayCandidate(value) === null;
 
+/**
+ * Vor dem Leeren eines Artefakt-Zusammenfassungsfeldes wird die vom Portal
+ * selbst gelieferte Kurzfassung extrahiert (z. B. RIB "Brief Description"
+ * unter dem englischen Seitenkopf). Nur wenn der Portaldump eine valide
+ * Kurzfassung trägt, ersetzt sie den Artefaktwert — sonst "" (nichts wird
+ * erfunden). Idempotent: die extrahierte Kurzfassung passiert den Validator.
+ */
+const repairSummaryKey = (record: JsonRecord, key: string): boolean => {
+  const value = record[key];
+  if (!INVALID(value)) return false;
+  const extracted = typeof value === "string"
+    ? extractPublicPortalFacts(value).summary
+    : null;
+  record[key] = extracted && normalizePublicDisplayCandidate(extracted) ? extracted : "";
+  return true;
+};
+
 const repairRecord = (record: JsonRecord, keys: readonly string[]): boolean => {
   let changed = false;
   for (const key of keys) {
-    if (INVALID(record[key])) {
+    if (key === "summary" || key === "description") {
+      // Zusammenfassungs-Felder bekommen vor dem Leeren den Extraktionsversuch.
+      if (repairSummaryKey(record, key)) changed = true;
+    } else if (INVALID(record[key])) {
       record[key] = "";
       changed = true;
     }

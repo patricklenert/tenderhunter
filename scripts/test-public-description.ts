@@ -40,10 +40,12 @@ import {
   pickValidatedPublicProcedure,
   projectPublicDisplayFields,
   projectPublicTenderRecord,
+  stripPublicPortalChromeHeader,
   groundPublicTenderFields,
   isSourceBackedPublicValue,
 } from "@/lib/public-content-quality";
 import { pickPublicTenderDescription, readPublicTenderMeta } from "@/lib/tender-meta";
+import { resolvePublicTenderDisplayFacts } from "@/lib/public-tender-display-facts";
 import { normalizeStructured } from "@/lib/structurer";
 
 const rawPortalText = "(Bekanntmachung Öffentliche Ausschreibung) a)Öffentlicher Auftraggeber (Vergabestelle) NameGrün und Gruga StraßeLührmannstraße 82 Telefon0201 Fax0201";
@@ -1674,6 +1676,7 @@ const punctuationFacts = {
   deadline: null,
   location: null,
   subject: null,
+  summary: null,
 };
 const punctuationDescription = buildPublicAccessLimitedDescription("Sanierung in Mainz", punctuationFacts);
 const punctuationMarkdown = buildPublicAccessLimitedDescriptionMarkdown("Sanierung in Mainz", punctuationFacts);
@@ -1829,6 +1832,75 @@ const runPublicDisplayRegressionTests = (): void => {
   }
   if (!displayRecord.description.includes("Sanierung der Schulanlagen")) {
     throw new Error(`Leerer erster Kandidat fiel nicht auf den nächsten validen Kandidaten zurück: ${String(displayRecord.description)}`);
+  }
+
+  // RIB Tender (meinauftrag.rib.de, Berlin-Quelle): der englische
+  // Seitenkopf "Information Publications Registration Login …" und der
+  // UI-Rahmen (Cookie-Banner, Trefferlisten-Navigation) dürfen nie als
+  // Beschreibung/Zusammenfassung erscheinen; die deutsche
+  // "Brief Description"-Sektion darunter ist die echte Zusammenfassung.
+  const ribChromeDump = [
+    "Information Publications Registration Login Search term(s) Show more search options back to hit list",
+    "SGA_Musterplatz Leistungen der Freiraumplanung für die Grundsanierung der Wege- und Platzflächen, 12047 Berlin",
+    "Brief Description Der Auftrag beinhaltet Objektplanungsleistungen für Freianlagen entsprechend HOAI Teil 3.",
+    "Dates and deadlines Period Application deadline Jan 22, 2027, 11:00 AM",
+    "Contracting Authority Bezirksamt Musterstadt Execution place 12047 Berlin",
+    "To be able to see the place of execution on the map, you must activate the option Marketing in the Cookie Settings!",
+    "Awarded Tender Procedures Verhandlungsverfahren mit Teilnahmewettbewerb CPV Codes Documents Download",
+    "Open RIB Tender About RIB Tender We use cookies to provide our services Necessary Personalization Statistics Allow selection Allow all cookies",
+  ].join(" ");
+  if (normalizePublicDisplayCandidate(ribChromeDump) !== null) {
+    throw new Error("RIB-Portalrahmen (englischer Seitenkopf, Cookie-Banner) wurde als Beschreibung akzeptiert");
+  }
+  if (pickValidatedPublicCandidate(ribChromeDump, cleanText) !== cleanText) {
+    throw new Error("RIB-Portalrahmen blockierte den gültigen Fallback-Kandidaten");
+  }
+  if (pickValidatedPublicSummaryForTender("SGA_Musterplatz Leistungen", null, ribChromeDump) !== "") {
+    throw new Error("RIB-Portalrahmen wurde als Zusammenfassung akzeptiert");
+  }
+  const ribFacts = extractPublicPortalFacts(ribChromeDump);
+  if (ribFacts.summary !== "Der Auftrag beinhaltet Objektplanungsleistungen für Freianlagen entsprechend HOAI Teil 3.") {
+    throw new Error(`RIB 'Brief Description' wurde nicht als Zusammenfassung extrahiert: ${String(ribFacts.summary)}`);
+  }
+  // Der Kopf-Streif darf gültigen Inhalt nicht beschädigen: Text OHNE
+  // Kopf bleibt unverändert, und andere Portale liefern weiterhin Prosa.
+  if (!stripPublicPortalChromeHeader(cleanText).includes(cleanText)) {
+    throw new Error("Chrome-Header-Streif veränderte gültigen Text ohne Kopf");
+  }
+  const ribBriefOnly = "Information Publications Registration Login Search term(s) Show more search options back to hit list Brief Description Sanierung der Sporthalle inkl. Dach und Fassade.";
+  if (normalizePublicDisplayCandidate(ribBriefOnly)
+    !== "Brief Description Sanierung der Sporthalle inkl. Dach und Fassade."
+    && normalizePublicDisplayCandidate(ribBriefOnly) !== "Sanierung der Sporthalle inkl. Dach und Fassade.") {
+    throw new Error(`Kopf-Streif zerstörte Inhalt hinter dem Portalrahmen: ${String(normalizePublicDisplayCandidate(ribBriefOnly))}`);
+  }
+
+  // Standort-Artefakte: vollständig eingeklammerte Regions-Reste,
+  // Satzfragmente mit hängendem Doppelpunkt, Listen-Bullet-Reste.
+  if (pickValidatedPublicLocation("(Harz)", "(Anhalt-Bitterfeld)", "(Berlin)") !== "") {
+    throw new Error("Nur eingeklammerte Regions-Reste wurden als Standort akzeptiert");
+  }
+  if (pickValidatedPublicLocation("Die jeweilige Prüfung erfordern in der Regel eine örtliche Anwesenheit beim Auftraggeber:") !== "") {
+    throw new Error("Satzfragment mit hängendem Doppelpunkt wurde als Standort akzeptiert");
+  }
+  if (pickValidatedPublicLocation("(Harz)", "38889 Blankenburg (Harz)") !== "38889 Blankenburg (Harz)") {
+    throw new Error("Valider Standort hinter eingeklammertem Rest wurde nicht gewählt");
+  }
+  if (pickValidatedPublicLocation("- Berlin Charlottenburg-Wilmersdorf, Berlin") !== "Berlin Charlottenburg-Wilmersdorf, Berlin"
+    || pickValidatedPublicLocation("• Hamburg") !== "Hamburg") {
+    throw new Error("Führender Listen-Bullet wurde nicht vom Standortwert abgestreift");
+  }
+  // Echte Ausführungsorte-Prosa (TED) und zusammengesetzte Ortsnamen bleiben.
+  if (pickValidatedPublicLocation("Strecke 6100 Hamburg - Berlin sowie Strecken 6401, 6441 und 6442 in Mecklenburg Vorpommern") === ""
+    || pickValidatedPublicLocation("Halle (Saale), Kreisfreie Stadt") !== "Halle (Saale), Kreisfreie Stadt") {
+    throw new Error("Gültige Ausführungsorte wurden zu aggressiv bereinigt");
+  }
+  // Die RIB-Kurzfassung schlägt den rohen Portalrahmen als summary-Fallback.
+  const ribFallbackFacts = resolvePublicTenderDisplayFacts({
+    title: "SGA_Musterplatz Leistungen der Freiraumplanung",
+    metadata: { description: ribChromeDump, client: "", location: "", procedure: "", subject: "" },
+  }).fallbackFacts;
+  if (ribFallbackFacts.summary !== "Der Auftrag beinhaltet Objektplanungsleistungen für Freianlagen entsprechend HOAI Teil 3.") {
+    throw new Error(`Portal-Kurzfassung wurde nicht als summary-Fallback gewählt: ${String(ribFallbackFacts.summary)}`);
   }
 };
 

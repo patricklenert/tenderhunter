@@ -343,6 +343,36 @@ const RIB_TENDER_TERMS_MARKER = /\bnutzungsbedingung(?:en)?\s*[-–—]?\s*f(?:�
 
 const isPlatformTermsDump = (value: string): boolean => RIB_TENDER_TERMS_MARKER.test(value);
 
+// RIB Tender rendert über jeder Bekanntmachung denselben englischen
+// Seitenkopf ("Information Publications Registration Login …") und unter
+// jedem Inhalt dieselben UI-Banner (Cookie-Einwilligung, Plattform-Links).
+// Die Marker sind reine Portalette-Vokabeln — sie kommen in echten
+// deutschsprachigen Ausschreibungstexten nie als Fließtext vor.
+const RIB_PORTAL_CHROME_HEADER = /^Information\s+Publications\s+Registration\s+Login\s+Search\s+term\(s\)\s+Show\s+more\s+search\s+options\s+back\s+to\s+hit\s+list\s*/iu;
+const RIB_PORTAL_UI_MARKERS = [
+  "information publications registration login",
+  "show more search options",
+  "back to hit list",
+  "search term(s)",
+  "invoke help for electronic tender",
+  "information about electronic tender",
+  "necessary personalization statistics",
+  "allow all cookies",
+  "allow selection",
+  "we use cookies to provide our services",
+  "open rib tender",
+  "about rib tender",
+];
+
+/** Streift den fixen RIB-Seitenkopf; danach entscheidet die Restvalidierung. */
+export const stripPublicPortalChromeHeader = (value: string): string =>
+  value.replace(RIB_PORTAL_CHROME_HEADER, "").trim();
+
+const isRibPortalChromeDump = (value: string): boolean => {
+  const lower = foldGerman(value.toLowerCase());
+  return RIB_PORTAL_UI_MARKERS.filter((marker) => lower.includes(foldGerman(marker))).length >= 2;
+};
+
 // NetServer-Portale (z. B. vergabekooperation.berlin) hängen auf jeder
 // Detailseite dieselbe "Firmenhilfe"-PDF an (Portal-Bedienungsanleitung mit
 // Inhaltsverzeichnis und Registerkarten-Beschreibungen). Ist sie das einzige
@@ -925,9 +955,11 @@ const normalizePublicClientValue = (value: unknown): string => {
 const normalizePublicDisplayCandidateInternal = (value: unknown, allowInlineMarkdown: boolean): string | null => {
   if (typeof value !== "string") return null;
   const dbg = (label: string, extra: unknown = "") => { if (process.env.ITA_DEBUG) console.log("[dbg]", label, String(typeof extra === "object" ? JSON.stringify(extra) : extra).slice(0, 90)); };
-  const decoded = repairPublicEncoding(decodePublicHtmlEntities(value))
-    .replace(/\u00ad/g, "")
-    .trim();
+  // RIB Tender klebt denselben englischen Seitenkopf vor den eigentlichen
+  // Bekanntmachungsinhalt — der Kopf ist Navigationsreste, nie Beschreibung.
+  const decoded = stripPublicPortalChromeHeader(
+    repairPublicEncoding(decodePublicHtmlEntities(value)).replace(/\u00ad/g, "").trim(),
+  );
   const withoutGluedHeadings = stripGluedMarkdownHeadingTokens(decoded);
   const withoutMarkdownHeadings = stripMarkdownHeadingLines(withoutGluedHeadings);
   if (!withoutMarkdownHeadings
@@ -984,6 +1016,9 @@ const normalizePublicDisplayCandidateInternal = (value: unknown, allowInlineMark
   // … über die Vergabeplattform gestellt werden müssen") — nur die
   // ≥2-Marker-Regel entscheidet über Portal-Resttexte.
   if (PORTAL_MARKERS.filter((marker) => lower.includes(marker)).length >= 2) { dbg("portal-markers"); return null; }
+  // RIB-Portalette: derselbe englische UI-Vokabelbestand (Cookie-Banner,
+  // Trefferlisten-Navigation) in ≥2 Markern ist Seitenrahmen, nie Inhalt.
+  if (isRibPortalChromeDump(candidate)) { dbg("rib-chrome"); return null; }
   return candidate;
 };
 
@@ -1525,8 +1560,14 @@ const stripGluedLocationLabelTail = (value: string): { value: string; stripped: 
     current = next;
     stripped = true;
   }
-  return { value: current, stripped };
+  return { value: current, stripped: stripped };
 };
+
+/**
+ * Listen-Bullets kleben als Pseudo-Standort ("- Berlin …", "• Hamburg") —
+ * der führende Bullet-Marker ist Formatrest, der Wert dahinter bleibt.
+ */
+const LOCATION_LEADING_BULLET = /^[-–—•*]\s+/u;
 
 /** Location fields need stricter checks because portals expose labels as values. */
 export const pickValidatedPublicLocation = (...candidates: unknown[]): string => {
@@ -1535,7 +1576,9 @@ export const pickValidatedPublicLocation = (...candidates: unknown[]): string =>
       let tailStripped = false;
       let locationCandidate: unknown = expanded;
       if (typeof expanded === "string") {
-        const { value, stripped } = stripGluedLocationLabelTail(expanded.replace(LOCATION_LABEL_PREFIX, ""));
+        const { value, stripped } = stripGluedLocationLabelTail(
+          expanded.replace(LOCATION_LABEL_PREFIX, "").replace(LOCATION_LEADING_BULLET, ""),
+        );
         locationCandidate = value;
         tailStripped = stripped;
       }
@@ -1543,6 +1586,12 @@ export const pickValidatedPublicLocation = (...candidates: unknown[]): string =>
       if (!normalized) continue;
       if (LOCATION_PLACEHOLDERS.test(normalized)) continue;
       if (LOCATION_ARTIFACTS.test(normalized) || isBareLocationLabel(normalized)) continue;
+      // Nur eingeklammerte Regions-Reste ("(Harz)", "(Anhalt-Bitterfeld)")
+      // sind Namenssuffixe, kein eigenständiger Ort.
+      if (/^\(.+\)$/u.test(normalized)) continue;
+      // Ein mit ":" oder ";" endender Wert ist ein abgeschnittenes
+      // Satz-/Label-Fragment ("… Anwesenheit beim Auftraggeber:"), kein Ort.
+      if (/[;:]$/u.test(normalized)) continue;
       // Blieb nach dem Abstreifen nur eine PLZ, war der Kandidat ein
       // Portal-Adressblock ("07999 Postanschrift") — kein Standort.
       if (tailStripped && !/\p{L}/u.test(normalized)) continue;

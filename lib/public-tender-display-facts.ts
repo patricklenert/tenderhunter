@@ -56,7 +56,7 @@ export const resolvePublicTenderDisplayFacts = (input: {
       ) || null,
       deadline: deadlineAt ? formatDeadlineDE(deadlineAt) : null,
       location: location || null,
-      summary: pickValidatedPublicCandidate(input.metadata.description) || null,
+      summary: pickValidatedPublicCandidate(portalFacts.summary, input.metadata.description) || null,
       scope: pickValidatedPublicCandidate(portalFacts.subject, input.metadata.subject) || null,
     },
   };
