@@ -1882,6 +1882,22 @@ const testResponseEncoding = async (): Promise<void> => {
   if (!cleanTenderTitle("�ffentliche Ausschreibung").includes("\uFFFD")) {
     throw new Error("Unbekanntes Ersatzzeichen wurde durch Löschen mit dem Folgetext verklebt");
   }
+  // ReDoS-Regression (2026-12-24): die PLACEHOLDER-Alternative
+  // `(?:[.\u2026][\s.]*)+` backtracked kategorisch auf Punkt-Säulen aus
+  // Inhaltsverzeichnissen (".... 13 Teil I ...") und blockierte den
+  // Worker-Event-Loop (structure_tender span 2,5 h bei 100 % CPU).
+  const dottedLeaderToc = `${".".repeat(114)} 13 Teil I – Leistungsbeschreibung ${".".repeat(92)} 13 Teil II – Vertragsbedingungen ${".".repeat(100)}`;
+  const redosStart = Date.now();
+  normalizePublicDisplayCandidate(dottedLeaderToc);
+  if (Date.now() - redosStart > 1_000) {
+    throw new Error(`Punkt-Säulen-Validierung war kategorisch langsam (${Date.now() - redosStart}ms) — ReDoS-Regression`);
+  }
+  if (normalizePublicDisplayCandidate(".".repeat(400)) !== null) {
+    throw new Error("Reine Punktkette wurde als öffentlicher Anzeigetext akzeptiert");
+  }
+  if (Date.now() - redosStart > 1_000) {
+    throw new Error(`Punkt-Säulen-Validierung war kategorisch langsam (${Date.now() - redosStart}ms) — ReDoS-Regression`);
+  }
 };
 
 testResponseEncoding()

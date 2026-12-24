@@ -102,7 +102,10 @@ const STANDALONE_FORM_LABEL = /^formblatt\s+\d+$/iu;
 // Reine Punkt-/Ellipsen-Läufe (".", "..", "...", "....", "…") sind Portal-
 // Platzhalter für fehlende Werte ("Leistungsort: ....") — nie ein brauchbarer
 // Anzeige-Wert.
-const PLACEHOLDER = /^(?:n\/?a|na|n\.\s*a\.|k\.?\s*a\.|tbd|unknown|unbekannt|vergessen\??|nicht bekannt|nicht verfuegbar|nicht verfügbar|entfaellt|entfällt|entfallen|zweck|null|undefined|leer|nicht angegeben|keine angabe|\?+|siehe(?:\s+(?:oben|unten|anhang|anlagen|unterlagen|leistungsbeschreibung|ausschreibung|bekanntmachung|vergabeunterlagen))?(?:\s+[a-z]\))?[.!?…]*|wird nachgereicht|[-–—]+|(?:[.\u2026][\s.]*)+)$/iu;
+// Letzte Alternative linear statt `(?:[.\u2026][\s.]*)+` — der verschachtelte
+// Quantifier backtetrackte kategorisch auf Punkt-Säulen (Inhaltsverzeichnis,
+// ".... 13 Teil I ...") und blockierte den Event-Loop (ReDoS, 2026-12-24).
+const PLACEHOLDER = /^(?:n\/?a|na|n\.\s*a\.|k\.?\s*a\.|tbd|unknown|unbekannt|vergessen\??|nicht bekannt|nicht verfuegbar|nicht verfügbar|entfaellt|entfällt|entfallen|zweck|null|undefined|leer|nicht angegeben|keine angabe|\?+|siehe(?:\s+(?:oben|unten|anhang|anlagen|unterlagen|leistungsbeschreibung|ausschreibung|bekanntmachung|vergabeunterlagen))?(?:\s+[a-z]\))?[.!?…]*|wird nachgereicht|[-–—]+|(?=[\s\S]*[.\u2026])[\s.\u2026]+)$/iu;
 const FIELD_ONLY_ARTIFACT = /^(?:sart\b|verfahrensart|verfahren|auftraggeber|vergabestelle|auftragsgegenstand|leistungsumfang|leistungsort|erfüllungsort|ausführungsort|angebotsfrist|teilnahmefrist)\s*:/iu;
 const CLIENT_FIELD_LABEL = /^(?:sart|verfahrensart|verfahren|auftraggeber|vergabestelle)\s*:?[\s-]*$/iu;
 // Nackte Feld-Labels (mit/ohne Doppelpunkt) sind nie brauchbare Anzeige-Werte,
