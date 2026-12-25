@@ -941,6 +941,28 @@ if (pickValidatedPublicLocation("Freiburg im Breisgau") !== "Freiburg im Breisga
   || pickValidatedPublicLocation("80798 München Teilnahmebedingungen") !== "80798 München") {
   throw new Error("Label-Tail-Bereinigung zerstört gültige Standort-Werte");
 }
+// Angeklebte Kontaktblöcke MIT Wert: Label+Wert-Anhang wird abgeschnitten,
+// der echte Ort bleibt als Kopf stehen.
+if (pickValidatedPublicLocation("Wuppertal Telefon: 0202 123456") !== "Wuppertal") {
+  throw new Error("Angeklebter Telefon-Anhang wurde nicht vom Standort abgeschnitten");
+}
+if (pickValidatedPublicLocation("Essen Ansprechpartner Herr Dudek") !== "Essen") {
+  throw new Error("Angeklebter Ansprechpartner-Anhang wurde nicht vom Standort abgeschnitten");
+}
+if (pickValidatedPublicLocation("Wuppertal Postanschrift 07999") !== "Wuppertal") {
+  throw new Error("Angeklebter Postanschrift-Block wurde nicht vom Standort abgeschnitten");
+}
+// Prosa-Lieferadressblock mit Kontakt-Glue ist kein Standort (Feld bleibt leer
+// und fällt auf den nächsten Kandidaten zurück), gültige Werte bleiben unberührt.
+if (pickValidatedPublicLocation(
+  "Die Lieferung / Ausführung wird erbeten an folgende Firma: ITO Möbeltransport GmbH Damaschkestraße 31 28307 Bremen Telefon: 421 486910 E-Mail: info@ito-movers.de",
+  "Berlin, 10557",
+) !== "Berlin, 10557") {
+  throw new Error("Lieferadress-Prosa wurde nicht als Standort verworfen oder blockierte den Fallback");
+}
+if (pickValidatedPublicLocation("Berlin, 10557") !== "Berlin, 10557") {
+  throw new Error("Gültiger Standort mit PLZ wurde beschädigt");
+}
 const portalActionLabels = ["Login", "Log in", "Sign in", "Anmeldung", "Registrieren", "Registrierung"];
 for (const label of portalActionLabels) {
   const projectedLabelFallback = projectPublicDisplayFields({

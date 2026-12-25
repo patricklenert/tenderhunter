@@ -1532,7 +1532,7 @@ export const pickValidatedPublicProcedure = (...candidates: unknown[]): string =
   return "";
 };
 
-const LOCATION_ARTIFACTS = /(?:karte\s+anschauen|anzahl\s+lose|nuts(?:-\d+)?[-\s]code|ort\s+der\s+(?:leistung(?:serbringung)?|ausfuehrung|ausführung)|erfuellungsort|erfüllungsort|postleitzahl|\bpostanschrift\b|hinweis\s*:|zu\s+(?:richten|senden|uebermitteln|übermitteln)\b)/iu;
+const LOCATION_ARTIFACTS = /(?:karte\s+anschauen|anzahl\s+lose|nuts(?:-\d+)?[-\s]code|ort\s+der\s+(?:leistung(?:serbringung)?|ausfuehrung|ausführung)|erfuellungsort|erfüllungsort|postleitzahl|\bpostanschrift\b|hinweis\s*:|zu\s+(?:richten|senden|uebermitteln|übermitteln)\b|wird\s+erbeten|an\s+folgende\s+(?:firma|anschrift|adresse))/iu;
 
 /**
  * Portal-Formulare kleben Feld-Labels mit Leerzeichen vor dem Doppelpunkt an
@@ -1551,11 +1551,19 @@ const LOCATION_PLACEHOLDERS = /^Ort\s+im\s+betreffenden\s+Land$/iu;
  */
 const LOCATION_TRAILING_LABEL_TAIL = /(?:\s+(?:fristen?|sonstiges?|postanschrift|postadresse|besuchsadresse|lieferadresse|kontakt(?:daten)?|ansprechpartner|telefon|telefax|fax|e-?mail(?:adresse)?|internet|website|homepage|verfahrensart|vergabeart|beschreibung|zusatzinformationen?|hinweis(?:e|en)?|anmeldung|anmelden|login|teilnahme(?:bedingungen)?|ort|standort))+\s*:?\s*$/iu;
 
+/**
+ * Angehängter Kontaktblock MIT Wert ("Wuppertal Telefon: 0202 123456",
+ * "Essen Ansprechpartner Herr Dudek") — vom Label-Wort bis zum Ende
+ * abschneiden, der echte Ort bleibt als Kopf stehen.
+ */
+const LOCATION_TRAILING_CONTACT_TAIL = /\s+(?:ansprechpartner|telefon|telefax|fax|e-?mail(?:adresse)?|kontakt(?:daten)?|postfach|postanschrift|postadresse)\b[\s:]*\S.*$/iu;
+
 const stripGluedLocationLabelTail = (value: string): { value: string; stripped: boolean } => {
   let current = value.trim();
   let stripped = false;
   for (;;) {
-    const next = current.replace(LOCATION_TRAILING_LABEL_TAIL, "").trim();
+    const labelStrip = current.replace(LOCATION_TRAILING_LABEL_TAIL, "").trim();
+    const next = (labelStrip !== current ? labelStrip : current.replace(LOCATION_TRAILING_CONTACT_TAIL, "").trim()).trim();
     if (!next || next === current) break;
     current = next;
     stripped = true;

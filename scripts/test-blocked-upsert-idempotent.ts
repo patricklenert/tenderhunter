@@ -11,6 +11,7 @@ import { upsertTender, recoverTenderProcessing } from "@/lib/pipeline";
 import { db } from "@/lib/db";
 import { tenders } from "@/lib/schema";
 import { eq } from "drizzle-orm";
+import type { JsonValue } from "@/lib/types";
 
 const BLOCKED_TEST_ID = Number(process.env.BLOCKED_TEST_ID ?? 3909);
 
@@ -39,8 +40,9 @@ const main = async () => {
   if (tender.readinessStatus !== "blocked") throw new Error(`Tender ${tender.id} ist nicht blocked (${tender.readinessStatus})`);
   if (tender.rawText?.trim()) throw new Error(`Tender ${tender.id} hat raw_text — Flip-Flop-Prämisse verletzt`);
 
-  const meta = (tender.metadataJson ?? {}) as Record<string, never>;
+  const meta = (tender.metadataJson ?? {}) as Record<string, JsonValue>;
   const description = typeof meta.description === "string" ? meta.description : tender.title;
+  if (!tender.title) throw new Error(`Tender ${tender.id} hat keinen Titel`);
   const upserted = await upsertTender({
     source: tender.source,
     sourceKey: tender.sourceKey ?? undefined,
@@ -51,7 +53,7 @@ const main = async () => {
       ...meta,
       // discovered_at flips every sweep; sameValue must ignore it.
       discovered_at: new Date().toISOString(),
-    } as typeof tender.metadataJson,
+    },
     deadlineAt: tender.deadlineAt,
     category: tender.category,
     // The sweep passes the unchanged listing summary while the blocked row
