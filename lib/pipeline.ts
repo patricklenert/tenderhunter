@@ -697,6 +697,7 @@ export const upsertTender = async ({ source, sourceKey, url, title, externalId, 
           deadlineAt: tenders.deadlineAt,
           category: tenders.category,
           rawText: tenders.rawText,
+          readinessStatus: tenders.readinessStatus,
         })
         .from(tenders)
         .where(and(eq(tenders.sourceKey, sourceKey), eq(tenders.externalId, externalId)))
@@ -715,6 +716,7 @@ export const upsertTender = async ({ source, sourceKey, url, title, externalId, 
           deadlineAt: tenders.deadlineAt,
           category: tenders.category,
           rawText: tenders.rawText,
+          readinessStatus: tenders.readinessStatus,
         })
         .from(tenders)
         .where(and(eq(tenders.source, source), eq(tenders.externalId, externalId), isNull(tenders.sourceKey)))
@@ -733,6 +735,7 @@ export const upsertTender = async ({ source, sourceKey, url, title, externalId, 
           deadlineAt: tenders.deadlineAt,
           category: tenders.category,
           rawText: tenders.rawText,
+          readinessStatus: tenders.readinessStatus,
         })
         .from(tenders)
         .where(and(
@@ -765,6 +768,7 @@ export const upsertTender = async ({ source, sourceKey, url, title, externalId, 
               deadlineAt: tenders.deadlineAt,
               category: tenders.category,
               rawText: tenders.rawText,
+              readinessStatus: tenders.readinessStatus,
             })
             .from(tenders)
             .where(and(eq(tenders.source, source), eq(tenders.url, url)))
@@ -784,6 +788,7 @@ export const upsertTender = async ({ source, sourceKey, url, title, externalId, 
           deadlineAt: tenders.deadlineAt,
           category: tenders.category,
           rawText: tenders.rawText,
+          readinessStatus: tenders.readinessStatus,
           llmRelevant: tenders.llmRelevant,
         })
         .from(tenders)
@@ -817,7 +822,12 @@ export const upsertTender = async ({ source, sourceKey, url, title, externalId, 
         // A materially thinner snapshot is usually a transient extraction
         // fallback; keep the richer stored text (same rule as the metadata
         // description merge below).
-        || (storedListingText.length > 0 && rawTextSnapshot.length < storedListingText.length * 0.8);
+        || (storedListingText.length > 0 && rawTextSnapshot.length < storedListingText.length * 0.8)
+        // rejectBlockedTender clears raw_text, so for an already blocked tender
+        // the rediscovered listing summary would otherwise look like a change
+        // every sweep, bump the version and re-run the whole pipeline just to
+        // be rejected again (version treadmill).
+        || (current.readinessStatus === "blocked" && storedListingText.length === 0);
 
       const changed =
         (sourceKey !== undefined && current.sourceKey !== sourceKey) ||
@@ -1276,6 +1286,13 @@ const currentPipelineVersionSql = (jobAlias: string) => sql.raw(
 /** Requeue the first missing or permanently failed stage after a re-discovery. */
 export const recoverTenderProcessing = async (tenderId: number): Promise<void> => {
   const tender = await getTender(tenderId);
+  // Blocked is terminal (access walls: cookies/login/participation/paywall —
+  // the pipeline already rejected the tender and re-runs can never fetch
+  // usable content). Without this guard every unchanged rediscovery would
+  // flip blocked tenders back into the pipeline. Explicit reprocessing
+  // (repair scripts, /api/jobs/reprocess) resets readiness first and is
+  // unaffected.
+  if (tender.readinessStatus === "blocked") return;
   const stageRows = await db
     .select({ type: jobs.type, status: jobs.status, lastError: jobs.lastError, finishedAt: jobs.finishedAt, payload: jobs.payload })
     .from(jobs)
