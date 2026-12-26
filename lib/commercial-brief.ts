@@ -1,3 +1,5 @@
+import { isPublicNavigationSummary, isRawPortalDescription, normalizePublicDisplayCandidate } from "@/lib/public-content-quality";
+
 export const COMMERCIAL_BRIEF_MAX_LIST_ITEMS = 8;
 export const COMMERCIAL_BRIEF_MAX_STRING_LENGTH = 280;
 export const COMMERCIAL_BRIEF_MAX_RATIONALE_LENGTH = 600;
@@ -267,6 +269,27 @@ const looksTruncated = (value: unknown): boolean => {
   return normalized.length >= COMMERCIAL_BRIEF_MAX_STRING_LENGTH && !/[.!?)]$/.test(normalized);
 };
 
+// LLM-Narrative zusätzlich deterministisch halten: Markdown-Überschriften,
+// Entities, Mojibake, Replacement Characters und reine Separatoren verwerfen.
+const NARRATIVE_ARTIFACT = /(?:^|\s)#{1,6}(?:\s|$)|\uFFFD|&(?:#[\da-z]+|[a-z][\w-]*);|Ã.|Â.|â[\u0080-\u00bf]|ð[\u0080-\u00bf]/iu;
+const isSeparatorOnlyNarrative = (value: string): boolean => /^[\s#*=\-–—|>.]+$/u.test(value);
+
+// Rationale ist Analytik-Prosa: Portal-Wand-Semantik bewusst NICHT anwenden,
+// weil legitime Narrative über eingeschränkten Datenzugang sprechen dürfen
+// ("… erst nach Teilnahme am Verfahren zugänglich").
+const safeNarrative = (value: unknown, maxLength: number, fallbackValue: string): string => {
+  const text = safeText(value, maxLength);
+  if (!text || isSeparatorOnlyNarrative(text) || NARRATIVE_ARTIFACT.test(text)) return fallbackValue;
+  return isPublicNavigationSummary(text) || isRawPortalDescription(text) ? fallbackValue : text;
+};
+
+// Headlines sind kurz und titelartig: volle Tender-Kandidaten-Validierung;
+// die kanonische Validator-Ausgabe (dekodierte Entities, gestrippte Chrome) wird übernommen.
+const safeHeadline = (value: unknown, fallbackValue: string): string => {
+  const text = safeText(value, COMMERCIAL_BRIEF_MAX_HEADLINE_LENGTH);
+  return text ? normalizePublicDisplayCandidate(text) ?? fallbackValue : fallbackValue;
+};
+
 const isGroundedNarrative = (value: unknown, facts: NormalizedFacts): boolean => {
   const text = normalizedNarrative(safeText(value));
   if (!text) return false;
@@ -292,10 +315,10 @@ export const normalizeCommercialBrief = (raw: unknown, facts: CommercialBriefFac
   return {
     action: fallback.action,
     headline: isGroundedNarrative(candidate.headline, normalizedFacts)
-      ? safeText(candidate.headline, COMMERCIAL_BRIEF_MAX_HEADLINE_LENGTH)
+      ? safeHeadline(candidate.headline, fallback.headline)
       : fallback.headline,
     rationale: isGroundedNarrative(candidate.rationale, normalizedFacts) && !looksTruncated(candidate.rationale)
-      ? safeText(candidate.rationale, COMMERCIAL_BRIEF_MAX_RATIONALE_LENGTH)
+      ? safeNarrative(candidate.rationale, COMMERCIAL_BRIEF_MAX_RATIONALE_LENGTH, fallback.rationale)
       : fallback.rationale,
     whatIsBeingBought: fallback.whatIsBeingBought,
     documentedWinRequirements: fallback.documentedWinRequirements,

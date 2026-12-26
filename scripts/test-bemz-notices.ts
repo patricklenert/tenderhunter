@@ -14,6 +14,7 @@ import {
   planBemzMissingDays,
   type BemzNoticeDomain,
 } from "../lib/bemz-notices";
+import { buildOeffentlicheVergabeDetails } from "../lib/oeffvergabe-enrichment";
 
 const fixture = (name: string): string => resolve(process.cwd(), "scripts/fixtures/bemz", name);
 const readJson = (name: string): BemzNoticeDomain => JSON.parse(readFileSync(fixture(name), "utf8")) as BemzNoticeDomain;
@@ -142,6 +143,38 @@ assert.equal(domainFields.contact, "E-Mail: submissionsstelle@stadt.erlangen.de,
 assert.equal(domainFields.duration, "Start: 2027-02-25, Ende: 2027-07-02");
 assert.ok(domainFields.lotDescription?.includes("Akustikverkleidung"));
 assert.equal((domainFields.tedPublication as Record<string, unknown> | null)?.publicationId, "869795-2026");
+
+// --- Regression: buildOeffentlicheVergabeDetails validiert BEMZ-Rohwerte an der Grenze ---
+const artifactDerived = {
+  ...domainFields,
+  buyerName: "##",
+  contact: "Haupt-Navigations-Menü Meta-Navigation",
+  description: "- Verfahren - - - Lose - Ergebnisse - Verträge - - - -",
+  lotDescription: "\uFFFDffentliche Ausschreibung Ã–ffentliche Straße",
+};
+const artifactRow = {
+  noticeIdentifier: "test-artifact",
+  buyerName: "Stadt Erlangen - Zentrale Vergabestelle",
+  portalUrl: domainFields.portalUrl,
+};
+const cleanedArtifact = buildOeffentlicheVergabeDetails(artifactRow, artifactDerived);
+assert.equal(cleanedArtifact.buyer, artifactRow.buyerName, "Artefakt-Buyer muss auf den validen Zeilenwert zurückfallen");
+assert.equal(cleanedArtifact.contact, null, "Navigations-Kontakt muss verworfen werden");
+assert.equal(cleanedArtifact.description, null, "Separator-Zusammenfassung muss verworfen werden");
+assert.equal(cleanedArtifact.lotDescription, null, "Mojibake-Losbeschreibung muss verworfen werden");
+assert.equal(cleanedArtifact.portalUrl, domainFields.portalUrl);
+assert.equal(cleanedArtifact.procedure, "open");
+
+const cleanedValid = buildOeffentlicheVergabeDetails(artifactRow, {
+  ...domainFields,
+  description: "Die Stadt Erlangen vergibt Tischlerarbeiten für das Bürogebäude in der Fäustenleinsau.",
+  lotDescription: "Akustikverkleidung und Wandbekleidung im Sitzungssaal",
+});
+assert.equal(cleanedValid.buyer, "Stadt Erlangen - Zentrale Vergabestelle", "Valider Buyer bleibt unverändert");
+assert.equal(cleanedValid.description, "Die Stadt Erlangen vergibt Tischlerarbeiten für das Bürogebäude in der Fäustenleinsau.", "Gültige Beschreibung bleibt erhalten");
+assert.equal(cleanedValid.lotDescription, "Akustikverkleidung und Wandbekleidung im Sitzungssaal", "Gültige Losbeschreibung bleibt erhalten");
+assert.equal(cleanedValid.contact, domainFields.contact);
+assert.equal(buildOeffentlicheVergabeDetails(artifactRow, domainFields).description, null, "Bullet-Remnant-Beschreibung bleibt konsistent zur Promotion-Semantik verworfen");
 
 const requestFields = deriveBemzNoticeFields(readJson("detail-requests.json"));
 assert.equal(requestFields.deadlineAt, new Date("2026-12-21T12:00:00+01:00").toISOString(), "two-stage deadlineReceiptRequests");

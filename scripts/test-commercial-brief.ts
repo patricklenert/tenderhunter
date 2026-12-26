@@ -116,4 +116,39 @@ assert.match(sparseBrief.rationale, /Stadt Coburg|Öffentliche Ausschreibung|Itz
 assert.match(sparseBrief.nextAction, /14\.08\.2026/);
 assert.doesNotMatch(JSON.stringify(sparseBrief), /ISO 27001|zwingend|veröffentlichtes LV/i);
 
+// --- Regression: LLM-Narrative mit Anzeige-Artefakten fallen auf den Fakten-Fallback zurück ---
+const artifactFacts = {
+  title: "Betrieb einer kommunalen Fachanwendung",
+  awarded: false,
+  whatIsBeingBought: ["Betrieb und Weiterentwicklung einer Fachanwendung"],
+  documentedWinRequirements: ["Drei vergleichbare Referenzen"],
+  deliveryRequirements: [],
+  risks: [],
+};
+const artifactFallback = createCommercialBriefFallback(artifactFacts);
+const artifactBrief = normalizeCommercialBrief({
+  action: "verify",
+  headline: "## Betrieb einer kommunalen Fachanwendung: Anforderungen prüfen",
+  rationale: "Für Betrieb einer kommunalen Fachanwendung liegen dokumentierte Anforderungen vor. Haupt-Navigations-Menü Meta-Navigation",
+  unknowns: [],
+}, artifactFacts);
+assert.equal(artifactBrief.headline, artifactFallback.headline, "Markdown-Überschriften-Artefakt im LLM-Headline muss den Fallback erzwingen");
+assert.equal(artifactBrief.rationale, artifactFallback.rationale, "Portal-Navigation in der LLM-Rationale muss den Fallback erzwingen");
+
+const mojibakeBrief = normalizeCommercialBrief({
+  action: "verify",
+  headline: "Betrieb einer kommunalen Fachanwendung &amp; Weiterentwicklung",
+  rationale: "F&uuml;r Betrieb einer kommunalen Fachanwendung liegen dokumentierte Anforderungen vor.",
+}, artifactFacts);
+assert.equal(mojibakeBrief.headline, "Betrieb einer kommunalen Fachanwendung & Weiterentwicklung", "HTML-Entities im LLM-Headline werden kanonisch dekodiert");
+assert.equal(mojibakeBrief.rationale, artifactFallback.rationale, "HTML-Entities in der LLM-Rationale müssen den Fallback erzwingen");
+
+const cleanGroundedBrief = normalizeCommercialBrief({
+  action: "verify",
+  headline: "Betrieb einer kommunalen Fachanwendung prüfen",
+  rationale: "Für Betrieb einer kommunalen Fachanwendung liegen dokumentierte Anforderungen vor. Eignung und Frist vor der Angebotsentscheidung prüfen.",
+}, artifactFacts);
+assert.equal(cleanGroundedBrief.headline, "Betrieb einer kommunalen Fachanwendung prüfen", "Sauberes, faktengestütztes LLM-Headline bleibt erhalten");
+assert.match(cleanGroundedBrief.rationale, /dokumentierte Anforderungen vor/);
+
 console.log("Commercial brief tests passed.");
