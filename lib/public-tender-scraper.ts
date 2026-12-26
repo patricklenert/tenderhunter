@@ -6160,6 +6160,39 @@ export function extractBundDetailFromHtml(html: string, sourceUrl: string): Extr
   });
 }
 
+// Die 23 kleinen Verfahrenstypen bündelt ein einzelner Feed-Request (~15 s,
+// 1,2 MB) — der Voll-Feed aller 28 Typen sprengt das 60-s-Gateway-Fenster
+// des Portals (503), die drei großen Typen laufen deshalb einzeln darüber.
+const BUND_RSS_SMALL_TYPES = [
+  "Baukonzession",
+  "beabsichtigte Beschränkte Ausschreibung",
+  "Bekanntmachung über Wettbewerbe",
+  "Beschränkte Ausschreibung",
+  "Beschränkte Ausschreibung mit öffentlichem Teilnahmewettbewerb",
+  "Dienstleistungskonzession",
+  "Dynamisches Beschaffungssystem",
+  "Dynamisches elektronisches Verfahren",
+  "Elektronische Auktion",
+  "Ergebnisse von Wettbewerbern",
+  "Freihändige Vergabe mit öffentlichem Teilnahmewettbewerb",
+  "Interessenbekundungsverfahren",
+  "Innovationspartnerschaft",
+  "Nicht Offenes Verfahren",
+  "Nicht Offenes Verfahren mit öffentlichem Teilnahmewettbewerb",
+  "Öffentlicher Teilnahmewettbewerb",
+  "Rahmenvereinbarungen",
+  "Verhandlungsverfahren mit öffentlichem Teilnahmewettbewerb",
+  "Verhandlungsvergabe",
+  "Verhandlungsvergabe mit öffentlichem Teilnahmewettbewerb",
+  "Vorinformationsverfahren",
+  "Wettbewerblicher Dialog",
+  "Zusätzliche Information",
+];
+
+const BUND_RSS_SMALL_TYPE_QUERY = BUND_RSS_SMALL_TYPES
+  .map((type, index) => `procedureType%5B${index}%5D=${encodeURIComponent(type)}`)
+  .join("&");
+
 async function scrapeBundRss(cursor: PublicSourceCursor | null): Promise<PublicScraperResult> {
   console.log("[public-scraper] service.bund.de RSS...");
   const UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
@@ -6199,45 +6232,65 @@ async function scrapeBundRss(cursor: PublicSourceCursor | null): Promise<PublicS
   }
 
   try {
-    // Seit dem Portal-Relaunch (Dezember 2026) liefert der formularbasierte
-    // jobsrss-Feed 404; der Generator-Feed ist die offizielle Alternative
-    // (https://service.bund.de/rss-feeds). Er enthält alle Regionen, ist
-    // aufsteigend sortiert und ohne Beschreibungstexte — Titel, Detail-Link
-    // und Datum reichen; Frist/Auftraggeber/Ort entnimmt die Pipeline der
-    // Detailseite.
-    const rssUrl = "https://www.service.bund.de/Content/Globals/Functions/RSSFeed/RSSGenerator_Ausschreibungen.xml?nn=4641956";
-    // Der Generator-Feed ist ~8 MB und generiert 40-70 s serverseitig —
-    // 30 s reichen dafür nie; 90 s give dem Portal sicherheits-Margin.
-    const resp = await fetch(rssUrl, {
-      headers: { "User-Agent": UA },
-      signal: AbortSignal.timeout(90_000),
-    });
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-       const xml = await readPublicResponseText(resp);
-      if (!xml.trim()) throw new Error("bund-rss listing returned no content");
+    // Seit dem Portal-Relaunch (Dezember 2026, zweite Stufe) leitet der alte
+    // Generator-Feed auf /export/tender.rss um. Der Endpunkt generiert Feeds
+    // nur für schmale Typ-Filter in Echtzeit — die komplette 28-Typ-Anfrage
+    // läuft in ein 60-s-Gateway-Timeout und endet auf der 503-Fehlerseite
+    // (verifiziert 2026-12-26). Deshalb: die drei großen Verfahrenstypen
+    // (25-45 s Generierung) einzeln, die 23 kleinen gebündelt in einem
+    // Request. Die Feeds enthalten alle Regionen, sind aufsteigend sortiert
+    // und ohne Beschreibungstexte — Titel, Detail-Link und Datum reichen;
+    // Frist/Auftraggeber/Ort entnimmt die Pipeline der Detailseite.
+    const rssFeeds = [
+      "https://service.bund.de/export/tender.rss?procedureType%5B0%5D=Auftragsvergabe",
+      "https://service.bund.de/export/tender.rss?procedureType%5B0%5D=%C3%96ffentliche%20Ausschreibung",
+      "https://service.bund.de/export/tender.rss?procedureType%5B0%5D=Offenes%20Verfahren",
+      `https://service.bund.de/export/tender.rss?${BUND_RSS_SMALL_TYPE_QUERY}`,
+    ];
+    // Ein ausgefallener Einzel-Feed wirft den Lauf nicht — die High-Water-
+    // Markierung holt dessen neue Items im nächsten Sweep nach; erst wenn
+    // alle vier Requests scheitern, gilt die Quelle als ausgefallen.
+    const xmls: string[] = [];
+    for (const rssUrl of rssFeeds) {
+      try {
+        // Große Typ-Feeds generieren 25-45 s serverseitig — 90 s Timeout
+        // gibt dem Portal Sicherheits-Margin.
+        const resp = await fetch(rssUrl, {
+          headers: { "User-Agent": UA },
+          signal: AbortSignal.timeout(90_000),
+        });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        xmls.push(await readPublicResponseText(resp));
+      } catch (error) {
+        console.error(`[public-scraper] bund-rss Feed fehlgeschlagen (${rssUrl.slice(48, 90)}):`, error);
+      }
+    }
+    if (xmls.length === 0) throw new Error("bund-rss: alle Feed-Requests fehlgeschlagen");
 
     // Simple XML parsing — no fast-xml-parser needed for RSS
     const items: { title: string; link: string; description: string; pubDate: string; guid: string }[] = [];
-    const itemRegex = /<item>([\s\S]*?)<\/item>/g;
     let match;
-    while ((match = itemRegex.exec(xml)) !== null) {
-      const itemXml = match[1];
-      const getTag = (tag: string) => {
-        const m = itemXml.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`));
-        return m ? m[1].replace(/^<!\[CDATA\[|\]\]>$/g, "").trim() : "";
-      };
-      items.push({
-        title: getTag("title"),
-        link: getTag("link"),
-        description: getTag("description"),
-        pubDate: getTag("pubDate"),
-        guid: getTag("guid"),
-      });
+    for (const xml of xmls) {
+      const itemRegex = /<item>([\s\S]*?)<\/item>/g;
+      while ((match = itemRegex.exec(xml)) !== null) {
+        const itemXml = match[1];
+        const getTag = (tag: string) => {
+          const m = itemXml.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`));
+          return m ? m[1].replace(/^<!\[CDATA\[|\]\]>$/g, "").trim() : "";
+        };
+        items.push({
+          title: getTag("title"),
+          link: getTag("link"),
+          description: getTag("description"),
+          pubDate: getTag("pubDate"),
+          guid: getTag("guid"),
+        });
+      }
     }
 
-    console.log(`[public-scraper] bund-rss: ${items.length} Items im Feed`);
+    console.log(`[public-scraper] bund-rss: ${items.length} Items aus ${xmls.length} Feed-Request(s)`);
 
-    // Der Generator-Feed listet aufsteigend; die High-Water-Logik (Marker =
+    // Die Export-Feeds listen aufsteigend; die High-Water-Logik (Marker =
     // zuletzt gesehenes Item, Items darüber = neu) setzt absteigende
     // Sortierung voraus — nach pubDate absteigend ordnen.
     items.sort((left, right) => (Date.parse(right.pubDate) || 0) - (Date.parse(left.pubDate) || 0));
@@ -6261,7 +6314,7 @@ async function scrapeBundRss(cursor: PublicSourceCursor | null): Promise<PublicS
 
     console.log(`[public-scraper] bund-rss: ${filtered.length} bundesweite Items`);
 
-    // Der Generator-Feed liefert keine Beschreibungstexte — jedes neue Item
+    // Die Export-Feeds liefern keine Beschreibungstexte — jedes neue Item
     // wird als Detail-Referenz in die Detail-Queue gestellt und holt
     // Beschreibung, Vergabestelle, Erfüllungsort, Frist und PDF-Links von
     // seiner service.bund.de Detailseite (serverseitig gerendert, plain fetch).
@@ -6296,7 +6349,7 @@ async function scrapeBundRss(cursor: PublicSourceCursor | null): Promise<PublicS
       listingExhausted: true,
       listingComplete: true,
       pendingDetails,
-      pagesFetched: items.length > 0 ? 1 : 0,
+      pagesFetched: xmls.length,
       paginationStrategy: "bund-rss-high-water",
       // The feed listed `items` entries even when none are newer than the
       // high water mark; counting only new detail refs would misclassify the
