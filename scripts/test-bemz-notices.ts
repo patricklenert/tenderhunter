@@ -133,9 +133,7 @@ assert.deepEqual(domainFields.cpvCodes, ["45420000"]);
 assert.equal(domainFields.deadlineAt, new Date("2027-01-14T11:00:00+01:00").toISOString());
 assert.equal(domainFields.submissionUrl, "https://www.meinauftrag.rib.de");
 assert.equal(domainFields.portalUrl, "https://oeffentlichevergabe.de/ui/de/notices/6cf764f6-7e09-4fe3-8a20-9e5325390803");
-assert.deepEqual(domainFields.documents, [
-  "https://www.meinauftrag.rib.de/public/DetailsByPlatformIdAndTenderId/platformId/1/tenderId/306028",
-]);
+assert.deepEqual(domainFields.documents, [], "procurementDocuments-Landingpages (Login-Walls) werden verworfen");
 assert.equal(domainFields.value, null);
 assert.equal(domainFields.currency, null);
 assert.equal(domainFields.procedureType, "open");
@@ -183,7 +181,7 @@ assert.equal(requestFields.buyerCity, "Hamburg");
 assert.equal(requestFields.land, "Hamburg");
 assert.deepEqual(requestFields.cpvCodes, ["71250000", "71200000", "71221000", "71240000", "71300000"]);
 assert.equal(requestFields.submissionUrl, "https://www.deutsche-evergabe.de/dashboards/dashboard_off/c4100835-9ccd-4f32-8fb8-afdc31ea0a65");
-assert.deepEqual(requestFields.documents, [requestFields.submissionUrl]);
+assert.deepEqual(requestFields.documents, [], "Dashboard-Landingpage wird verworfen");
 assert.equal(requestFields.procedureType, "neg-w-call");
 assert.equal(requestFields.value, null);
 assert.equal(requestFields.currency, null);
@@ -198,7 +196,23 @@ assert.equal(valueFields.buyerCity, "");
 assert.equal(valueFields.land, "Brandenburg");
 assert.deepEqual(valueFields.cpvCodes, ["03311000"]);
 assert.equal(valueFields.submissionUrl, "https://vergabemarktplatz.brandenburg.de/VMPSatellite/notice/CXP9YGGHGEM");
-assert.deepEqual(valueFields.documents, ["https://vergabemarktplatz.brandenburg.de/VMPSatellite/notice/CXP9YGGHGEM/documents"]);
+assert.deepEqual(valueFields.documents, [], "VMPSatellite-Notice-Page wird verworfen");
+
+// --- Regression: echte Datei-URLs bleiben Dokumente, Landingpages/Portal-Chrome fliegen ---
+const fileFields = deriveBemzNoticeFields({
+  noticeIdentifier: "file-1",
+  lots: [
+    { id: "L1", procurementDocuments: [
+      { url: "https://vergabe.landbw.de/NetServer/download/unterlagen.pdf" },
+      { url: "https://www.evergabe.de/unterlagen/54321-Tender-1a29e045bc1" },
+      { url: "https://vergabe.landbw.de/NetServer/PublicationControllerServlet?function=Detail&TWOID=54321-Tender-1a1caaeb6f2" },
+      { url: "https://www.vergabe24.de/vergabeunterlagen/54321-Tender-1a18287d5ad" },
+      { url: "https://www.ausschreibungen.ls.brandenburg.de/NetServer/TenderingProcedureDetails?function=_Details&TenderOID=54321-Tender-1a1f2dbef6c" },
+    ] },
+  ],
+} as unknown as BemzNoticeDomain);
+assert.deepEqual(fileFields.documents, ["https://vergabe.landbw.de/NetServer/download/unterlagen.pdf"],
+  "Nur echte Datei-URLs bleiben; NetServer-Controller, Vergabeunterlagen- und Vergabe-Loginseiten fliegen");
 
 // earliest deadline across mixed keys/lots; lot value sum fallback; plain-string title
 const mixedDomain: BemzNoticeDomain = {

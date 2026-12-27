@@ -17,7 +17,7 @@ import { desc, eq, isNull, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { deriveBundesland } from "@/lib/bundesland";
 import { normalizeCpvCode } from "@/lib/cpv-codes";
-import { isEvergabePortalPageUrl } from "@/lib/resource-url";
+import { isEvergabePortalPageUrl, DOCUMENT_EXTENSION_PATTERN } from "@/lib/resource-url";
 import { normalizeOeffentlicheVergabeTitle } from "@/lib/public-tender-scraper";
 import { bemzNotices, bemzState, type BemzNoticeRow, type NewBemzNotice } from "@/lib/schema";
 
@@ -555,6 +555,11 @@ export function deriveBemzNoticeFields(domain: BemzNoticeDomain): BemzDerivedFie
     // files: they answer HTTP 400 to downloads and created an endless
     // retry treadmill on these resources.
     if (isEvergabePortalPageUrl(url)) return;
+    // procurementDocuments links are portal landing pages by construction
+    // (0/7834 Zeilen tragen eine Datei-URL): Login-Walls, die den Download
+    // immer scheitern lassen und den Tender auf blocked stranden. Nur
+    // dateiähnliche URLs gelten als Dokumente.
+    if (!DOCUMENT_EXTENSION_PATTERN.test(url)) return;
     documents.push(url);
   };
   for (const lot of lots) {

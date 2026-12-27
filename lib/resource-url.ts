@@ -38,7 +38,8 @@ export interface GenericPortalNavigationResourceInput {
   resourceType?: string | null;
 }
 
-const DOCUMENT_EXTENSION_PATTERN = /\.(?:pdf|doc|docx|odt|rtf|xls|xlsx|ppt|pptx|ods|csv|zip|rar|7z|txt)$/i;
+/** Datei-URLs (pdf/docx/zip/…) — auch vor Query-String/Hash-Anker. */
+export const DOCUMENT_EXTENSION_PATTERN = /\.(?:pdf|doc|docx|odt|rtf|xls|xlsx|ppt|pptx|ods|csv|zip|rar|7z|txt)(?:$|[?#])/i;
 
 const resourcePath = (value: string): string => {
   try {
