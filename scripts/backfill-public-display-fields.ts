@@ -25,7 +25,9 @@ const ONLY_ID = (() => {
 const LIMIT = (() => {
   const flag = args.find((arg) => arg.startsWith("--limit="));
   const value = flag ? Number(flag.slice("--limit=".length)) : NaN;
-  return Number.isFinite(value) && value > 0 ? Math.min(value, 10000) : 10000;
+  // Hartes Limit bewusst hoch: die qualified-Menge ist über 10k gewachsen,
+  // ein zu kleiner Cap ließ still einen Rest ungescreent.
+  return Number.isFinite(value) && value > 0 ? Math.min(value, 100000) : 50000;
 })();
 const BATCH_SIZE = (() => {
   const flag = args.find((arg) => arg.startsWith("--batch-size="));

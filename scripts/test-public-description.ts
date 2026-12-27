@@ -931,6 +931,22 @@ if (pickValidatedPublicLocation("Ort: Essen Sonstiges:") !== "Essen") {
 if (pickValidatedPublicLocation("07999 Postanschrift", "50667 Köln") !== "50667 Köln") {
   throw new Error("Portal-Adressblock (nur PLZ nach Label-Abstreifen) wurde als Standort akzeptiert oder blockierte den Fallback");
 }
+// Label-Komposita ("Ausführungsfristen", "Leistungsbeschreibung") — nach dem
+// Abstreifen bleibt nur die PLZ, der Wert ist Junk und wird verworfen; mit
+// echtem Ortsnamen bleibt der Ort erhalten. Produktion: "57080 Ausführungsfristen".
+if (pickValidatedPublicLocation("57080 Ausführungsfristen") !== "") {
+  throw new Error("Angeklebtes Label-Kompositum (Ausführungsfristen) wurde als Standort akzeptiert");
+}
+if (pickValidatedPublicLocation("Ort: Köln Ausführungsfristen") !== "Köln"
+  || pickValidatedPublicLocation("42285 Leistungsbeschreibung") !== ""
+  || pickValidatedPublicLocation("80331 Teilnahmebedingungen") !== ""
+  || pickValidatedPublicLocation("10115 Zusatzinformationen") !== "") {
+  throw new Error("Label-Kompositum wurde nicht vom Standort abgestreift oder zerstörte den echten Ort");
+}
+const compoundGluedProjection = projectPublicDisplayFields({ location: ["57080 Ausführungsfristen"] });
+if (compoundGluedProjection.location !== null && compoundGluedProjection.location !== "") {
+  throw new Error("Projektion übernimmt Label-Kompositum in das Anzeige-Standortfeld");
+}
 const gluedLabelProjection = projectPublicDisplayFields({ location: ["Ort: Wuppertal Fristen"] });
 if (gluedLabelProjection.location !== "Wuppertal") {
   throw new Error("Projektion übernimmt angeklebtes Portal-Label in das Anzeige-Standortfeld");

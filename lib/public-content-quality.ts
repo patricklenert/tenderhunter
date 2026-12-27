@@ -1547,9 +1547,11 @@ const LOCATION_PLACEHOLDERS = /^Ort\s+im\s+betreffenden\s+Land$/iu;
 /**
  * Portale (evergabe-nrw & Co.) kleben den Folge-Label-Wortlaut direkt an den
  * Ortswert ("Ort: Wuppertal Fristen", "Ort: Essen Sonstiges:") — nachgestellte
- * Label-Wörter werden abgestreift.
+ * Label-Wörter werden abgestreift. Komposita ("Ausführungsfristen",
+ * "Leistungsbeschreibung") enden auf denselben Label-Nomen; echte Ortsnamen
+ * enden nie darauf, deshalb genügt die Suffix-Form für diese fünf.
  */
-const LOCATION_TRAILING_LABEL_TAIL = /(?:\s+(?:fristen?|sonstiges?|postanschrift|postadresse|besuchsadresse|lieferadresse|kontakt(?:daten)?|ansprechpartner|telefon|telefax|fax|e-?mail(?:adresse)?|internet|website|homepage|verfahrensart|vergabeart|beschreibung|zusatzinformationen?|hinweis(?:e|en)?|anmeldung|anmelden|login|teilnahme(?:bedingungen)?|ort|standort))+\s*:?\s*$/iu;
+const LOCATION_TRAILING_LABEL_TAIL = /(?:\s+(?:fristen?|sonstiges?|postanschrift|postadresse|besuchsadresse|lieferadresse|kontakt(?:daten)?|ansprechpartner|telefon|telefax|fax|e-?mail(?:adresse)?|internet|website|homepage|verfahrensart|vergabeart|beschreibung|zusatzinformationen?|hinweis(?:e|en)?|anmeldung|anmelden|login|teilnahme(?:bedingungen)?|ort|standort|\p{L}*(?:fristen|bedingungen|beschreibung|informationen|hinweise)))+\s*:?\s*$/iu;
 
 /**
  * Angehängter Kontaktblock MIT Wert ("Wuppertal Telefon: 0202 123456",
