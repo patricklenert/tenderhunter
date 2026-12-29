@@ -1471,7 +1471,39 @@ export const recoverTenderProcessing = async (tenderId: number): Promise<void> =
 };
 
 /** Recover newly completed tenders that were not rediscovered after analysis. */
+const STRANDED_READINESS_REASON = "Ausschreibung ist nicht fuer die normale Analyse freigegeben.";
+
+/**
+ * Legacy/inconsistent artifact: quality already decided (rejected/duplicate),
+ * but readiness still sits on 'pending'. No pipeline stage will ever run for
+ * these rows — the stage scan below deliberately excludes rejected/duplicate
+ * tenders (re-running the pipeline would only re-reject them, a treadmill) —
+ * so normalize the readiness in place instead, matching what
+ * evaluateTenderReadiness would have written for that quality.
+ */
+const normalizeStrandedRejectedReadiness = async (): Promise<number> => {
+  const rows = await db
+    .update(tenders)
+    .set({
+      readinessStatus: "manual_review",
+      readinessReason: STRANDED_READINESS_REASON,
+      readinessUpdatedAt: new Date(),
+      updatedAt: new Date(),
+    })
+    .where(and(
+      inArray(tenders.qualityStatus, ["rejected", "duplicate"]),
+      eq(tenders.readinessStatus, "pending"),
+    ))
+    .returning({ id: tenders.id });
+  if (rows.length > 0) {
+    await markCatalogDirty(rows.map((row) => row.id));
+    console.log(`[recovery] ${rows.length} strandsche rejected/duplicate-Pending-Tender zu manual_review normalisiert.`);
+  }
+  return rows.length;
+};
+
 export const recoverIncompleteTenderPipelines = async (limit = 50): Promise<number> => {
+  await normalizeStrandedRejectedReadiness();
   const candidates = await db
     .select({ id: tenders.id })
     .from(tenders)

@@ -6,6 +6,8 @@
 
 ## Public scraper queue semantics (worker)
 
+- Stranded Readiness-Inkonsistenz `rejected|duplicate` + `pending` (2026-12-29, fix commit): ältere Writer-Versionen konnten quality=rejected + readiness=pending hinterlassen (heutige Pfade schreiben beides atomar korrekt: Structure → rejected+manual_review, Upsert-Reset → candidate+pending). Solche Zeilen stranden für immer, weil der Recovery-Scan (`recoverIncompleteTenderPipelines`) quality IN (candidate, qualified) filtert — bewusst, denn ein Re-Queue würde rejected nur neu ablehnen (Treadmill). Fix: `normalizeStrandedRejectedReadiness` läuft am Anfang des Scans und normalisiert die Klasse in place zu manual_review (kein Job, markCatalogDirty). Bestandsfall war 1 Zeile (#49677, nrw-vmp-rheinland, deactivated net-source) — per SQL repariert. Audit-Check: `SELECT count(*) FROM tenders WHERE quality_status IN ('rejected','duplicate') AND readiness_status='pending';` muss 0 sein.
+
 - Browser: obscura bleibt; Steel (steel.dev/steel-browser) wurde am 2026-12-16 evaluiert und bewusst NICHT eingeführt — kein Durchsatzgewinn auf gleicher Hardware (ebenfalls ein Chromium), Public Beta, kein Auth-Token, schwereres Image; `cache_detail` hat den LLM-Pfad deaktiviert, nutzt den Browser aber weiterhin für die Titelsuche in `enrichFromOeffentlicheVergabe` (`searchOeffentlicheVergabeByTitle`, `lib/public-tender-scraper.ts`). `obscura` `mem_limit: 2g` NICHT anheben (Nutzer-Vorgabe); `MAX_ACTIVE_BROWSER_CONTEXTS = 2` pro Prozess ist darauf abgestimmt (`lib/firecrawl.ts`).
 
 - `tenders.client_name`/`city` COLUMNS are intentionally empty product-wide; display reads `metadata_json` (`client`, `location`). Don't chase them.
