@@ -1612,6 +1612,9 @@ export const pickValidatedPublicLocation = (...candidates: unknown[]): string =>
       if (LOCATION_CHOP_FRAGMENT.test(normalized)) continue;
       if (/@/u.test(normalized)) continue;
       if (LOCATION_JUNK_WORD.test(normalized)) continue;
+      // Reine Zeit-/Formular-Labels ("Ausführungszeit (Monat/Jahr)") sind
+      // Feldbeschriftungen, kein Standort.
+      if (LOCATION_TIME_LABEL.test(normalized)) continue;
       // Klein geschriebene Einzelwörter ("ührung") sind Chop-Fragmente;
       // geografische Allgemeinwerte (bundesweit, Bundesländer) bleiben gültig.
       if (isLowercaseWordFragment(normalized)) continue;
@@ -1674,6 +1677,13 @@ const LOCATION_CHOP_FRAGMENT = /^\p{Ll}\s+\p{Ll}{2,}/u;
 
 /** Reine Platzhalterwörter ("xxx", "aaa"). */
 const LOCATION_JUNK_WORD = /^(\p{L})\1{2,}$/u;
+
+/**
+ * Reine Zeit-/Formular-Labels sind Feldbeschriftungen, kein Ort
+ * ("Ausführungszeit (Monat/Jahr)" — Produktion: it-ausschreibung).
+ * Inhalts tragende Sätze ("Durchführungsort ist Hannover …") bleiben.
+ */
+const LOCATION_TIME_LABEL = /^(?:ausführungszeit|ausführungszeitraum|durchführungszeit|leistungszeit)(?:\s*\([^)]*\))?$/iu;
 
 /** Reject long location values that are just a copied tender-title prefix. */
 export const pickValidatedPublicLocationForTender = (title: unknown, client: unknown, ...candidates: unknown[]): string => {

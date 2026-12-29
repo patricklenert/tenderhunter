@@ -98,8 +98,17 @@ for (const junk of [
   "führung",
   "e sind die Reviere Grittel, Heidhof, Neu Göhren u. Niendorf des Forstamtes Kaliß der Landesforstanstalt M-V",
   "software-service@bnetza.de Bundesnetzagentur Tulpenfeld 4 53113 Bonn 6.",
+  "Ausführungszeit (Monat/Jahr)",
 ]) {
   assert.equal(pickValidatedPublicLocation(junk), "", `Junk-Standort muss verworfen werden: ${junk}`);
+}
+
+// Inhalts tragende Satz-Standorte bleiben gültig (echte Ortsinfo, kein Label).
+for (const keep of [
+  "Durchführungsort ist Hannover in den Räumen des Bildungsträgers",
+  "Mehrere Ausführungsorte im Bezirk des REZ Südwest, AA Frankfurt/Main, AA Bad Homburg",
+]) {
+  assert.notEqual(pickValidatedPublicLocation(keep), "", `Inhaltstragender Standort darf nicht verworfen werden: ${keep}`);
 }
 
 // Geografische Allgemeinwerte und beschreibende Mehrwort-Werte bleiben gültig.
