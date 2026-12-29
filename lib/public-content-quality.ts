@@ -1587,7 +1587,12 @@ export const pickValidatedPublicLocation = (...candidates: unknown[]): string =>
       let locationCandidate: unknown = expanded;
       if (typeof expanded === "string") {
         const { value, stripped } = stripGluedLocationLabelTail(
-          expanded.replace(LOCATION_LABEL_PREFIX, "").replace(LOCATION_LEADING_BULLET, ""),
+          expanded
+            .replace(LOCATION_LABEL_PREFIX, "")
+            .replace(LOCATION_LEADING_BULLET, "")
+            // Alte Postverteil-Zusätze ("Hamburg 6.", "53113 Bonn 6.") — die
+            // Nummer ist Adressrest, kein Teil des Ortsnamens.
+            .replace(/\s+\d{1,2}\.\s*$/u, ""),
         );
         locationCandidate = value;
         tailStripped = stripped;
@@ -1602,6 +1607,14 @@ export const pickValidatedPublicLocation = (...candidates: unknown[]): string =>
       // Ein mit ":" oder ";" endender Wert ist ein abgeschnittenes
       // Satz-/Label-Fragment ("… Anwesenheit beim Auftraggeber:"), kein Ort.
       if (/[;:]$/u.test(normalized)) continue;
+      // Satz-Chop-Fragmente ("e sind die Reviere …"), E-Mail-Adressblöcke und
+      // reine Platzhalterwörter ("xxx") sind kein Standort.
+      if (LOCATION_CHOP_FRAGMENT.test(normalized)) continue;
+      if (/@/u.test(normalized)) continue;
+      if (LOCATION_JUNK_WORD.test(normalized)) continue;
+      // Klein geschriebene Einzelwörter ("ührung") sind Chop-Fragmente;
+      // geografische Allgemeinwerte (bundesweit, Bundesländer) bleiben gültig.
+      if (isLowercaseWordFragment(normalized)) continue;
       // Blieb nach dem Abstreifen nur eine PLZ, war der Kandidat ein
       // Portal-Adressblock ("07999 Postanschrift") — kein Standort.
       if (tailStripped && !/\p{L}/u.test(normalized)) continue;
@@ -1624,6 +1637,43 @@ const isBareLocationLabel = (value: string): boolean =>
       .replace(/[\s,;:.!?…\-–—/]+/g, " ")
       .trim(),
   );
+
+/**
+ * Klein geschriebene Einzelwörter sind nie deutsche Ortsnamen — Chop-Fragmente
+ * ("ührung" aus "Ausführung …", Produktion: nrw-Portale) oder Formular-
+ * Platzhalter ("xxx"). Geografische Allgemeinwerte ("bundesweit",
+ * Bundesländer-Namen) bleiben bewusst gültig.
+ */
+const LOCATION_LOWERCASE_GEO_TERMS = new Set([
+  "bundesweit",
+  "deutschlandweit",
+  "deutschland",
+  "europa",
+  "schleswig-holstein",
+  "hamburg",
+  "niedersachsen",
+  "bremen",
+  "brandenburg",
+  "nordrhein-westfalen",
+  "hessen",
+  "rheinland-pfalz",
+  "baden-württemberg",
+  "bayern",
+  "sachsen",
+  "sachsen-anhalt",
+  "thüringen",
+  "saarland",
+  "berlin",
+  "mecklenburg-vorpommern",
+]);
+const isLowercaseWordFragment = (value: string): boolean =>
+  /^\p{Ll}[\p{Ll}-]+$/u.test(value) && !LOCATION_LOWERCASE_GEO_TERMS.has(value);
+
+/** Isoliertes Kleinbuchstaben + Blank am Anfang = Satz-Chop ("e sind die Reviere …" aus "Dies sind …"). */
+const LOCATION_CHOP_FRAGMENT = /^\p{Ll}\s+\p{Ll}{2,}/u;
+
+/** Reine Platzhalterwörter ("xxx", "aaa"). */
+const LOCATION_JUNK_WORD = /^(\p{L})\1{2,}$/u;
 
 /** Reject long location values that are just a copied tender-title prefix. */
 export const pickValidatedPublicLocationForTender = (title: unknown, client: unknown, ...candidates: unknown[]): string => {

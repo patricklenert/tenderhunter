@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { pickValidatedPublicLocation, projectPublicDisplayFields } from "../lib/public-content-quality";
 import { deriveBundesland, deriveCity, normalizeBundesland } from "../lib/bundesland";
 import { normalizeOperatingArea, normalizeTenderLocation } from "../lib/location";
 
@@ -87,5 +88,50 @@ for (const junk of ["Ort:", "Ort", "Land", "Stadt:", "Standort:", "Ausführungsz
 assert.equal(deriveCity("42285 Land"), null, "Unbekanntes Wort nach PLZ ist keine Stadt");
 assert.equal(deriveCity("42285 Wuppertal"), "Wuppertal", "Gültige Stadt nach PLZ bleibt erhalten");
 assert.equal(deriveCity("80331 Ort"), null, "PLZ plus nacktes Label-Wort ist keine Stadt");
+
+// Chop-Fragmente und Platzhalter aus alten Extractor-Beständen (Produktion
+// 2026-12-29: "ührung" aus "Ausführung von Bauleistungen", "xxx", Satz-Chops
+// aus "Dies sind die Reviere …") dürfen nie als Standort durchrutschen.
+for (const junk of [
+  "ührung",
+  "xxx",
+  "führung",
+  "e sind die Reviere Grittel, Heidhof, Neu Göhren u. Niendorf des Forstamtes Kaliß der Landesforstanstalt M-V",
+  "software-service@bnetza.de Bundesnetzagentur Tulpenfeld 4 53113 Bonn 6.",
+]) {
+  assert.equal(pickValidatedPublicLocation(junk), "", `Junk-Standort muss verworfen werden: ${junk}`);
+}
+
+// Geografische Allgemeinwerte und beschreibende Mehrwort-Werte bleiben gültig.
+for (const valid of [
+  "bundesweit",
+  "deutschlandweit",
+  "bayern",
+  "mecklenburg-vorpommern",
+  "u.a. Ritterhude (s. Leistungsbeschreibung)",
+  "div. Schulen im Stadtgebiet von Halle (Saale)",
+  "diverse Orte",
+  "gem. Ausschreibungsunterlagen",
+]) {
+  assert.equal(pickValidatedPublicLocation(valid), valid, `Gültiger Standort muss erhalten bleiben: ${valid}`);
+}
+
+// Alter Postverteil-Zusatz wird abgestreift, der Ort bleibt.
+assert.equal(pickValidatedPublicLocation("hamburg 6."), "hamburg");
+
+// Erstes Kandidat-Feld ungültig → Fallback auf den nächsten validen Kandidaten.
+assert.equal(pickValidatedPublicLocation("ührung", "Köln"), "Köln");
+assert.equal(pickValidatedPublicLocation("ührung", "xxx"), "", "Kein valider Kandidat → leer");
+
+// Oberflächen-Konsistenz: dieselbe Fixture (structured Junk + leeres Metadata)
+// ergibt auf dem gemeinsamen Projektions-Sink (Liste, Modal, Detailseite) leer.
+const choppedFixture = projectPublicDisplayFields({
+  location: [{ hard_facts: { location: "ührung" } }, {}, "ührung"],
+});
+assert.equal(choppedFixture.location ?? "", "", "Chop-Fragment darf keine Oberfläche erreichen");
+const fallbackFixture = projectPublicDisplayFields({
+  location: [{ hard_facts: { location: "ührung" } }, {}, "Köln"],
+});
+assert.equal(fallbackFixture.location, "Köln", "Valider Fallback-Kandidat muss gewinnen");
 
 console.log("Location normalization tests passed.");
