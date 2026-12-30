@@ -1348,7 +1348,7 @@ export function extractPublicPortalFacts(text: string): PublicPortalFacts {
   const captureFields = (patterns: RegExp[]): string[] => patterns
     .map((pattern) => fieldText.match(pattern)?.[1]?.replace(/\s+/g, " ").trim() ?? "")
     .filter(Boolean);
-  const portalFactLineLabel = /^(?:[a-z]\)\s*)?(?:Ausschreibende Stelle|Öffentlicher Auftraggeber(?:\s*\(Vergabestelle\))?|Vergabestelle|Contracting Authority|Haupterfüllungsort|Erfüllungsort|Ausführungsort|Hauptleistungsort|Leistungsort|Ort der Ausführung|Ort der Leistungserbringung|Ort der Leistung|Vergabeart|Vergabeverfahren|Verfahren|Tender Procedures|Abgabe(?:frist)?|Angebotsfrist|Teilnahmefrist|Frist|Auftragsgegenstand|Leistungsgegenstand|Zuschlagskriterien|CPV(?:-Code)?|Bekanntmachungs-ID|Vergabenummer|Laufzeit|Auftragswert)(?:\s*:\s*|\s*$)/iu;
+  const portalFactLineLabel = /^(?:[a-z]\)\s*)?(?:Ausschreibende Stelle|Öffentlicher Auftraggeber(?:\s*\(Vergabestelle\))?|Vergabestelle|Contracting Authority|Haupterfüllungsort|Erfüllungsort|Ausführungsort|Hauptleistungsort|Leistungsort|Ort der Ausführung|Ort der Leistungserbringung|Ort der Leistung|Vergabeart|Vergabeverfahren|Verfahren|Tender Procedures|Abgabe(?:frist)?|Angebotsfrist|Teilnahmefrist|Einreichungsfrist|Frist|Auftragsgegenstand|Leistungsgegenstand|Zuschlagskriterien|CPV(?:-Code)?|Bekanntmachungs-ID|Vergabenummer|Laufzeit|Auftragswert)(?:\s*:\s*|\s*$)/iu;
   const lines = fieldText.split("\n").map((line) => line.replace(/\s+/g, " ").trim()).filter(Boolean);
   const lineValues = (labels: RegExp[], maxLines = 1): string[] => {
     const values: string[] = [];
@@ -1376,8 +1376,8 @@ export function extractPublicPortalFacts(text: string): PublicPortalFacts {
   };
 
   const clientCaptureCandidates = captureFields([
-    /(?:^|\n|;|:|\b[a-z]\)\s*)(?:Zur Angebotsabgabe\s*\/\s*Teilnahme auffordernde Stelle|Ausschreibende Stelle|Öffentlicher Auftraggeber(?:\s*\(Vergabestelle\))?)\s*(?:Bezeichnung|Name\s+und\s+Anschrift)\s*:?\s*([\s\S]+?)(?=\s*(?:\bVO\b|Vergabeart\b|Vergabeverfahren\b|\b[a-z]\)\s*|Postanschrift|Straße|\bOrt\b|Telefon|Fax|E-?Mail|URL|Zuschlag erteilende Stelle|Frist\b|Abgabe(?:frist)?\b|Angebotsfrist\b|Teilnahme(?:frist)?\b|Auftragsgegenstand\b|Leistungsgegenstand\b|$))/i,
-    /(?:^|\n|;|:|\b[a-z]\)\s*)(?:Zur Angebotsabgabe\s*\/\s*Teilnahme auffordernde Stelle|Ausschreibende Stelle|Öffentlicher Auftraggeber(?:\s*\(Vergabestelle\))?)\s*(?:Bezeichnung\s*:?)?\s*([\s\S]+?)(?=\s*(?:\bVO\b|Vergabeart\b|Vergabeverfahren\b|\b[a-z]\)\s*|Postanschrift|Straße|\bOrt\b|Telefon|Fax|E-?Mail|URL|Zuschlag erteilende Stelle|Frist\b|Abgabe(?:frist)?\b|Angebotsfrist\b|Teilnahme(?:frist)?\b|Auftragsgegenstand\b|Leistungsgegenstand\b|$))/i,
+    /(?:^|\n|;|:|\b[a-z]\)\s*)(?:Zur Angebotsabgabe\s*\/\s*Teilnahme auffordernde Stelle|Ausschreibende Stelle|Öffentlicher Auftraggeber(?:\s*\(Vergabestelle\))?)\s*:?\s*(?:Bezeichnung|Name\s+und\s+Anschrift)?\s*:?\s*([\s\S]+?)(?=\s*(?:\bVO\b|Vergabeart\b|Vergabeverfahren\b|\b[a-z]\)\s*|Postanschrift|Straße|\bOrt\b|Telefon|Fax|E-?Mail|URL|Zuschlag erteilende Stelle|Frist\b|Abgabe(?:frist)?\b|Angebotsfrist\b|Teilnahme(?:frist)?\b|Auftragsgegenstand\b|Leistungsgegenstand\b|$))/i,
+    /(?:^|\n|;|:|\b[a-z]\)\s*)(?:Zur Angebotsabgabe\s*\/\s*Teilnahme auffordernde Stelle|Ausschreibende Stelle|Öffentlicher Auftraggeber(?:\s*\(Vergabestelle\))?)\s*:?\s*(?:Bezeichnung\s*:?)?\s*([\s\S]+?)(?=\s*(?:\bVO\b|Vergabeart\b|Vergabeverfahren\b|\b[a-z]\)\s*|Postanschrift|Straße|\bOrt\b|Telefon|Fax|E-?Mail|URL|Zuschlag erteilende Stelle|Frist\b|Abgabe(?:frist)?\b|Angebotsfrist\b|Teilnahme(?:frist)?\b|Auftragsgegenstand\b|Leistungsgegenstand\b|$))/i,
     /(?:^|\n|;|:)\s*Auftraggeber\s*\/\s*Ausschreibende Stelle\s*:?\s*([\s\S]+?)(?=\s*(?:#|;|\bAbgabe(?:frist)?\b|Angebotsfrist\b|Postanschrift|Straße|\bOrt\b|Telefon|Fax|E-?Mail|URL|Frist\b|Teilnahme(?:frist)?\b|Vergabeart\b|Veröffentlicht\b|Verfahren\b|Vergabeverfahren\b|Status\b|Auftragsgegenstand\b|Leistungsgegenstand\b|$))/i,
     /(?:^|\n|;|:)\s*Auftraggeber\b\s*:?\s*([\s\S]+?)(?=\s*(?:#|;|\bAbgabe(?:frist)?\b|Angebotsfrist\b|Postanschrift|Straße|\bOrt\b|Telefon|Fax|E-?Mail|URL|Frist\b|Teilnahme(?:frist)?\b|Vergabeart\b|Veröffentlicht\b|Verfahren\b|Vergabeverfahren\b|Status\b|Auftragsgegenstand\b|Leistungsgegenstand\b|$))/i,
   ]);
@@ -1427,7 +1427,7 @@ export function extractPublicPortalFacts(text: string): PublicPortalFacts {
   // downstream parsers do not expect — reduce to the strict date(+time) format.
   const normalizeDeadline = (value: string | null): string | null => {
     if (!value) return null;
-    const match = value.match(/(\d{1,2}\.\d{1,2}\.\d{4}(?:\s+\d{1,2}:\d{2})?)/);
+    const match = value.match(/(\d{1,2}\.\d{1,2}\.\d{4}(?:,?\s+\d{1,2}:\d{2})?)/);
     if (match) return match[1];
     // A label fragment that captured the next line's label instead of a date
     // ("Abgabefrist Teilnahme-Antrag:" -> "Teilnahme-Antrag:") is not a deadline.
@@ -1439,8 +1439,8 @@ export function extractPublicPortalFacts(text: string): PublicPortalFacts {
     procedure,
     summary: pickValidatedPublicSummaryForTender(null, client, briefDescription) || null,
     deadline: normalizeDeadline(pickValidatedPublicCandidate(
-      ...lineValues([/^(?:Abgabe(?:frist)?|Angebotsfrist|Teilnahmefrist)\s*:?/i]),
-      capture(/(?:Abgabe(?:frist)?|Angebotsfrist|Teilnahmefrist)\s*:?\s*(\d{1,2}\.\d{1,2}\.\d{4}(?:\s+\d{1,2}:\d{2})?)/i),
+      ...lineValues([/^(?:Abgabe(?:frist)?|Angebotsfrist|Teilnahmefrist|Einreichungsfrist)\s*:?/i]),
+      capture(/(?:Abgabe(?:frist)?|Angebotsfrist|Teilnahmefrist|Einreichungsfrist)\s*:?\s*(\d{1,2}\.\d{1,2}\.\d{4}(?:\s+\d{1,2}:\d{2})?)/i),
     ) || "") || null,
     location: pickValidatedPublicLocation(...locationCandidates) || null,
     subject: subject ? normalizePublicCpvSubject(subject) : null,

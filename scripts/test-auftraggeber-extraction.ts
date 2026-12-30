@@ -66,6 +66,23 @@ const main = async (): Promise<void> => {
     "Bund",
   );
 
+  // hamburg.de labelt die Frist "Einreichungsfrist:" und klebt den Doppelpunkt
+  // ans Label — beides muss in den Portal-Facts ankommen (Regression 2026-12-30:
+  // komplette hamburg-de-Seiten scheiterten am Grounding und wurden verworfen).
+  const hamburgFacts = extractPublicPortalFacts(
+    [
+      "Kurzüberblick",
+      "Einreichungsfrist: 05.01.2027, 11:00 Uhr",
+      "Kompensations- und Naturschutzmaßnahmen Kirchwerder Gleisdreieck",
+      "Ausschreibungsnummer: BUKEA ÖA N3 568-27",
+      "Ausschreibende Stelle: Beschaffungsstelle der Behörde für Stadtentwicklung und Wohnen",
+      "E-Mail-Kontakt: beschaffungsstelle@bsw.hamburg.de",
+    ].join("\n"),
+  );
+  assert.equal(hamburgFacts.deadline, "05.01.2027, 11:00");
+  assert.equal(hamburgFacts.client, "Beschaffungsstelle der Behörde für Stadtentwicklung und Wohnen");
+  assert.equal(extractPublicPortalFacts("Auftraggeber: bestellung@behoerde-hamburg.de").client, null);
+
   console.log("Auftraggeber extraction tests passed.");
 };
 

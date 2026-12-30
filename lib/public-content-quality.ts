@@ -943,6 +943,7 @@ const normalizePublicClientValue = (value: unknown): string => {
   const normalized = normalizePublicDisplayCandidate(candidate);
   if (!normalized || normalized.length > 180 || CLIENT_FIELD_LABEL.test(normalized)) return "";
   if (/^[,;:]/u.test(normalized)
+    || /[\w.+-]+@[\w.-]+\.\w{2,}/u.test(normalized)
     || /^\d{1,2}[./]\d{1,2}[./]\d{2,4}(?:[\s,].*)?$/u.test(normalized)
     || /\bname\s+und\s+anschrift\b/iu.test(normalized)
     || /\bvergabeunterlagen\b.{0,120}\b(?:angefordert|eingesehen|anforderung)\b/iu.test(normalized)
