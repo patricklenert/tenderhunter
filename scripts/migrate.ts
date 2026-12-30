@@ -805,6 +805,7 @@ async function main() {
      await client`CREATE INDEX IF NOT EXISTS idx_catalog_state_revision ON catalog_state(revision, synced_revision)`;
      await client`CREATE INDEX IF NOT EXISTS idx_public_scrape_runs_status_finished ON public_scrape_runs(status, finished_at)`;
      await client`CREATE INDEX IF NOT EXISTS idx_public_scrape_runs_job ON public_scrape_runs(job_id)`;
+     await client`CREATE INDEX IF NOT EXISTS idx_public_scrape_runs_full_finished ON public_scrape_runs(finished_at) WHERE is_full_run AND finished_at IS NOT NULL`;
      await client`CREATE INDEX IF NOT EXISTS idx_public_source_runs_source_finished ON public_source_runs(source_key, finished_at)`;
     await client`CREATE UNIQUE INDEX IF NOT EXISTS idx_jobs_active_job_key ON jobs(job_key) WHERE job_key IS NOT NULL AND status IN ('pending', 'running')`;
     await client`CREATE INDEX IF NOT EXISTS idx_jobs_job_key_id ON jobs(job_key, id) WHERE job_key IS NOT NULL`;

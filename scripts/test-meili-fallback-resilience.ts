@@ -76,6 +76,14 @@ const run = async (): Promise<void> => {
   resetFallbackSnapshotForTests();
   const index = getMeiliClient().index("tenders");
 
+  // -- A legitimately empty Meili result (no hits at all) must return right
+  //    away; only stale/unqualified hits justify the DB fallback rebuild.
+  const emptyStarted = Date.now();
+  const emptyResult = await searchTenders({ query: `"${token}-kein-treffer"`, limit: 10 });
+  const emptyMs = Date.now() - emptyStarted;
+  assert.equal(emptyResult.hits.length, 0, "unknown phrase must return no hits");
+  assert.ok(emptyMs < 2_000, `empty Meili result must not trigger a fallback rebuild (took ${emptyMs}ms)`);
+
   const insertedA = await db.insert(tenders).values({
     source,
     url: `https://${source}.example.test/a-${token}`,

@@ -876,10 +876,10 @@ export async function searchTenders(
   // records were removed. The fallback preserves filters and sort, but its
   // text matching is necessarily lexical and cannot reproduce Meili typo or
   // hybrid-vector ranking.
-  // SEO: fall back only when nothing at all is visible. One stale/unqualified
-  // hit among thirty is routine catalog churn; a full-catalog fallback for it
-  // starves the event loop and stalls every concurrent crawler request.
-  if (visibleHits.length === 0) {
+  // SEO: fall back only when stale/unqualified Meili hits hid the whole page.
+  // A legitimate zero-hit answer (empty category page, offset past the last
+  // page) must not trigger the ~10-minute full-catalog snapshot rebuild.
+  if (visibleHits.length === 0 && hits.length > 0) {
     return searchTenderDatabaseFallback(params);
   }
 

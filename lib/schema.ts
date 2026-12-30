@@ -753,6 +753,9 @@ export const publicScrapeRuns = pgTable(
   (table) => [
     index("idx_public_scrape_runs_status_finished").on(table.status, table.finishedAt),
     index("idx_public_scrape_runs_job").on(table.jobId),
+    index("idx_public_scrape_runs_full_finished")
+      .on(table.finishedAt)
+      .where(sql`${table.isFullRun} AND ${table.finishedAt} IS NOT NULL`),
   ],
 );
 
