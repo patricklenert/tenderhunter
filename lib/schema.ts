@@ -76,6 +76,9 @@ export const tenders = pgTable(
     index("idx_tenders_content_fingerprint").on(table.contentFingerprint),
     index("idx_tenders_contract_value").on(table.contractValueMax),
     index("idx_tenders_slug").on(table.slug),
+    index("idx_tenders_qualified_client_expr")
+      .using("btree", sql`(${table.metadataJson}::jsonb->>'client')`)
+      .where(sql`${table.qualityStatus} = 'qualified' AND (${table.metadataJson}::jsonb->>'client') IS NOT NULL`),
     index("idx_tenders_catalog_dirty").on(table.id).where(sql`${table.catalogDirty}`),
   ]
 );

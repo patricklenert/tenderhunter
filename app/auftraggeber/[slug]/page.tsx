@@ -25,6 +25,7 @@ import { SiteFooter } from "@/components/seo/SiteFooter";
 import { getListingRobots, getPageNumber, getPaginationHref, type SeoSearchParams } from "@/lib/seo-indexability";
 import { rethrowPublicDataError } from "@/lib/public-route-resilience";
 import { readPublicTenderMeta } from "@/lib/tender-meta";
+import { getDistinctQualifiedClients } from "@/lib/agency-clients";
 
 // SEO: Agency/Auftraggeber landing pages for long-tail keywords like "Ausschreibungen Stadt München"
 export const revalidate = 3600;
@@ -50,20 +51,8 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
     // least one qualified tender, open OR archived. Requiring an open tender
     // here 404-ed every indexed profile page as soon as its last tender's
     // deadline passed (GSC "Not found (404)" samples: /auftraggeber/*).
-    const rows = await db
-      .select({
-        client: sql<string>`(${tenders.metadataJson}::jsonb->>'client')`.as("client"),
-      })
-      .from(tenders)
-      .where(
-        and(
-          eq(tenders.qualityStatus, "qualified"),
-          sql`(${tenders.metadataJson}::jsonb->>'client') IS NOT NULL`,
-        ),
-      )
-      .groupBy(sql`(${tenders.metadataJson}::jsonb->>'client')`);
-
-    const slugGroup = resolveAgencySlugGroup(rows.map((r) => r.client), slug);
+    const clients = await getDistinctQualifiedClients();
+    const slugGroup = resolveAgencySlugGroup(clients, slug);
     const matchingClient = slugGroup?.canonicalAgency.name ?? "";
     if (!slugGroup || !matchingClient) return { title: "Auftraggeber nicht gefunden", robots: { index: false, follow: true } };
 
@@ -110,20 +99,8 @@ export default async function AuftraggeberPage({ params, searchParams }: PagePro
   // Find the matching client name for this slug. The profile must stay
   // reachable for archived (expired) procurements as well — a hard 404 here
   // turned every previously indexed profile into a Not found URL.
-  const clientRows = await db
-    .select({
-      client: sql<string>`(${tenders.metadataJson}::jsonb->>'client')`.as("client"),
-    })
-    .from(tenders)
-    .where(
-      and(
-        eq(tenders.qualityStatus, "qualified"),
-        sql`(${tenders.metadataJson}::jsonb->>'client') IS NOT NULL`,
-      ),
-    )
-    .groupBy(sql`(${tenders.metadataJson}::jsonb->>'client')`);
-
-   const slugGroup = resolveAgencySlugGroup(clientRows.map((r) => r.client), slug);
+  const clients = await getDistinctQualifiedClients();
+  const slugGroup = resolveAgencySlugGroup(clients, slug);
    const matchingClient = slugGroup?.canonicalAgency.name ?? "";
    if (!slugGroup || !matchingClient) notFound();
    const clientVariants = slugGroup.variants;

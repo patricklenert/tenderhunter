@@ -819,6 +819,7 @@ async function main() {
     await client`CREATE INDEX IF NOT EXISTS idx_tenders_deadline ON tenders(deadline_at)`;
     await client`CREATE INDEX IF NOT EXISTS idx_tenders_content_fingerprint ON tenders(content_fingerprint)`;
     await client`CREATE INDEX IF NOT EXISTS idx_tenders_slug ON tenders(slug)`;
+    await client`CREATE INDEX IF NOT EXISTS idx_tenders_qualified_client_expr ON tenders (((metadata_json::jsonb->>'client'))) WHERE quality_status = 'qualified' AND (metadata_json::jsonb->>'client') IS NOT NULL`;
     await client`CREATE INDEX IF NOT EXISTS idx_tenders_catalog_dirty ON tenders(id) WHERE catalog_dirty`;
     await client`CREATE INDEX IF NOT EXISTS idx_us_tenders_source_url ON us_tenders(source, url)`;
     await client`CREATE INDEX IF NOT EXISTS idx_us_tenders_source_external ON us_tenders(source, external_id)`;

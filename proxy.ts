@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { companyProfiles, structuredData, tenders, usTenders } from "@/lib/schema";
 import { getIndexableAgency } from "@/lib/agencies";
+import { getDistinctQualifiedClients } from "@/lib/agency-clients";
 import { SLUG_TO_BUNDESLAND } from "@/lib/bundesland";
 import { CITY_SLUG_MAP } from "@/lib/cities";
 import { SLUG_TO_CATEGORY } from "@/lib/categories";
@@ -226,15 +227,8 @@ export async function proxy(request: NextRequest): Promise<NextResponse | Respon
       // while the client has at least one qualified tender, open OR archived.
       // Requiring an open tender here 404-ed indexed profiles once their last
       // tender's deadline passed.
-      const rows = await db
-        .select({ client: sql<string>`(${tenders.metadataJson}::jsonb->>'client')`.as("client") })
-        .from(tenders)
-        .where(and(
-          eq(tenders.qualityStatus, "qualified"),
-          sql`(${tenders.metadataJson}::jsonb->>'client') IS NOT NULL`,
-        ))
-        .groupBy(sql`(${tenders.metadataJson}::jsonb->>'client')`);
-      const exists = rows.some((row) => getIndexableAgency(row.client)?.slug === segments[1]);
+      const clients = await getDistinctQualifiedClients();
+      const exists = clients.some((client) => getIndexableAgency(client)?.slug === segments[1]);
       if (!exists) return new Response(null, { status: 404 });
       if (hasTrailingSlash) {
         const destination = new URL(request.url);
