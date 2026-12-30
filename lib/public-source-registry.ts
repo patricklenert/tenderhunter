@@ -8,6 +8,8 @@ export type PublicSourceDefinition = {
   /** Sources whose portal is permanently dead or blocks the server: runs and continuations skip them. */
   disabled?: boolean;
   disabledReason?: string;
+  /** Minimum pause before the next continuation of this source (default 30 s). */
+  continuationDelayMs?: number;
 };
 
 /**
@@ -62,7 +64,15 @@ const FIXED_SOURCES: Record<string, PublicSourceDefinition> = {
   "bayern-api": { sourceKey: "bayern-api", label: "Bayern", emptyAllowed: false, supportsContinuation: true },
   "hamburg-de": { sourceKey: "hamburg-de", label: "Hamburg", emptyAllowed: false, supportsContinuation: true },
   "bund-rss": { sourceKey: "bund-rss", label: "Bund RSS", emptyAllowed: true, supportsContinuation: false },
-  "evergabe-online": { sourceKey: "evergabe-online", label: "eVergabe Bund", emptyAllowed: false, supportsContinuation: true },
+  // One HTTP sweep covers 60 listing pages (~600 tenders) in under a minute;
+  // an hourly continuation keeps the window fresh without hammering the portal.
+  "evergabe-online": {
+    sourceKey: "evergabe-online",
+    label: "eVergabe Bund",
+    emptyAllowed: false,
+    supportsContinuation: true,
+    continuationDelayMs: 60 * 60 * 1000,
+  },
   dtvp: { sourceKey: "dtvp", label: "DTVP", emptyAllowed: false, supportsContinuation: true },
   ted: { sourceKey: "ted", label: "TED", emptyAllowed: false, supportsContinuation: true },
   bauportal: { sourceKey: "bauportal", label: "Bauportal", emptyAllowed: false, supportsContinuation: true },
@@ -381,6 +391,10 @@ export const getPublicSourceDefinition = (sourceKey: string): PublicSourceDefini
   }
   return null;
 };
+
+/** Delay before the next continuation of a source (default 30 s; slow portals pace themselves). */
+export const getPublicContinuationDelayMs = (sourceKey: string): number =>
+  getPublicSourceDefinition(sourceKey)?.continuationDelayMs ?? 30_000;
 
 export const resolvePublicSourceKey = (value: string): string | null => {
   const key = normalizeSourceToken(value);

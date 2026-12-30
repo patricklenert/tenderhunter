@@ -4,7 +4,7 @@ import { processNextJob, cleanupExpiredTenders, cleanupExpiredUsTenders, recover
 import { enqueueJob, getCappedJobTypes, getCriticalJobTypeOrder, isCriticalJobType, PUBLIC_CONTINUATION_PRIORITY, reapStaleJobs, sanitizeErrorMessage, type JobLane } from "@/lib/queue";
 import { serializeSourceItems } from "@/lib/tender-sources";
 import { buildPublicContinuationJobKey, shouldRetryFailedPublicFullRun, shouldSchedulePublicContinuation, shouldWaitForPublicContinuations } from "@/lib/public-pagination";
-import { getPublicSourceDefinition } from "@/lib/public-source-registry";
+import { getPublicContinuationDelayMs, getPublicSourceDefinition } from "@/lib/public-source-registry";
 import { isQualityAuditDue } from "@/lib/quality-audit";
 import { JOB_BEMZ_IMPORT, JOB_CRAWL, JOB_DEDUPE_TENDERS, JOB_QUALITY_AUDIT, JOB_SCRAPE_PUBLIC, JOB_SCRAPE_US, type JsonValue } from "@/lib/types";
 import { closeDatabase, db } from "@/lib/db";
@@ -195,7 +195,7 @@ const enqueuePublicContinuationsIfNeeded = async (): Promise<void> => {
           // Older document-fetch jobs must be allowed to drain between source
           // continuations; queue aging still lets this work make progress.
           priority: PUBLIC_CONTINUATION_PRIORITY,
-          runAfter: new Date(Date.now() + 30_000),
+          runAfter: new Date(Date.now() + getPublicContinuationDelayMs(cursor.sourceKey)),
           dedupeCompleted: false,
         });
       } catch (error) {

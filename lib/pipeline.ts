@@ -53,7 +53,7 @@ import {
   type ExtractedTender,
 } from "@/lib/public-tender-scraper";
 import { buildPublicContinuationJobKey, cursorNumber, resolvePublicSourcePersistenceError, shouldCommitPublicCursor, shouldSchedulePublicContinuation, type PublicSourceCursor } from "@/lib/public-pagination";
-import { getPublicSourceDefinition, resolvePublicSourceKey } from "@/lib/public-source-registry";
+import { getPublicContinuationDelayMs, getPublicSourceDefinition, resolvePublicSourceKey } from "@/lib/public-source-registry";
 import { scrapeAllUsTenders, type UsExtractedTender } from "@/lib/us-tender-scraper";
 import { dedupeUsAttachments } from "@/lib/us/types";
 import { categorizeUsTender } from "@/lib/us/categorize";
@@ -85,7 +85,7 @@ import {
 } from "@/lib/public-content-quality";
 import { generateTenderSlug } from "@/lib/tender-slug";
 import { scoreKnownTenders } from "@/lib/discovery";
-import { configureMeiliIndex, syncTendersToMeili } from "@/lib/meilisearch";
+import { configureMeiliIndex, deleteTendersFromMeili, syncTendersToMeili } from "@/lib/meilisearch";
 import { scrapeWebsite } from "@/lib/firecrawl";
 import OpenAI from "openai";
 import { callLLM, isLLMConfigured } from "@/lib/llm";
@@ -5225,7 +5225,7 @@ export const runScrapePublicTenders = async (payload: Record<string, JsonValue>)
             jobKey: buildPublicContinuationJobKey(sourceKey, runId),
             groupKey: "public-scrape",
             priority: PUBLIC_CONTINUATION_PRIORITY,
-            runAfter: new Date(Date.now() + 30_000),
+            runAfter: new Date(Date.now() + getPublicContinuationDelayMs(sourceKey)),
             dedupeCompleted: false,
           });
         await db.update(publicSourceRuns).set({ continuationScheduled: true }).where(and(
@@ -6057,6 +6057,7 @@ export const seedManualTender = async (source: string, url: string, title: strin
 export const cleanupExpiredTenders = async (): Promise<{ deleted: number }> => {
   const now = new Date();
   let deleted = 0;
+  const deletedIds: number[] = [];
 
   while (true) {
     const expired = await db
@@ -6083,18 +6084,28 @@ export const cleanupExpiredTenders = async (): Promise<{ deleted: number }> => {
       await tx.delete(tenders).where(inArray(tenders.id, ids));
     });
     deleted += ids.length;
+    deletedIds.push(...ids);
     console.log(`[cleanup] Batch mit ${ids.length} abgelaufenen Ausschreibungen entfernt (gesamt ${deleted}).`);
   }
 
   if (deleted === 0) return { deleted: 0 };
-  await markCatalogDirty();
 
-  // Enqueue a full Meilisearch sync to ensure orphaned documents are removed
+  // Delete the ids directly instead of flagging full_sync_required: a catalog
+  // walk would re-normalize all ~12k qualified docs (~10 min CPU) just to drop
+  // a handful of non-qualified rows. Only if the targeted delete fails do we
+  // fall back to a full sync for reconciliation.
   try {
-      await enqueueJob(JOB_SYNC_MEILI, {}, { jobKey: JOB_SYNC_MEILI, dedupeCompleted: false });
-     console.log(`[cleanup] sync_meilisearch Job eingereiht nach ${deleted} Löschungen.`);
+    await deleteTendersFromMeili(deletedIds);
+    console.log(`[cleanup] ${deletedIds.length} gelöschte Tender aus Meilisearch entfernt.`);
   } catch (err) {
-    console.warn("[cleanup] Konnte sync_meilisearch nicht einreihen:", err);
+    console.warn("[cleanup] Direktes Meili-Löschen fehlgeschlagen; erzwinge Voll-Sync:", err);
+    await markCatalogDirty();
+    try {
+      await enqueueJob(JOB_SYNC_MEILI, {}, { jobKey: JOB_SYNC_MEILI, dedupeCompleted: false });
+      console.log(`[cleanup] sync_meilisearch Job eingereiht nach ${deleted} Löschungen.`);
+    } catch (enqueueError) {
+      console.warn("[cleanup] Konnte sync_meilisearch nicht einreihen:", enqueueError);
+    }
   }
 
   return { deleted };

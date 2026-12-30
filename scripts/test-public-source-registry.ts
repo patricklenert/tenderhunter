@@ -11,6 +11,7 @@ import {
   parseSachsenAnhaltListing,
 } from "../lib/public-tender-scraper";
 import {
+  getPublicContinuationDelayMs,
   getPublicSourceBundesland,
   getPublicSourceDefinition,
   inferPublicSourceKey,
@@ -26,6 +27,8 @@ assert.equal(inferPublicSourceKey(null, "https://vergabe.bremen.de/NetServer/Pub
 assert.equal(inferPublicSourceKey(null, "https://evergabe.sachsen-anhalt.de/recherche-aktueller-vergaben"), "sachsen-anhalt");
 assert.equal(canonicalPublicSourceKey("Saarland"), "net-saarland");
 assert.equal(getPublicSourceDefinition("evergabe-online")?.label, "eVergabe Bund");
+assert.equal(getPublicContinuationDelayMs("evergabe-online"), 60 * 60 * 1000, "evergabe-online continuations are paced hourly");
+assert.equal(getPublicContinuationDelayMs("ted"), 30_000, "other sources keep the 30 s continuation delay");
 assert.equal(getPublicSourceBundesland("brandenburg"), "Brandenburg");
 assert.equal(getPublicSourceBundesland("evergabe.nrw.de"), "Nordrhein-Westfalen");
 assert.equal(getPublicSourceBundesland("berlin-rss", "https://meinauftrag.rib.de/public/tender/1"), "Berlin");

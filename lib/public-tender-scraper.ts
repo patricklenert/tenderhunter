@@ -169,11 +169,17 @@ async function fetchWithEncoding(url: string, timeout = 20000): Promise<string> 
  */
 export async function fetchWithCookieHandoff(
   url: string,
-  options: { timeout?: number; maxSteps?: number } = {},
+  options: {
+    timeout?: number;
+    maxSteps?: number;
+    /** Shared cookie jar for multi-request Wicket sessions. */
+    jar?: Map<string, string>;
+    referer?: string;
+  } = {},
 ): Promise<{ ok: boolean; status: number; html: string; finalUrl: string }> {
   const maxSteps = options.maxSteps ?? 4;
   const timeout = options.timeout ?? 20_000;
-  const jar = new Map<string, string>();
+  const jar = options.jar ?? new Map<string, string>();
   const cookieHeader = () => Array.from(jar.entries()).map(([name, value]) => `${name}=${value}`).join("; ");
   const collectCookies = (response: Response) => {
     const setCookies = typeof response.headers.getSetCookie === "function" ? response.headers.getSetCookie() : [];
@@ -193,6 +199,7 @@ export async function fetchWithCookieHandoff(
       headers: {
         "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
         ...(jar.size > 0 ? { Cookie: cookieHeader() } : {}),
+        ...(options.referer ? { Referer: options.referer } : {}),
       },
       redirect: "manual",
       signal: AbortSignal.timeout(timeout),
@@ -525,11 +532,11 @@ const PUBLIC_PORTAL_LISTING_RESERVE_MS = 3 * 60 * 1000;
 const PUBLIC_PORTAL_ATTEMPT_RESERVE_MS = 60 * 1000;
 
 /**
- * Rough per-page cost of the evergabe-online SPA skip walk (goto with
- * domcontentloaded + stable-content read). Used to estimate whether a deep
- * cursor position is still reachable within the remaining portal budget.
+ * Listing pages fetched in one evergabe-online HTTP sweep (~600 tenders).
+ * The portal is server-rendered; one sequential sweep replaces the old browser
+ * skip-walk rotation (which loaded a 60-page window as ~630 page renders).
  */
-const EVERGABE_ONLINE_SKIP_WALK_PAGE_MS = 6_000;
+const EVERGABE_ONLINE_SWEEP_PAGES = 60;
 
 /**
  * Per-portal-run deadline scope. Each portal scraper run gets its own deadline
@@ -3083,30 +3090,43 @@ async function scrapeEvergabe(cursor: PublicSourceCursor | null): Promise<Public
 
 async function scrapeEvergabeOnline(cursor: PublicSourceCursor | null): Promise<PublicScraperResult> {
   const rootUrl = "https://www.evergabe-online.de/search.html";
-  let currentUrl = rootUrl;
-  let pagesFetched = 0;
-  let hasMore = false;
+  const jar = new Map<string, string>();
+  const httpGet = (url: string, referer?: string) => fetchWithCookieHandoff(url, {
+    jar,
+    ...(referer ? { referer } : {}),
+    timeout: 20_000,
+    maxSteps: 6,
+  });
 
   const detailHandler = async (reference: PublicDetailReference): Promise<DetailOutcome> => {
-    try {
-      const detailPage = await scrapeWebsite(reference.url, { onlyMainContent: false });
-      const detailUrl = detailPage.url || reference.url;
-      const detailHtml = detailPage.html;
-      if (!detailHtml.trim() || detailHtml.trim().length < 100) return { tender: null, retryable: true };
-      if (detectAccessPage(detailHtml, { url: detailUrl }).blocked) return { tender: null, blocked: true };
-
-      const extracted = parseEvergabeOnlineDetail(detailHtml, detailUrl);
+    const buildTender = (
+      html: string,
+      url: string,
+      browserPage: Awaited<ReturnType<typeof scrapeWebsite>> | null,
+    ): DetailOutcome => {
+      if (!html.trim() || html.trim().length < 100) return { tender: null, retryable: true };
+      if (detectAccessPage(html, { url }).blocked) return { tender: null, blocked: true };
+      const extracted = parseEvergabeOnlineDetail(html, url);
       if (!extracted) return { tender: null };
       extracted.externalId = reference.externalId ?? extracted.externalId ?? null;
-      extracted.resources = mergeDiscoveredResources(extracted.resources ?? [], detailPage.resources);
-      extracted.pdfUrls = Array.from(new Set([
-        ...(extracted.pdfUrls ?? []),
-        ...detailPage.resources
-          .filter((resource) => resource.type === "document" && /\.pdf(?:[?#]|$)/i.test(resource.url))
-          .map((resource) => resource.url),
-      ]));
-      extracted.subpageCandidates = detailPage.subpageCandidates;
+      if (browserPage) {
+        extracted.resources = mergeDiscoveredResources(extracted.resources ?? [], browserPage.resources);
+        extracted.pdfUrls = Array.from(new Set([
+          ...(extracted.pdfUrls ?? []),
+          ...browserPage.resources
+            .filter((resource) => resource.type === "document" && /\.pdf(?:[?#]|$)/i.test(resource.url))
+            .map((resource) => resource.url),
+        ]));
+        extracted.subpageCandidates = browserPage.subpageCandidates;
+      }
       return { tender: withDescriptionMarkdown(extracted) };
+    };
+    try {
+      // Detail pages are server-rendered too; the browser is only a fallback.
+      const response = await httpGet(reference.url);
+      if (response.ok) return buildTender(response.html, response.finalUrl || reference.url, null);
+      const detailPage = await scrapeWebsite(reference.url, { onlyMainContent: false });
+      return buildTender(detailPage.html, detailPage.url || reference.url, detailPage);
     } catch (error) {
       console.warn(`[public-scraper] evergabe-online Detail Fehler (${reference.key}):`, error);
       return { tender: null, retryable: true };
@@ -3133,116 +3153,46 @@ async function scrapeEvergabeOnline(cursor: PublicSourceCursor | null): Promise<
     const detailRefs: PublicDetailReference[] = [];
     const seenIds = new Set<string>();
 
-    let startPage = Math.max(1, cursorBoolean(cursor, "exhausted") ? 1 : cursorNumber(cursor, "page", 1));
-    let context: Awaited<ReturnType<typeof createTrackedBrowserContext>> | null = null;
-    try {
-      context = await createTrackedBrowserContext({
-        userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
-      });
-      const page = await context.newPage();
-      const readPageHtml = async (
-        response: { text: () => Promise<string>; url: () => string } | null,
-      ): Promise<{ html: string; url: string }> => {
-        let lastError: unknown = null;
-        try {
-          return { html: await readStablePageContent(page), url: page.url() };
-        } catch (error) {
-          lastError = error;
-        }
+    // The listing is server-rendered HTML: one sequential HTTP sweep with a
+    // shared Wicket cookie jar + Referer covers the same ~60-page window the
+    // old browser skip-walk rotation reached, without rendering 630 pages.
+    let currentUrl = rootUrl;
+    let referer: string | undefined;
+    let pagesFetched = 0;
+    let hasMore = true;
+    for (let pageIndex = 0; pageIndex < EVERGABE_ONLINE_SWEEP_PAGES; pageIndex += 1) {
+      // Stop in time to still assemble and commit the cursor.
+      const listingRemainingMs = publicPortalDeadlineRemainingMs();
+      if (listingRemainingMs !== null && listingRemainingMs < PUBLIC_PORTAL_ATTEMPT_RESERVE_MS) {
+        console.log(`[public-scraper] evergabe-online: Portal-Budget knapp, beende Listing nach ${pagesFetched} Seite(n)`);
+        break;
+      }
+      const response = await httpGet(currentUrl, referer);
+      if (!response.ok) throw new Error(`evergabe-online listing HTTP ${response.status}`);
+      const html = response.html;
+      if (!html.trim()) throw new Error(`evergabe-online listing page ${pagesFetched + 1} returned no content`);
+      const url = response.finalUrl || currentUrl;
+      pagesFetched += 1;
 
-        // The main frame can start a redirect after `goto` returns. In that
-        // case Playwright cannot serialize the changing DOM, but the original
-        // listing response body is still readable. Only use it when it
-        // contains recognizable listing/access content; otherwise preserve
-        // the source failure so we never commit an empty cursor by accident.
-        if (response) {
-          try {
-            const responseHtml = await response.text();
-            const responseUrl = response.url();
-            const hasUsableContent = parseEvergabeOnlineRows(responseHtml, responseUrl).length > 0
-              || Boolean(parseEvergabeOnlineNextUrl(responseHtml, responseUrl))
-              || detectAccessPage(responseHtml, { url: responseUrl }).blocked;
-            if (responseHtml.trim() && hasUsableContent) {
-              console.warn("[public-scraper] evergabe-online: DOM navigiert weiter; verwende Listing-Response.");
-              return { html: responseHtml, url: responseUrl };
-            }
-          } catch {
-            // Fall through to the original page.content() error.
-          }
-        }
-
-        throw lastError ?? new Error("evergabe-online listing content unavailable");
-      };
-      let pageNumber = 1;
-      currentUrl = rootUrl;
-
-      while (pageNumber < startPage) {
-        // The SPA has no direct page URLs: reaching a deep cursor position
-        // re-walks every listing page from page 1. A deep walk costs minutes
-        // and cannot fit the remaining portal budget — every run then died in
-        // the hard "Portal-Timeout" before listing anything (the source froze
-        // on page 88 for weeks). When the stored page is out of reach,
-        // restart the sweep from page 1 so the source harvests fresh
-        // listings instead of timing out forever.
-        const skipRemainingMs = publicPortalDeadlineRemainingMs();
-        const walkNeedMs = (startPage - pageNumber) * EVERGABE_ONLINE_SKIP_WALK_PAGE_MS + PUBLIC_PORTAL_ATTEMPT_RESERVE_MS;
-        if (skipRemainingMs !== null && skipRemainingMs < walkNeedMs) {
-          console.log(`[public-scraper] evergabe-online: Skip-Walk zu Seite ${startPage} passt nicht ins Budget (${Math.round(skipRemainingMs / 1000)}s), starte neu ab Seite 1`);
-          startPage = 1;
-          pageNumber = 1;
-          currentUrl = rootUrl;
-          break;
-        }
-        const response = await page.goto(currentUrl, { waitUntil: "domcontentloaded", timeout: 30000 });
-        if (response && response.status() >= 400) throw new Error(`evergabe-online listing HTTP ${response.status()}`);
-        const { html, url } = await readPageHtml(response);
-        const nextUrl = parseEvergabeOnlineNextUrl(html, url);
-        if (!nextUrl) {
-          startPage = 1;
-          pageNumber = 1;
-          currentUrl = rootUrl;
-          break;
-        }
-        currentUrl = nextUrl;
-        pageNumber += 1;
+      const rows = parseEvergabeOnlineRows(html, url);
+      if (rows.length === 0 && detectAccessPage(html, { url }).blocked) {
+        throw new Error("evergabe-online listing access blocked");
+      }
+      for (const row of rows) {
+        if (seenIds.has(row.id)) continue;
+        seenIds.add(row.id);
+        const key = `evergabe-online:id:${row.id}`;
+        if (processedKeys.has(key)) continue;
+        detailRefs.push(publicDetailReference(key, row.detailUrl, row.id));
       }
 
-      for (let pageIndex = 0; pageIndex < settings.publicPaginationPages; pageIndex += 1) {
-        // Stop the sweep in time to still assemble and commit the cursor;
-        // pages the budget could not cover stay pending for the next run.
-        const listingRemainingMs = publicPortalDeadlineRemainingMs();
-        if (listingRemainingMs !== null && listingRemainingMs < PUBLIC_PORTAL_ATTEMPT_RESERVE_MS) {
-          console.log(`[public-scraper] evergabe-online: Portal-Budget knapp, beende Listing nach ${pagesFetched} Seite(n)`);
-          break;
-        }
-        const response = await page.goto(currentUrl, { waitUntil: "domcontentloaded", timeout: 30000 });
-        if (response && response.status() >= 400) throw new Error(`evergabe-online listing HTTP ${response.status()}`);
-        const { html, url } = await readPageHtml(response);
-        if (!html.trim()) throw new Error(`evergabe-online listing page ${pageNumber} returned no content`);
-        pagesFetched += 1;
-
-        const rows = parseEvergabeOnlineRows(html, url);
-        if (rows.length === 0 && detectAccessPage(html, { url }).blocked) {
-          throw new Error("evergabe-online listing access blocked");
-        }
-        for (const row of rows) {
-          if (seenIds.has(row.id)) continue;
-          seenIds.add(row.id);
-          const key = `evergabe-online:id:${row.id}`;
-          if (processedKeys.has(key)) continue;
-          detailRefs.push(publicDetailReference(key, row.detailUrl, row.id));
-        }
-
-        const nextUrl = parseEvergabeOnlineNextUrl(html, url);
-        hasMore = Boolean(nextUrl);
-        // A page whose rows are all already processed still counts as listed —
-        // the sweep must pass through it instead of stopping after page 1.
-        if (!nextUrl || rows.length === 0) break;
-        currentUrl = nextUrl;
-        pageNumber += 1;
-      }
-    } finally {
-      if (context) await closeTrackedBrowserContext(context);
+      const nextUrl = parseEvergabeOnlineNextUrl(html, url);
+      hasMore = Boolean(nextUrl);
+      // A page whose rows are all already processed still counts as listed —
+      // the sweep must pass through it instead of stopping after page 1.
+      if (!nextUrl || rows.length === 0) break;
+      referer = url;
+      currentUrl = nextUrl;
     }
 
     console.log(`[public-scraper] evergabe-online: ${detailRefs.length} neue Detail-Links (${seenIds.size} gelistet)`);
@@ -3253,12 +3203,12 @@ async function scrapeEvergabeOnline(cursor: PublicSourceCursor | null): Promise<
     );
     const pendingDetails = mergeDetailReferences(pendingRun.pendingDetails, detailRun.pendingDetails);
     const tenders = [...pendingRun.tenders, ...detailRun.tenders];
-    const nextPage = hasMore ? startPage + pagesFetched : 1;
 
     return sourceCursorResult(tenders, {
       cursor,
       strategy: "evergabe-online-page",
-      position: { page: nextPage },
+      // Every sweep starts at page 1; the per-source continuation delay paces it.
+      position: { page: 1 },
       listingExhausted: !hasMore,
       listingComplete: !hasMore,
       pendingDetails,
@@ -3268,7 +3218,7 @@ async function scrapeEvergabeOnline(cursor: PublicSourceCursor | null): Promise<
       detailAttempted: pendingRun.detailAttempted + detailRun.detailAttempted,
       detailFailed: pendingRun.detailFailed + detailRun.detailFailed,
       processedDetailKeys: [...pendingRun.succeededKeys, ...detailRun.succeededKeys],
-      extra: { page: nextPage },
+      extra: { page: 1 },
     });
   } catch (error) {
     console.error("[public-scraper] evergabe-online Fehler:", error);

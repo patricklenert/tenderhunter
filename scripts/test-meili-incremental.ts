@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import {
   getFullWalkClearIds,
   planDirtyBatch,
+  planReconcileSync,
   selectCatalogSyncMode,
 } from "@/lib/meilisearch";
 
@@ -10,8 +11,9 @@ import {
  * (lib/meilisearch.ts + lib/catalog.ts):
  *
  * - Mode selection: only rows flagged by markCatalogDirty(ids) are replayed;
- *   anything requesting a full walk (no ids, 24 h interval elapsed, empty
- *   index) must still run the full stale-reconciling walk.
+ *   the 24 h interval runs a cheap reconcile (missing/dirty upserts + stale
+ *   deletes), while an explicit global change (no ids) or empty index runs a
+ *   full re-index.
  * - Incremental batches upsert eligible flagged tenders and delete flagged ids
  *   that vanished or lost eligibility, then clear only that batch's flags.
  * - A full walk clears only the dirty flags it saw at its start; rows flagged
@@ -34,13 +36,13 @@ assert.equal(
 );
 assert.equal(
   selectCatalogSyncMode({ fullSyncRequired: false, lastFullSyncAt: hoursAgo(26, now) }, now, 9_000),
-  "full",
-  "a full walk older than 24 h must run again",
+  "reconcile",
+  "a reconcile older than 24 h must run again, without re-normalizing unchanged docs",
 );
 assert.equal(
   selectCatalogSyncMode({ fullSyncRequired: false, lastFullSyncAt: null }, now, 9_000),
-  "full",
-  "no full walk yet must run one",
+  "reconcile",
+  "no baseline yet must run a reconcile",
 );
 assert.equal(
   selectCatalogSyncMode(null, now, 9_000),
@@ -73,6 +75,15 @@ const allEligible = planDirtyBatch([30, 31], [30, 31, 99]);
 assert.deepEqual(allEligible.upsertIds, [30, 31], "only flagged ids are replayed, never unrelated eligible rows");
 assert.deepEqual(allEligible.deleteIds, []);
 assert.deepEqual(allEligible.clearIds, [30, 31], "clear list never contains ids outside the batch");
+
+// -- Reconcile: only missing or dirty ids are upserted, vanished ids deleted
+const reconcile = planReconcileSync([1, 2, 3, 4], new Set([2, 3, 9]), [3, 5]);
+assert.deepEqual(reconcile.upsertIds, [1, 3, 4], "missing ids and dirty eligible ids are upserted, unchanged ones skipped");
+assert.deepEqual(reconcile.staleIds, [9], "index ids no longer eligible are deleted");
+
+const reconcileNothing = planReconcileSync([1, 2], new Set([1, 2]), []);
+assert.deepEqual(reconcileNothing.upsertIds, []);
+assert.deepEqual(reconcileNothing.staleIds, [], "a healthy index does no document work during reconcile");
 
 // -- Full walk: flags added during the walk stay dirty
 assert.deepEqual(
