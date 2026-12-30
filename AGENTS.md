@@ -4,6 +4,10 @@
 - Containers run the code baked into the image at build time (worker: `node --import tsx scripts/worker.ts`). Code changes take effect only after `docker compose build` + `docker compose up -d app worker`. Backfill/maintenance scripts that enqueue pipeline work must run only AFTER the container has the matching code.
 - Pure-logic tests run on the host: `npx tsx --tsconfig tsconfig.json scripts/test-*.ts` (`tsx -e` produces no output — write a file instead).
 
+## Agent API (`/api/v1`) & Apply-Agent
+
+- `/api/v1/tenders`-Cursor (2026-12-30): Der Cursor trägt ein JS-`Date` (Millisekunden). Query muss auf derselben Auflösung sortieren/filtern (`date_trunc('milliseconds', updated_at)` + `id` als Row-Value-Vergleich), sonst wiederholt eine PostgreSQL-Mikrosekunden-Gruppe mit gleicher Millisekunde (397 Zeilen bei `2026-12-19 09:56:43.32993+00`) endlos: Der Apply-Agent-Scheduler (`/root/tender-apply-agent`, `TenderHunterClient.list_qualified`) lief 6–9 h bei ~100 % CPU bis zum 4-GB-OOM statt zu syncen. Der Python-Client wirft jetzt bei wiederholtem Cursor (`TenderHunterError`).
+
 ## Public scraper queue semantics (worker)
 
 - Browser: obscura bleibt; Steel (steel.dev/steel-browser) wurde am 2026-12-16 evaluiert und bewusst NICHT eingeführt — kein Durchsatzgewinn auf gleicher Hardware (ebenfalls ein Chromium), Public Beta, kein Auth-Token, schwereres Image; `cache_detail` hat den LLM-Pfad deaktiviert, nutzt den Browser aber weiterhin für die Titelsuche in `enrichFromOeffentlicheVergabe` (`searchOeffentlicheVergabeByTitle`, `lib/public-tender-scraper.ts`). `obscura` `mem_limit: 2g` NICHT anheben (Nutzer-Vorgabe); `MAX_ACTIVE_BROWSER_CONTEXTS = 2` pro Prozess ist darauf abgestimmt (`lib/firecrawl.ts`).

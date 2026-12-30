@@ -130,6 +130,11 @@ function cpvCondition(token: string): SQL {
   return sql`(${match(structuredArray)} OR ${match(metadataArray)})`;
 }
 
+// Cursors serialize JS Dates, which only carry milliseconds. Order and filter
+// on the same truncated timestamp, otherwise PostgreSQL microseconds make the
+// cursor stride backward into rows that share the truncated millisecond.
+const tenderUpdatedAtMs = sql`date_trunc('milliseconds', ${tenders.updatedAt})`;
+
 export function buildTenderListWhere(query: TenderListQuery): SQL | undefined {
   const conditions: SQL[] = [];
   if (query.qualityStatus !== "all") conditions.push(eq(tenders.qualityStatus, query.qualityStatus));
@@ -156,10 +161,8 @@ export function buildTenderListWhere(query: TenderListQuery): SQL | undefined {
 
   if (query.updatedSince) conditions.push(gt(tenders.updatedAt, query.updatedSince));
   if (query.cursor) {
-    conditions.push(or(
-      gt(tenders.updatedAt, query.cursor.updatedAt),
-      and(eq(tenders.updatedAt, query.cursor.updatedAt), gt(tenders.id, query.cursor.id)),
-    )!);
+    conditions.push(sql`(${tenderUpdatedAtMs}, ${tenders.id})
+      > (${query.cursor.updatedAt.toISOString()}::timestamptz, ${query.cursor.id})`);
   }
 
   return conditions.length > 0 ? and(...conditions) : undefined;
@@ -244,7 +247,7 @@ export async function listApiTenders(query: TenderListQuery) {
     .from(tenders)
     .leftJoin(structuredData, eq(structuredData.tenderId, tenders.id))
     .where(buildTenderListWhere(query))
-    .orderBy(asc(tenders.updatedAt), asc(tenders.id))
+    .orderBy(tenderUpdatedAtMs, asc(tenders.id))
     .limit(query.limit + 1);
 
   const hasMore = rows.length > query.limit;
