@@ -141,7 +141,7 @@ const listMatchedTenders = async (companyId: number, since: Date, smallVendorMod
         gte(scores.updatedAt, since),
         eq(tenders.qualityStatus, "qualified"),
         eq(tenders.readinessStatus, "ready"),
-        sql`${tenders.rawText} IS NOT NULL AND BTRIM(${tenders.rawText}) <> ''`,
+        sql`${tenders.hasText}`,
       ),
     )
     .orderBy(desc(scores.winProbability), desc(scores.fit))
@@ -295,7 +295,7 @@ const listCachedTenders = async (companyId: number, smallVendorMode: boolean) =>
         eq(scores.killSwitch, false),
         eq(tenders.qualityStatus, "qualified"),
         eq(tenders.readinessStatus, "ready"),
-        sql`${tenders.rawText} IS NOT NULL AND BTRIM(${tenders.rawText}) <> ''`,
+        sql`${tenders.hasText}`,
       ),
     )
     .orderBy(desc(scores.winProbability), desc(scores.fit))

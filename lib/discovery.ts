@@ -72,7 +72,7 @@ export async function scoreKnownTenders(companyId: number, companyRow: CompanyRo
       eq(tenders.qualityStatus, "qualified"),
       inArray(tenders.readinessStatus, [...SCORABLE_READINESS_STATUSES]),
       isNotNull(structuredData.jsonBlob),
-      sql`${tenders.rawText} IS NOT NULL AND BTRIM(${tenders.rawText}) <> ''`,
+      sql`${tenders.hasText}`,
     ))
     .orderBy(desc(tenders.createdAt));
 
@@ -186,7 +186,7 @@ export async function findPublicProfileMatches(
         : eq(tenders.qualityStatus, "qualified"),
       or(isNull(tenders.deadlineAt), gt(tenders.deadlineAt, new Date())),
       isNotNull(structuredData.jsonBlob),
-      sql`${tenders.rawText} IS NOT NULL AND BTRIM(${tenders.rawText}) <> ''`,
+      sql`${tenders.hasText}`,
     ))
     .orderBy(desc(tenders.createdAt))
     .limit(candidateLimit);

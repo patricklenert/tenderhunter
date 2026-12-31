@@ -1560,8 +1560,7 @@ export const recoverIncompleteTenderPipelines = async (limit = 50): Promise<numb
          AND (
         ${structuredData.tenderId} IS NULL
         AND (
-          ${tenders.rawText} IS NOT NULL
-          AND BTRIM(${tenders.rawText}) <> ''
+          ${tenders.hasText}
           OR NOT EXISTS (
             SELECT 1 FROM jobs parse_job
             WHERE parse_job.type = 'parse_documents'
@@ -1574,8 +1573,7 @@ export const recoverIncompleteTenderPipelines = async (limit = 50): Promise<numb
          ${structuredData.tenderId} IS NOT NULL
          AND
          ${tenders.qualityStatus} = 'qualified'
-         AND ${tenders.rawText} IS NOT NULL
-         AND BTRIM(${tenders.rawText}) <> ''
+         AND ${tenders.hasText}
          AND (
              (
               ${tenders.readinessStatus} IN ('ready', 'partial')
@@ -1615,8 +1613,7 @@ export const recoverIncompleteTenderPipelines = async (limit = 50): Promise<numb
           -- skipped entirely to keep these tenders from occupying the limited
           -- recovery scan forever.
           ${structuredData.tenderId} IS NOT NULL
-          AND ${tenders.rawText} IS NOT NULL
-          AND BTRIM(${tenders.rawText}) <> ''
+          AND ${tenders.hasText}
           AND COALESCE(${structuredData.confidence}, 0) < 0.35
           AND EXISTS (
             SELECT 1 FROM jobs low_confidence_structure
@@ -1643,15 +1640,13 @@ export const recoverIncompleteTenderPipelines = async (limit = 50): Promise<numb
               OR (failed_stage.type = 'parse_documents' AND ${parseRetryableDocumentSql})
               OR (
                 failed_stage.type = 'structure_tender'
-                AND ${tenders.rawText} IS NOT NULL
-                AND BTRIM(${tenders.rawText}) <> ''
+                AND ${tenders.hasText}
               )
               OR (
                  ${structuredData.tenderId} IS NOT NULL
                  AND
                  ${tenders.qualityStatus} = 'qualified'
-                 AND ${tenders.rawText} IS NOT NULL
-                 AND BTRIM(${tenders.rawText}) <> ''
+                 AND ${tenders.hasText}
                  AND failed_stage.type IN ('score_tender', 'cache_detail')
               )
             )
@@ -1672,7 +1667,7 @@ export const recoverIncompleteTenderPipelines = async (limit = 50): Promise<numb
           -- A refresh can leave an older ready/partial readiness state
           -- behind when the new pipeline version has no usable content.
           ${tenders.readinessStatus} IN ('pending', 'partial', 'ready')
-          AND (${tenders.rawText} IS NULL OR BTRIM(${tenders.rawText}) = '')
+          AND NOT ${tenders.hasText}
           AND EXISTS (
             SELECT 1 FROM jobs parse_job
             WHERE parse_job.type = 'parse_documents'
@@ -1690,8 +1685,7 @@ export const recoverIncompleteTenderPipelines = async (limit = 50): Promise<numb
           -- tender would stay stranded in candidate/pending forever.
           ${structuredData.tenderId} IS NOT NULL
           AND ${tenders.qualityStatus} = 'candidate'
-          AND ${tenders.rawText} IS NOT NULL
-          AND BTRIM(${tenders.rawText}) <> ''
+          AND ${tenders.hasText}
           AND NOT EXISTS (
             SELECT 1 FROM jobs stranded_structure
             WHERE stranded_structure.type = 'structure_tender'

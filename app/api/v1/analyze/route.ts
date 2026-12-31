@@ -301,7 +301,7 @@ async function scoreAllTenders(companyId: number, companyRow: CompanyRow) {
     .where(and(
       eq(tenders.qualityStatus, "qualified"),
       eq(tenders.readinessStatus, "ready"),
-      sql`${tenders.rawText} IS NOT NULL AND BTRIM(${tenders.rawText}) <> ''`,
+      sql`${tenders.hasText}`,
     ))
     // This job refreshes the company's scores, not just the newest sample.
     // llmBatchDomainMatch chunks its input, so do not silently omit older tenders.
@@ -412,7 +412,7 @@ async function getTopTenders(companyId: number, companyRow?: CompanyRow): Promis
       eq(scores.killSwitch, false),
       eq(tenders.qualityStatus, "qualified"),
       eq(tenders.readinessStatus, "ready"),
-      sql`${tenders.rawText} IS NOT NULL AND BTRIM(${tenders.rawText}) <> ''`,
+      sql`${tenders.hasText}`,
     ))
     .orderBy(desc(scores.winProbability), desc(scores.fit))
     .limit(10);

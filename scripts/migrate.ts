@@ -124,6 +124,9 @@ async function main() {
     await client`ALTER TABLE tenders ADD COLUMN IF NOT EXISTS procedure_type TEXT`;
     await client`ALTER TABLE tenders ADD COLUMN IF NOT EXISTS llm_relevant BOOLEAN`;
     await client`ALTER TABLE tenders ADD COLUMN IF NOT EXISTS catalog_dirty BOOLEAN NOT NULL DEFAULT FALSE`;
+    // Stored non-blank flag: BTRIM(raw_text) on TOASTed text costs ~12 s per
+    // pass across candidate/qualified tenders (recovery scan every 5 min).
+    await client`ALTER TABLE tenders ADD COLUMN IF NOT EXISTS has_text BOOLEAN GENERATED ALWAYS AS (raw_text IS NOT NULL AND raw_text ~ '[^[:space:]]') STORED`;
 
     await client`
       CREATE TABLE IF NOT EXISTS us_tenders (

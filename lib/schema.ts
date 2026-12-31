@@ -38,6 +38,11 @@ export const tenders = pgTable(
     slug: text("slug"),
     externalId: text("external_id"),
     rawText: text("raw_text"),
+    // Stored flag instead of BTRIM(raw_text): the text is TOAST-compressed and
+    // btrim() detoasts/copies it on every check (~12 s per pass over candidates).
+    hasText: boolean("has_text")
+      .generatedAlwaysAs(sql`raw_text IS NOT NULL AND raw_text ~ '[^[:space:]]'`)
+      .notNull(),
     metadataJson: jsonb("metadata_json"),
     deadlineAt: timestamp("deadline_at", { withTimezone: true }),
     category: text("category"),
