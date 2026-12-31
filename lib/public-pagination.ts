@@ -65,7 +65,7 @@ export const isUnexpectedEmptyPublicSourceResult = (input: {
   pendingCount: number;
   listedCount?: number;
   detailAttempted?: number;
-  /** The scraper reached the end of its listing from a mid-sweep cursor position — empty is the legitimate sweep end, not a portal outage. */
+  /** The scraper reached the end of its listing from a mid-sweep cursor position, or a liveness probe proved the portal alive despite the empty listing — empty is the legitimate sweep end, not a portal outage. */
   emptyIsSweepEnd?: boolean;
 }): boolean => (
   !input.emptyAllowed

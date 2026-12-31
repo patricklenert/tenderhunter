@@ -742,7 +742,7 @@ interface SourceCursorResultOptions {
   detailFailed: number;
   extra?: Record<string, JsonValue>;
   cursorCommit?: PublicCursorCommit;
-  /** True when an empty listing was reached from a mid-sweep cursor position (position past the portal's end). */
+  /** True when an empty listing was reached from a mid-sweep cursor position (position past the portal's end) or a liveness probe proved the portal alive despite the empty listing. */
   emptyIsSweepEnd?: boolean;
   /** Detail keys finalized in this run, merged into the cursor's processed memory. */
   processedDetailKeys?: string[];
@@ -2743,8 +2743,21 @@ async function scrapeTed(cursor: PublicSourceCursor | null): Promise<PublicScrap
   });
 }
 
+const BAUPORTAL_BASE_URL = "https://www.bauportal-deutschland.de";
+
+/** Detail-Links der bauportal-Listings nach dem `_details_`-Muster (ohne Dedup — nur für Liveness-Entscheidungen). */
+export const bauportalListingDetailLinkCount = (html: string): number => {
+  const $ = cheerio.load(html);
+  let count = 0;
+  $("a[href]").each((_, el) => {
+    const href = $(el).attr("href") ?? "";
+    if (href.includes("_details_") && href.endsWith(".html")) count += 1;
+  });
+  return count;
+};
+
 async function scrapeBauportal(cursor: PublicSourceCursor | null): Promise<PublicScraperResult> {
-  const baseUrl = "https://www.bauportal-deutschland.de";
+  const baseUrl = BAUPORTAL_BASE_URL;
   const startPage = cursorBoolean(cursor, "exhausted") ? 1 : cursorNumber(cursor, "page", 1);
   let pagesFetched = 0;
   let hasMore = false;
@@ -2829,6 +2842,26 @@ async function scrapeBauportal(cursor: PublicSourceCursor | null): Promise<Publi
       if (!hasMore || detailRefs.length >= settings.publicDetailLimit) break;
     }
 
+    // Eine fixierte Kategorie-Seite darf legitim leer sein (Feiertagsflaute:
+    // Fristen laufen ab, ohne dass Nachrücken), während das Portal gesund ist —
+    // aber ein Markup-Umbau, der die Link-Extraktion bricht, sieht hier identisch
+    // aus. Liveness-Probe gegen das Portal-Gesamtlisting mit demselben
+    // Link-Muster: Mindestens ein Detail-Link dort beweist, dass das Portal
+    // lebt, und macht die leere Kategorie zum legitimen Sweep-Ende statt zu
+    // einem Portal-Ausfall-Fail mit 6-h-Backoff.
+    let emptyIsSweepEnd = false;
+    if (listedUrlCount === 0 && fallbackTenders.length === 0) {
+      try {
+        const probeHtml = await fetchWithEncoding(`${baseUrl}/ausschreibungen.html`);
+        if (bauportalListingDetailLinkCount(probeHtml) > 0) {
+          console.log("[public-scraper] bauportal: Kategorie leer, Portal lebt (ausschreibungen.html listet Detail-Links) — leere Kategorie als Sweep-Ende.");
+          emptyIsSweepEnd = true;
+        }
+      } catch (error) {
+        console.warn("[public-scraper] bauportal Liveness-Probe fehlgeschlagen:", error);
+      }
+    }
+
     const detailRun = await processDetailQueue(
       detailRefs,
       settings.publicDetailLimit - pendingRun.detailAttempted,
@@ -2847,6 +2880,7 @@ async function scrapeBauportal(cursor: PublicSourceCursor | null): Promise<Publi
       pagesFetched,
       paginationStrategy: "bauportal-page",
       listedCount: listedUrlCount + fallbackTenders.length,
+      emptyIsSweepEnd,
       detailAttempted: pendingRun.detailAttempted + detailRun.detailAttempted,
       detailFailed: pendingRun.detailFailed + detailRun.detailFailed,
       processedDetailKeys: [...pendingRun.succeededKeys, ...detailRun.succeededKeys],
