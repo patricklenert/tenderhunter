@@ -13,7 +13,13 @@ export function SiteBreadcrumbs({ items }: { items: SiteBreadcrumbItem[] }) {
     <Breadcrumbs
       aria-label="Brotkrumennavigation"
       separator={
-        <Typography component="span" color="text.secondary" fontSize="inherit" aria-hidden="true">
+        <Typography
+          component="span"
+          aria-hidden="true"
+          sx={{
+            color: "text.secondary",
+            fontSize: "inherit"
+          }}>
           /
         </Typography>
       }
@@ -47,10 +53,15 @@ export function SiteBreadcrumbs({ items }: { items: SiteBreadcrumbItem[] }) {
           <Typography
             key={key}
             component="span"
-            color="text.primary"
-            fontSize="inherit"
-            sx={{ display: "block", maxWidth: "min(40ch, calc(100vw - 12rem))", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
-          >
+            sx={{
+              color: "text.primary",
+              fontSize: "inherit",
+              display: "block",
+              maxWidth: "min(40ch, calc(100vw - 12rem))",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap"
+            }}>
             {label}
           </Typography>
         );

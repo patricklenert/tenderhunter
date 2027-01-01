@@ -103,13 +103,27 @@ export default function RuegefristRechner() {
     <Stack spacing={4}>
       {/* Schritt 1: Rügefrist */}
       <Paper elevation={0} sx={{ p: { xs: 3, md: 4 }, border: 1, borderColor: "divider" }}>
-        <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>
+        <Stack
+          direction="row"
+          spacing={1}
+          sx={{
+            alignItems: "center",
+            mb: 1
+          }}>
           <Chip label="Schritt 1" size="small" color="primary" sx={{ fontWeight: 700 }} />
-          <Typography variant="h6" component="h2" fontWeight={700}>
+          <Typography variant="h6" component="h2" sx={{
+            fontWeight: 700
+          }}>
             Rügefrist (§ 160 Abs. 3 Satz 1 GWB)
           </Typography>
         </Stack>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 3, maxWidth: "75ch" }}>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            mb: 3,
+            maxWidth: "75ch"
+          }}>
           Sie haben einen Vergabeverstoß erkannt? Dann müssen Sie diesen innerhalb von{" "}
            <strong>10 Kalendertagen</strong> beim Auftraggeber rügen.
         </Typography>
@@ -120,40 +134,64 @@ export default function RuegefristRechner() {
           label="Datum der Kenntnis vom Verstoß"
           value={kenntnisDatum}
           onChange={(e) => setKenntnisDatum(e.target.value)}
-          InputLabelProps={{ shrink: true }}
           sx={{ "& .MuiOutlinedInput-root": { fontSize: "1.15rem", fontWeight: 600 } }}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <Calendar size={20} color="#667288" />
-              </InputAdornment>
-            ),
-          }}
-        />
+          slotProps={{
+            input: {
+              startAdornment: (
+                <InputAdornment position="start">
+                  <Calendar size={20} color="#667288" />
+                </InputAdornment>
+              ),
+            },
+
+            inputLabel: { shrink: true }
+          }} />
 
         {ruege && (
           <Box sx={{ mt: 3 }}>
-            <Stack direction="row" spacing={2} alignItems="center" sx={{ flexWrap: "wrap", gap: 2 }}>
+            <Stack
+              direction="row"
+              spacing={2}
+              sx={{
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: 2
+              }}>
               <AlertTriangle
                 size={28}
                 color={ruege.verbleibend < 0 ? "#c62828" : ruege.verbleibend <= 3 ? "#ed6c02" : "#2e7d32"}
               />
               <Box>
-                <Typography variant="overline" color="text.secondary" sx={{ fontSize: "0.7rem", letterSpacing: 1 }}>
+                <Typography
+                  variant="overline"
+                  sx={{
+                    color: "text.secondary",
+                    fontSize: "0.7rem",
+                    letterSpacing: 1
+                  }}>
                   Rügefrist endet am
                 </Typography>
-                <Typography variant="h5" component="p" fontWeight={800}>
+                <Typography variant="h5" component="p" sx={{
+                  fontWeight: 800
+                }}>
                   {formatDeDatum(ruege.endgueltig)}
                 </Typography>
               </Box>
               <Box sx={{ ml: { xs: 0, md: "auto" } }}>
-                <Typography variant="overline" color="text.secondary" sx={{ fontSize: "0.7rem" }}>
+                <Typography
+                  variant="overline"
+                  sx={{
+                    color: "text.secondary",
+                    fontSize: "0.7rem"
+                  }}>
                   Noch
                 </Typography>
                 <Typography
                   variant="h5"
-                  fontWeight={700}
                   color={ruege.verbleibend < 0 ? "error.main" : ruege.verbleibend <= 3 ? "warning.main" : "success.main"}
+                  sx={{
+                    fontWeight: 700
+                  }}
                 >
                   {ruege.verbleibend < 0 ? "Abgelaufen" : `${ruege.verbleibend} Tage`}
                 </Typography>
@@ -172,13 +210,27 @@ export default function RuegefristRechner() {
 
       {/* Schritt 2: Nachprüfungsantragsfrist */}
       <Paper elevation={0} sx={{ p: { xs: 3, md: 4 }, border: 1, borderColor: "divider" }}>
-        <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>
+        <Stack
+          direction="row"
+          spacing={1}
+          sx={{
+            alignItems: "center",
+            mb: 1
+          }}>
           <Chip label="Schritt 2" size="small" color="secondary" sx={{ fontWeight: 700 }} />
-          <Typography variant="h6" component="h2" fontWeight={700}>
+          <Typography variant="h6" component="h2" sx={{
+            fontWeight: 700
+          }}>
             Nachprüfungsantragsfrist (§ 160 Abs. 3 Satz 4 GWB)
           </Typography>
         </Stack>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 3, maxWidth: "75ch" }}>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            mb: 3,
+            maxWidth: "75ch"
+          }}>
           Der Auftraggeber hat Ihre Rüge abgelehnt („nicht abgeholfen“)? Sie haben{" "}
            <strong>15 Kalendertage</strong> für den Nachprüfungsantrag bei der Vergabekammer.
         </Typography>
@@ -189,40 +241,64 @@ export default function RuegefristRechner() {
           label="Datum der Mitteilung (nicht abgeholfen)"
           value={antwDatum}
           onChange={(e) => setAntwDatum(e.target.value)}
-          InputLabelProps={{ shrink: true }}
           sx={{ "& .MuiOutlinedInput-root": { fontSize: "1.15rem", fontWeight: 600 } }}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <Calendar size={20} color="#667288" />
-              </InputAdornment>
-            ),
-          }}
-        />
+          slotProps={{
+            input: {
+              startAdornment: (
+                <InputAdornment position="start">
+                  <Calendar size={20} color="#667288" />
+                </InputAdornment>
+              ),
+            },
+
+            inputLabel: { shrink: true }
+          }} />
 
         {nachpruef && (
           <Box sx={{ mt: 3 }}>
-            <Stack direction="row" spacing={2} alignItems="center" sx={{ flexWrap: "wrap", gap: 2 }}>
+            <Stack
+              direction="row"
+              spacing={2}
+              sx={{
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: 2
+              }}>
               <Gavel
                 size={28}
                 color={nachpruef.verbleibend < 0 ? "#c62828" : nachpruef.verbleibend <= 3 ? "#ed6c02" : "#2e7d32"}
               />
               <Box>
-                <Typography variant="overline" color="text.secondary" sx={{ fontSize: "0.7rem", letterSpacing: 1 }}>
+                <Typography
+                  variant="overline"
+                  sx={{
+                    color: "text.secondary",
+                    fontSize: "0.7rem",
+                    letterSpacing: 1
+                  }}>
                   Nachprüfungsfrist endet am
                 </Typography>
-                <Typography variant="h5" component="p" fontWeight={800}>
+                <Typography variant="h5" component="p" sx={{
+                  fontWeight: 800
+                }}>
                   {formatDeDatum(nachpruef.endgueltig)}
                 </Typography>
               </Box>
               <Box sx={{ ml: { xs: 0, md: "auto" } }}>
-                <Typography variant="overline" color="text.secondary" sx={{ fontSize: "0.7rem" }}>
+                <Typography
+                  variant="overline"
+                  sx={{
+                    color: "text.secondary",
+                    fontSize: "0.7rem"
+                  }}>
                   Noch
                 </Typography>
                 <Typography
                   variant="h5"
-                  fontWeight={700}
                   color={nachpruef.verbleibend < 0 ? "error.main" : nachpruef.verbleibend <= 3 ? "warning.main" : "success.main"}
+                  sx={{
+                    fontWeight: 700
+                  }}
                 >
                   {nachpruef.verbleibend < 0 ? "Abgelaufen" : `${nachpruef.verbleibend} Tage`}
                 </Typography>

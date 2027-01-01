@@ -144,16 +144,31 @@ export function UsTendersSection({ initialItems, initialTotal }: { initialItems?
   return (
     <Box component="section" lang="de" aria-busy={loading || undefined} sx={{ display: "flex", flexDirection: "column" }}>
       <Box sx={{ mb: 3 }}>
-        <Stack direction={{ xs: "column", md: "row" }} justifyContent="space-between" alignItems={{ md: "flex-start" }} spacing={2}>
+        <Stack
+          direction={{ xs: "column", md: "row" }}
+          spacing={2}
+          sx={{
+            justifyContent: "space-between",
+            alignItems: { md: "flex-start" }
+          }}>
           <Box sx={{ maxWidth: 760 }}>
-            <Typography variant="h5" component="h1" fontWeight={600} sx={{ color: "text.primary", fontSize: { xs: "1.5rem", md: "1.75rem" } }}>
+            <Typography
+              variant="h5"
+              component="h1"
+              sx={{
+                fontWeight: 600,
+                color: "text.primary",
+                fontSize: { xs: "1.5rem", md: "1.75rem" }
+              }}>
               Öffentliche und private Aufträge in den USA
             </Typography>
             <Typography variant="body2" sx={{ mt: 1, color: "text.secondary", fontSize: "0.9375rem", lineHeight: 1.6 }}>
               Finden Sie öffentliche und private US-Aufträge, darunter Bundesaufträge und passende Unteraufträge.
             </Typography>
           </Box>
-          <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ sm: "center" }}>
+          <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{
+            alignItems: { sm: "center" }
+          }}>
             <Button component={Link} href="/us/profile" variant="outlined" size="small" sx={{ whiteSpace: "nowrap" }}>
               US-Unternehmensprofil einrichten
             </Button>
@@ -201,11 +216,19 @@ export function UsTendersSection({ initialItems, initialTotal }: { initialItems?
             <MenuItem value="sub">Unterauftrag</MenuItem>
           </TextField>
         </Box>
-        <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" alignItems={{ sm: "center" }} spacing={1}>
+        <Stack
+          direction={{ xs: "column", sm: "row" }}
+          spacing={1}
+          sx={{
+            justifyContent: "space-between",
+            alignItems: { sm: "center" }
+          }}>
           <Typography variant="body2" sx={{ color: "text.secondary", fontSize: "0.8125rem" }}>
             {loading ? "US-Aufträge werden aktualisiert" : `${total.toLocaleString("de-DE")} aktive Aufträge`}
           </Typography>
-          <Typography variant="caption" color="text.secondary">
+          <Typography variant="caption" sx={{
+            color: "text.secondary"
+          }}>
             US-Bundesaufträge und Unteraufträge
           </Typography>
         </Stack>
@@ -223,10 +246,19 @@ export function UsTendersSection({ initialItems, initialTotal }: { initialItems?
             onSubmit={(event) => { event.preventDefault(); void subscribeToAlerts(); }}
             sx={{ mb: 3, borderRadius: 2, bgcolor: "background.paper", p: { xs: 2, md: 2.25 } }}
           >
-            <Stack direction={{ xs: "column", md: "row" }} spacing={1.5} alignItems={{ md: "center" }}>
+            <Stack direction={{ xs: "column", md: "row" }} spacing={1.5} sx={{
+              alignItems: { md: "center" }
+            }}>
               <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Typography variant="body2" fontWeight={700} color="text.primary">Benachrichtigung für diese Suche einrichten</Typography>
-                <Typography variant="caption" color="text.secondary">Sie erhalten eine E-Mail, sobald passende Aufträge vorliegen. Bitte bestätigen Sie Ihre Anmeldung über den Link in der E-Mail.</Typography>
+                <Typography
+                  variant="body2"
+                  sx={{
+                    fontWeight: 700,
+                    color: "text.primary"
+                  }}>Benachrichtigung für diese Suche einrichten</Typography>
+                <Typography variant="caption" sx={{
+                  color: "text.secondary"
+                }}>Sie erhalten eine E-Mail, sobald passende Aufträge vorliegen. Bitte bestätigen Sie Ihre Anmeldung über den Link in der E-Mail.</Typography>
               </Box>
               <TextField type="email" required size="small" label="E-Mail-Adresse" value={alertEmail} onChange={(event) => setAlertEmail(event.target.value)} sx={{ minWidth: { md: 240 } }} />
               <Button type="submit" variant="outlined" size="small" disabled={alertLoading} sx={{ whiteSpace: "nowrap" }}>
@@ -291,7 +323,15 @@ export function UsTendersSection({ initialItems, initialTotal }: { initialItems?
                         {item.setAside && <Chip lang="en" label={item.setAside} size="small" variant="outlined" />}
                         {item.naicsCodes.slice(0, 2).map((code) => <Chip key={code} label={`NAICS ${code}`} size="small" variant="outlined" />)}
                       </Stack>
-                      <Typography variant="subtitle1" component="h2" fontWeight={600} sx={{ color: "text.primary", lineHeight: 1.35, overflowWrap: "anywhere" }}>
+                      <Typography
+                        variant="subtitle1"
+                        component="h2"
+                        sx={{
+                          fontWeight: 600,
+                          color: "text.primary",
+                          lineHeight: 1.35,
+                          overflowWrap: "anywhere"
+                        }}>
                         <span lang="en">{item.title}</span>
                       </Typography>
                     </Box>
@@ -302,11 +342,31 @@ export function UsTendersSection({ initialItems, initialTotal }: { initialItems?
                       {item.deadline && <Typography variant="body2" sx={{ display: "flex", gap: 0.55, alignItems: "center", color: "warning.main", fontWeight: 700, fontSize: "0.8125rem" }}><CalendarClock size={15} />Frist: {item.deadline}</Typography>}
                     </Stack>
 
-                    <Stack direction={{ xs: "column", sm: "row" }} spacing={1} justifyContent="space-between" alignItems={{ sm: "center" }} sx={{ pt: 1.5, borderTop: 1, borderColor: "divider" }}>
-                      <Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.75rem" }}>
+                    <Stack
+                      direction={{ xs: "column", sm: "row" }}
+                      spacing={1}
+                      sx={{
+                        justifyContent: "space-between",
+                        alignItems: { sm: "center" },
+                        pt: 1.5,
+                        borderTop: 1,
+                        borderColor: "divider"
+                      }}>
+                      <Typography
+                        variant="caption"
+                        sx={{
+                          color: "text.secondary",
+                          fontSize: "0.75rem"
+                        }}>
                         Quelle: {item.source}
                       </Typography>
-                      <Stack direction="row" spacing={0.5} alignItems="center" justifyContent="flex-end">
+                      <Stack
+                        direction="row"
+                        spacing={0.5}
+                        sx={{
+                          alignItems: "center",
+                          justifyContent: "flex-end"
+                        }}>
                         <Button component={Link} href={`/us/tender/${item.id}`} size="small" variant="text" endIcon={<ArrowUpRight size={16} />}>
                           Ausschreibung prüfen
                         </Button>

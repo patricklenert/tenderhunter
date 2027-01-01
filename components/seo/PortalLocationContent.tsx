@@ -132,13 +132,32 @@ export function PortalLocationContent({
           ]} />
 
           <Box sx={{ mb: 4 }}>
-            <Typography variant="h4" component="h1" fontWeight={800} sx={{ mb: 1, fontSize: { xs: "1.5rem", md: "2.25rem" }, letterSpacing: "-0.01em" }}>
+            <Typography
+              variant="h4"
+              component="h1"
+              sx={{
+                fontWeight: 800,
+                mb: 1,
+                fontSize: { xs: "1.5rem", md: "2.25rem" },
+                letterSpacing: "-0.01em"
+              }}>
               {portal.label} Ausschreibungen {locPreposition} {locationName}{currentPage > 1 ? `, Seite ${currentPage}` : ""}
             </Typography>
-            <Typography variant="body1" color="text.secondary" sx={{ mb: 2 }}>
+            <Typography
+              variant="body1"
+              sx={{
+                color: "text.secondary",
+                mb: 2
+              }}>
               {totalCount} aktuelle {portal.label}-Vergaben {locPreposition} {locationName}
             </Typography>
-            <Typography variant="body1" color="text.secondary" sx={{ maxWidth: "70ch", lineHeight: 1.7 }}>
+            <Typography
+              variant="body1"
+              sx={{
+                color: "text.secondary",
+                maxWidth: "70ch",
+                lineHeight: 1.7
+              }}>
               {`${portal.label} ist eine wichtige Vergabeplattform für öffentliche Aufträge ${locPreposition} ${locationName}. Hier finden Sie alle aktuellen Ausschreibungen — von Bauarbeiten über IT-Dienstleistungen bis hin zu Lieferungen und Services. Tenderhunter durchsucht ${portal.label} automatisch und zeigt Ihnen nur relevante Ergebnisse.`}
             </Typography>
           </Box>
@@ -148,26 +167,48 @@ export function PortalLocationContent({
               {tenders.map((tender) => (
                 <Link key={tender.id} href={`/ausschreibung/${tender.id}/${getCanonicalTenderSlug(tender.slug ?? null, tender.title, { client: tender.client, location: tender.location })}`} style={{ textDecoration: "none", color: "inherit" }}>
                   <Paper elevation={0} sx={{ p: { xs: 2, md: 2.5 }, border: 1, borderColor: "divider", borderLeft: 4, borderLeftColor: "primary.main", transition: "border-color 0.15s", "&:hover": { borderColor: "primary.main" } }}>
-                    <Typography variant="subtitle1" component="h3" fontWeight={600} sx={{ mb: 1, fontSize: { xs: "0.95rem", md: "1.05rem" }, "&:hover": { color: "primary.main" } }}>
+                    <Typography
+                      variant="subtitle1"
+                      component="h3"
+                      sx={{
+                        fontWeight: 600,
+                        mb: 1,
+                        fontSize: { xs: "0.95rem", md: "1.05rem" },
+                        "&:hover": { color: "primary.main" }
+                      }}>
                       {tender.title}
                     </Typography>
-                    <Stack direction="row" spacing={2} flexWrap="wrap" useFlexGap>
+                    <Stack direction="row" spacing={2} useFlexGap sx={{
+                      flexWrap: "wrap"
+                    }}>
                       {tender.client && (
-                        <Stack direction="row" spacing={0.5} alignItems="center">
+                        <Stack direction="row" spacing={0.5} sx={{
+                          alignItems: "center"
+                        }}>
                           <Building2 size={14} color="#667288" />
-                          <Typography variant="caption" color="text.secondary">{tender.client}</Typography>
+                          <Typography variant="caption" sx={{
+                            color: "text.secondary"
+                          }}>{tender.client}</Typography>
                         </Stack>
                       )}
                       {tender.location && (
-                        <Stack direction="row" spacing={0.5} alignItems="center">
+                        <Stack direction="row" spacing={0.5} sx={{
+                          alignItems: "center"
+                        }}>
                           <MapPin size={14} color="#667288" />
-                          <Typography variant="caption" color="text.secondary">{tender.location}</Typography>
+                          <Typography variant="caption" sx={{
+                            color: "text.secondary"
+                          }}>{tender.location}</Typography>
                         </Stack>
                       )}
                       {tender.deadline && (
-                        <Stack direction="row" spacing={0.5} alignItems="center">
+                        <Stack direction="row" spacing={0.5} sx={{
+                          alignItems: "center"
+                        }}>
                           <Calendar size={14} color="#667288" />
-                          <Typography variant="caption" color="text.secondary" component="span">Frist: <time>{tender.deadline}</time></Typography>
+                          <Typography variant="caption" component="span" sx={{
+                            color: "text.secondary"
+                          }}>Frist: <time>{tender.deadline}</time></Typography>
                         </Stack>
                       )}
                       <Chip label={tender.source} size="small" sx={{ opacity: 0.7, height: 20 }} />
@@ -178,14 +219,25 @@ export function PortalLocationContent({
             </Stack>
           ) : (
             <Paper elevation={0} sx={{ p: { xs: 3, md: 4 }, mb: 5, border: 1, borderColor: "divider", textAlign: "center" }}>
-              <Typography variant="body1" color="text.secondary">
+              <Typography variant="body1" sx={{
+                color: "text.secondary"
+              }}>
                 Aktuell gibt es keine offenen {portal.label}-Ausschreibungen {locPreposition} {locationName}.
               </Typography>
             </Paper>
           )}
 
           {totalPages > 1 && (
-            <Stack direction="row" spacing={1} justifyContent="center" alignItems="center" sx={{ mb: 5 }} component="nav" aria-label="Seitennavigation">
+            <Stack
+              direction="row"
+              spacing={1}
+              component="nav"
+              aria-label="Seitennavigation"
+              sx={{
+                justifyContent: "center",
+                alignItems: "center",
+                mb: 5
+              }}>
               {currentPage > 1 && (
                 <Link href={getPaginationHref(basePath, currentPage - 1)} style={{ textDecoration: "none", color: "#e9644d", fontWeight: 600, padding: "8px 12px" }}>
                   ← Zurück
@@ -217,7 +269,13 @@ export function PortalLocationContent({
 
           {/* FAQ */}
           <Box sx={{ mb: 5, maxWidth: "75ch" }}>
-            <Typography variant="h5" component="h2" fontWeight={700} sx={{ mb: 3 }}>
+            <Typography
+              variant="h5"
+              component="h2"
+              sx={{
+                fontWeight: 700,
+                mb: 3
+              }}>
               Häufige Fragen zu {portal.label} {locPreposition} {locationName}
             </Typography>
             {faq.map((item, i) => (
@@ -235,10 +293,18 @@ export function PortalLocationContent({
           {/* Cross-links: only categories represented by current qualified results */}
           {availableCategorySlugs.size > 0 && (
           <Box sx={{ mb: 5 }}>
-            <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 2 }}>
+            <Typography
+              variant="h6"
+              component="h2"
+              sx={{
+                fontWeight: 700,
+                mb: 2
+              }}>
               {portal.label} {locPreposition} {locationName} nach Kategorie
             </Typography>
-            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+            <Stack direction="row" spacing={1} useFlexGap sx={{
+              flexWrap: "wrap"
+            }}>
               {ALL_CATEGORY_SLUGS.filter((s) => availableCategorySlugs.has(s)).map((s) => {
                 const catKey = Object.keys(CATEGORY_SLUGS).find((k) => CATEGORY_SLUGS[k] === s);
                 return (
@@ -252,10 +318,21 @@ export function PortalLocationContent({
           )}
 
           <Box sx={{ p: { xs: 3, md: 4 }, textAlign: "center", bgcolor: "primary.light", borderRadius: 2 }}>
-            <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 1 }}>
+            <Typography
+              variant="h6"
+              component="h2"
+              sx={{
+                fontWeight: 700,
+                mb: 1
+              }}>
               Passende {portal.label}-Ausschreibungen {locPreposition} {locationName}?
             </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                mb: 2
+              }}>
               Tenderhunter findet automatisch passende {portal.label}-Vergaben für Ihr Unternehmen.
             </Typography>
             <Box component="a" href="/#app" sx={{ display: "inline-flex", alignItems: "center", gap: 1, bgcolor: "primary.main", color: "#fff", px: 3, py: 1.25, borderRadius: 2, fontWeight: 700, textDecoration: "none", "&:hover": { opacity: 0.88 } }}>

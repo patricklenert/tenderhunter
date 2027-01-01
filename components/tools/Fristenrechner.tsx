@@ -134,7 +134,13 @@ export default function Fristenrechner() {
     <Stack spacing={4}>
       {/* Eingabe */}
       <Paper elevation={0} sx={{ p: { xs: 3, md: 4 }, border: 1, borderColor: "divider" }}>
-        <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 3 }}>
+        <Typography
+          variant="h6"
+          component="h2"
+          sx={{
+            fontWeight: 700,
+            mb: 3
+          }}>
           1. Vergabeverfahren wählen
         </Typography>
         <ToggleButtonGroup
@@ -168,13 +174,23 @@ export default function Fristenrechner() {
             const CfgIcon = cfg.icon;
             return (
               <ToggleButton key={key} value={key}>
-                <Stack direction="row" spacing={1} alignItems="center">
+                <Stack direction="row" spacing={1} sx={{
+                  alignItems: "center"
+                }}>
                   <CfgIcon size={18} color="#e9644d" />
-                  <Typography variant="body2" fontWeight={600}>
+                  <Typography variant="body2" sx={{
+                    fontWeight: 600
+                  }}>
                     {cfg.label}
                   </Typography>
                 </Stack>
-                <Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.75rem", lineHeight: 1.3 }}>
+                <Typography
+                  variant="caption"
+                  sx={{
+                    color: "text.secondary",
+                    fontSize: "0.75rem",
+                    lineHeight: 1.3
+                  }}>
                   {cfg.beschreibung}
                 </Typography>
                 <Chip
@@ -187,7 +203,14 @@ export default function Fristenrechner() {
           })}
         </ToggleButtonGroup>
 
-        <Typography variant="h6" component="h2" fontWeight={700} sx={{ mt: 4, mb: 2 }}>
+        <Typography
+          variant="h6"
+          component="h2"
+          sx={{
+            fontWeight: 700,
+            mt: 4,
+            mb: 2
+          }}>
           2. Datum der Bekanntmachung
         </Typography>
         <TextField
@@ -197,15 +220,23 @@ export default function Fristenrechner() {
           value={datumInput}
           onChange={(e) => setDatumInput(e.target.value)}
           sx={{ "& .MuiOutlinedInput-root": { fontSize: "1.25rem", fontWeight: 600 } }}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <Calendar size={20} color="#667288" />
-              </InputAdornment>
-            ),
+          slotProps={{
+            input: {
+              startAdornment: (
+                <InputAdornment position="start">
+                  <Calendar size={20} color="#667288" />
+                </InputAdornment>
+              ),
+            }
           }}
         />
-        <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: "block" }}>
+        <Typography
+          variant="caption"
+          sx={{
+            color: "text.secondary",
+            mt: 1,
+            display: "block"
+          }}>
           Tag, an dem die Bekanntmachung versandt bzw. veröffentlicht wurde.
         </Typography>
       </Paper>
@@ -221,27 +252,50 @@ export default function Fristenrechner() {
             bgcolor: result.verbleibend < 0 ? "error.50" : result.verbleibend <= 7 ? "warning.50" : "success.50",
           }}
         >
-          <Stack direction="row" spacing={2} alignItems="center" sx={{ mb: 2, flexWrap: "wrap", gap: 2 }}>
+          <Stack
+            direction="row"
+            spacing={2}
+            sx={{
+              alignItems: "center",
+              mb: 2,
+              flexWrap: "wrap",
+              gap: 2
+            }}>
             <Clock
               size={32}
               color={result.verbleibend < 0 ? "#c62828" : result.verbleibend <= 7 ? "#ed6c02" : "#2e7d32"}
             />
             <Box>
-              <Typography variant="overline" color="text.secondary" sx={{ fontSize: "0.7rem", letterSpacing: 1 }}>
+              <Typography
+                variant="overline"
+                sx={{
+                  color: "text.secondary",
+                  fontSize: "0.7rem",
+                  letterSpacing: 1
+                }}>
                 Frühester Abgabetermin
               </Typography>
-              <Typography variant="h5" component="p" fontWeight={800}>
+              <Typography variant="h5" component="p" sx={{
+                fontWeight: 800
+              }}>
                 {formatDeDatum(result.abgabeDatum)}
               </Typography>
             </Box>
             <Box sx={{ ml: { xs: 0, md: "auto" } }}>
-              <Typography variant="overline" color="text.secondary" sx={{ fontSize: "0.7rem" }}>
+              <Typography
+                variant="overline"
+                sx={{
+                  color: "text.secondary",
+                  fontSize: "0.7rem"
+                }}>
                 Zeit bleibt
               </Typography>
               <Typography
                 variant="h5"
-                fontWeight={700}
                 color={result.verbleibend < 0 ? "error.main" : result.verbleibend <= 7 ? "warning.main" : "success.main"}
+                sx={{
+                  fontWeight: 700
+                }}
               >
                 {result.verbleibend < 0 ? "Abgelaufen" : `${result.verbleibend} Tage`}
               </Typography>
@@ -251,15 +305,23 @@ export default function Fristenrechner() {
           <Divider sx={{ my: 2 }} />
 
           <Stack spacing={1.5}>
-            <Stack direction="row" spacing={1} alignItems="flex-start">
+            <Stack direction="row" spacing={1} sx={{
+              alignItems: "flex-start"
+            }}>
               <CheckCircle2 size={18} color="#2e7d32" style={{ flexShrink: 0, marginTop: 3 }} />
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>
                 {result.cfg.hinweis}
               </Typography>
             </Stack>
-            <Stack direction="row" spacing={1} alignItems="flex-start">
+            <Stack direction="row" spacing={1} sx={{
+              alignItems: "flex-start"
+            }}>
               <AlertCircle size={18} color="#667288" style={{ flexShrink: 0, marginTop: 3 }} />
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>
                 <strong>Achtung:</strong> Dies ist die <strong>gesetzliche Mindestfrist</strong>. Die tatsächliche
                 Frist kann durch den Auftraggeber <strong>verlängert</strong> werden und steht in der Bekanntmachung.
                 Maßgeblich ist immer die dort angegebene Uhrzeit und das Datum.

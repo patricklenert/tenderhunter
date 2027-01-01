@@ -81,7 +81,12 @@ export function TenderCard({
       }}
     >
       <Box sx={{ flex: 1, minWidth: 0, pr: { xs: 0, sm: 0 } }}>
-        <Stack direction={{ xs: "column", sm: "row" }} alignItems={{ xs: "flex-start", sm: "flex-start" }} gap={0.75}>
+        <Stack
+          direction={{ xs: "column", sm: "row" }}
+          sx={{
+            alignItems: { xs: "flex-start", sm: "flex-start" },
+            gap: 0.75
+          }}>
           <Typography
             component="h3"
             sx={{
@@ -143,7 +148,15 @@ export function TenderCard({
           </Typography>
         )}
 
-        <Stack direction="row" spacing={0.7} flexWrap="wrap" useFlexGap alignItems="center" sx={{ mt: 1.25 }}>
+        <Stack
+          direction="row"
+          spacing={0.7}
+          useFlexGap
+          sx={{
+            flexWrap: "wrap",
+            alignItems: "center",
+            mt: 1.25
+          }}>
           {location && (
             <Chip icon={<MapPin size={13} aria-hidden="true" />} label={location} size="small" sx={metaChipSx} />
           )}

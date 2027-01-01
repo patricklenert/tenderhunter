@@ -178,7 +178,13 @@ export function UserMenu({ onOpenAuth }: UserMenuProps) {
           {initials}
         </Avatar>
         <Box sx={{ display: { xs: "none", sm: "block" } }}>
-          <Typography variant="body2" fontWeight={600} noWrap sx={{ maxWidth: 140 }}>
+          <Typography
+            variant="body2"
+            noWrap
+            sx={{
+              fontWeight: 600,
+              maxWidth: 140
+            }}>
             {user.name ?? user.email}
           </Typography>
           <Typography variant="caption" sx={{ color: "text.secondary" }}>
@@ -192,14 +198,16 @@ export function UserMenu({ onOpenAuth }: UserMenuProps) {
         anchorEl={anchorEl}
         open={Boolean(anchorEl)}
         onClose={handleMenuClose}
-        PaperProps={{
-          sx: {
-            mt: 1,
-            minWidth: 180,
-            borderRadius: 2,
-            border: "1px solid",
-            borderColor: "divider",
-            boxShadow: "none",
+        slotProps={{
+          paper: {
+            sx: {
+              mt: 1,
+              minWidth: 180,
+              borderRadius: 2,
+              border: "1px solid",
+              borderColor: "divider",
+              boxShadow: "none",
+            },
           },
         }}
         transformOrigin={{ horizontal: "right", vertical: "top" }}
@@ -209,19 +217,25 @@ export function UserMenu({ onOpenAuth }: UserMenuProps) {
           <ListItemIcon>
             <CreditCard size={16} />
           </ListItemIcon>
-          <ListItemText primary={billingActive ? "Billing verwalten" : "Upgrade"} primaryTypographyProps={{ fontSize: 14, fontWeight: 500 }} />
+          <ListItemText primary={billingActive ? "Billing verwalten" : "Upgrade"} slotProps={{
+            primary: { sx: { fontSize: 14, fontWeight: 500 } }
+          }} />
         </MenuItem>
         <MenuItem onClick={handleAddPasskey} sx={{ borderRadius: 1, mx: 0.5, my: 0.25 }}>
           <ListItemIcon>
             <KeyRound size={16} />
           </ListItemIcon>
-          <ListItemText primary="Passkey hinzufügen" primaryTypographyProps={{ fontSize: 14, fontWeight: 500 }} />
+          <ListItemText primary="Passkey hinzufügen" slotProps={{
+            primary: { sx: { fontSize: 14, fontWeight: 500 } }
+          }} />
         </MenuItem>
         <MenuItem onClick={handleSignOut} sx={{ borderRadius: 1, mx: 0.5, my: 0.25 }}>
           <ListItemIcon>
             <LogOut size={16} />
           </ListItemIcon>
-          <ListItemText primary="Abmelden" primaryTypographyProps={{ fontSize: 14, fontWeight: 500 }} />
+          <ListItemText primary="Abmelden" slotProps={{
+            primary: { sx: { fontSize: 14, fontWeight: 500 } }
+          }} />
         </MenuItem>
       </Menu>
     </>

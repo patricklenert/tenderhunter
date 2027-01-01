@@ -100,16 +100,42 @@ export default function ToolsHubPage() {
 
           {/* Header */}
           <Box sx={{ mb: 5 }}>
-            <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 2 }}>
+            <Stack
+              direction="row"
+              spacing={1}
+              sx={{
+                alignItems: "center",
+                mb: 2
+              }}>
               <Wrench size={18} color="#e9644d" />
-              <Typography fontSize="0.85rem" fontWeight={600} color="primary">
+              <Typography
+                color="primary"
+                sx={{
+                  fontSize: "0.85rem",
+                  fontWeight: 600
+                }}>
                 Kostenlos · Sofort einsetzbar · Praxiserprobt
               </Typography>
             </Stack>
-            <Typography variant="h4" component="h1" fontWeight={800} sx={{ mb: 2, fontSize: { xs: "1.5rem", md: "2.25rem" }, letterSpacing: "-0.01em" }}>
+            <Typography
+              variant="h4"
+              component="h1"
+              sx={{
+                fontWeight: 800,
+                mb: 2,
+                fontSize: { xs: "1.5rem", md: "2.25rem" },
+                letterSpacing: "-0.01em"
+              }}>
               Vergabe-Tools für Bieter &amp; Auftraggeber
             </Typography>
-            <Typography variant="body1" color="text.secondary" sx={{ maxWidth: "75ch", lineHeight: 1.8, fontSize: "1.1rem" }}>
+            <Typography
+              variant="body1"
+              sx={{
+                color: "text.secondary",
+                maxWidth: "75ch",
+                lineHeight: 1.8,
+                fontSize: "1.1rem"
+              }}>
               Praxisrechner für die tägliche Arbeit im Vergabewesen: Schwellenwerte bestimmen, Fristen berechnen,
               Rügefristen überwachen. Alle Tools basieren auf aktuellem Vergaberecht (GWB, VgV, VOB/A, UVgO, SektVO).
             </Typography>
@@ -134,7 +160,14 @@ export default function ToolsHubPage() {
                       },
                     }}
                   >
-                    <Stack direction="row" spacing={2} alignItems="flex-start" sx={{ flexWrap: { xs: "wrap", md: "nowrap" }, gap: 2 }}>
+                    <Stack
+                      direction="row"
+                      spacing={2}
+                      sx={{
+                        alignItems: "flex-start",
+                        flexWrap: { xs: "wrap", md: "nowrap" },
+                        gap: 2
+                      }}>
                       <Box
                         sx={{
                           flexShrink: 0,
@@ -150,16 +183,34 @@ export default function ToolsHubPage() {
                         <Icon size={24} color="#e9644d" />
                       </Box>
                       <Box sx={{ flex: 1, minWidth: 0 }}>
-                        <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.5, flexWrap: "wrap", gap: 1 }}>
-                          <Typography variant="h6" component="h2" fontWeight={700}>
+                        <Stack
+                          direction="row"
+                          spacing={1}
+                          sx={{
+                            alignItems: "center",
+                            mb: 0.5,
+                            flexWrap: "wrap",
+                            gap: 1
+                          }}>
+                          <Typography variant="h6" component="h2" sx={{
+                            fontWeight: 700
+                          }}>
                             {tool.title}
                           </Typography>
                           <Chip label={tool.kurz} size="small" variant="outlined" sx={{ fontSize: "0.7rem" }} />
                         </Stack>
-                        <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.7, mb: 1.5 }}>
+                        <Typography
+                          variant="body2"
+                          sx={{
+                            color: "text.secondary",
+                            lineHeight: 1.7,
+                            mb: 1.5
+                          }}>
                           {tool.beschreibung}
                         </Typography>
-                        <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
+                        <Stack direction="row" spacing={0.5} useFlexGap sx={{
+                          flexWrap: "wrap"
+                        }}>
                           {tool.labels.map((label) => (
                             <Chip
                               key={label}
@@ -180,10 +231,18 @@ export default function ToolsHubPage() {
 
           {/* Cross-Links */}
           <Paper elevation={0} sx={{ mt: 5, p: { xs: 3, md: 4 }, border: 1, borderColor: "divider", bgcolor: "grey.50" }}>
-            <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 2 }}>
+            <Typography
+              variant="h6"
+              component="h2"
+              sx={{
+                fontWeight: 700,
+                mb: 2
+              }}>
               Weiterführende Ressourcen
             </Typography>
-            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+            <Stack direction="row" spacing={1} useFlexGap sx={{
+              flexWrap: "wrap"
+            }}>
               <Link href="/lexikon" style={{ textDecoration: "none" }}>
                 <Chip clickable label={`Vergabelexikon (${GLOSSARY.length} Begriffe)`} variant="outlined" sx={{ fontWeight: 500 }} />
               </Link>

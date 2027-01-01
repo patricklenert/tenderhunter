@@ -515,9 +515,13 @@ export function BidPackPanel({ companyId, tenderId, trackedTenderId, onCreated }
   if (loading) {
     return (
       <Paper variant="outlined" sx={{ p: 2.5 }}>
-        <Stack direction="row" spacing={1.5} alignItems="center">
+        <Stack direction="row" spacing={1.5} sx={{
+          alignItems: "center"
+        }}>
           <CircularProgress size={18} />
-          <Typography variant="body2" color="text.secondary">Bid Pack wird geladen.</Typography>
+          <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>Bid Pack wird geladen.</Typography>
         </Stack>
       </Paper>
     );
@@ -527,11 +531,20 @@ export function BidPackPanel({ companyId, tenderId, trackedTenderId, onCreated }
     return (
       <Paper variant="outlined" sx={{ p: 2.5, borderColor: "primary.main", bgcolor: "rgba(59,130,246,0.04)" }}>
         <Stack spacing={1.5}>
-          <Stack direction="row" spacing={1.25} alignItems="center">
+          <Stack direction="row" spacing={1.25} sx={{
+            alignItems: "center"
+          }}>
             <ClipboardCheck size={20} />
-            <Typography variant="subtitle1" fontWeight={700}>Bid Pack erstellen</Typography>
+            <Typography variant="subtitle1" sx={{
+              fontWeight: 700
+            }}>Bid Pack erstellen</Typography>
           </Stack>
-          <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.6 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              lineHeight: 1.6
+            }}>
             Aus dieser Ausschreibung wird eine belastbare Entscheidungsgrundlage: Risiken, Anforderungen und nächste Schritte für Ihr Unternehmen.
           </Typography>
           {error ? <Alert severity="error">{error}</Alert> : null}
@@ -546,12 +559,33 @@ export function BidPackPanel({ companyId, tenderId, trackedTenderId, onCreated }
   return (
     <Paper variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, borderColor: "primary.main", bgcolor: "rgba(59,130,246,0.035)" }}>
       <Stack spacing={2.5}>
-        <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} justifyContent="space-between" alignItems={{ sm: "center" }}>
+        <Stack
+          direction={{ xs: "column", sm: "row" }}
+          spacing={1.5}
+          sx={{
+            justifyContent: "space-between",
+            alignItems: { sm: "center" }
+          }}>
           <Box>
-            <Typography variant="overline" color="primary.main" fontWeight={800} letterSpacing="0.1em">Bid Pack</Typography>
-            <Typography variant="h6" fontWeight={700}>Vom Treffer zum Angebotsplan</Typography>
+            <Typography
+              variant="overline"
+              sx={{
+                color: "primary.main",
+                fontWeight: 800,
+                letterSpacing: "0.1em"
+              }}>Bid Pack</Typography>
+            <Typography variant="h6" sx={{
+              fontWeight: 700
+            }}>Vom Treffer zum Angebotsplan</Typography>
           </Box>
-          <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+          <Stack
+            direction="row"
+            spacing={1}
+            useFlexGap
+            sx={{
+              alignItems: "center",
+              flexWrap: "wrap"
+            }}>
             <Button size="small" variant="outlined" startIcon={<Download size={14} />} onClick={() => void exportPack("markdown")} disabled={exportingFormat !== null}>
               {exportingFormat === "markdown" ? "Brief ..." : "Brief"}
             </Button>
@@ -566,25 +600,47 @@ export function BidPackPanel({ companyId, tenderId, trackedTenderId, onCreated }
 
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", sm: "repeat(3, 1fr)" }, gap: 1 }}>
           <Paper variant="outlined" sx={{ p: 1.5 }}>
-            <Typography variant="caption" color="text.secondary">Offene Anforderungen</Typography>
-            <Typography variant="h6" fontWeight={700}>{openRequirements}</Typography>
+            <Typography variant="caption" sx={{
+              color: "text.secondary"
+            }}>Offene Anforderungen</Typography>
+            <Typography variant="h6" sx={{
+              fontWeight: 700
+            }}>{openRequirements}</Typography>
           </Paper>
           <Paper variant="outlined" sx={{ p: 1.5 }}>
-            <Typography variant="caption" color="text.secondary">Offene Aufgaben</Typography>
-            <Typography variant="h6" fontWeight={700}>{openTasks}</Typography>
+            <Typography variant="caption" sx={{
+              color: "text.secondary"
+            }}>Offene Aufgaben</Typography>
+            <Typography variant="h6" sx={{
+              fontWeight: 700
+            }}>{openTasks}</Typography>
           </Paper>
           <Paper variant="outlined" sx={{ p: 1.5, gridColumn: { xs: "span 2", sm: "auto" } }}>
-            <Typography variant="caption" color="text.secondary">Abgabefrist</Typography>
-            <Typography variant="body1" fontWeight={700}>{formatDate(pack.submissionDeadlineAt)}</Typography>
+            <Typography variant="caption" sx={{
+              color: "text.secondary"
+            }}>Abgabefrist</Typography>
+            <Typography variant="body1" sx={{
+              fontWeight: 700
+            }}>{formatDate(pack.submissionDeadlineAt)}</Typography>
           </Paper>
         </Box>
 
         <Paper variant="outlined" sx={{ p: 2 }}>
           <Stack spacing={1.5}>
-            <Stack direction={{ xs: "column", sm: "row" }} spacing={1} justifyContent="space-between" alignItems={{ sm: "center" }}>
+            <Stack
+              direction={{ xs: "column", sm: "row" }}
+              spacing={1}
+              sx={{
+                justifyContent: "space-between",
+                alignItems: { sm: "center" }
+              }}>
               <Box>
-                <Typography variant="subtitle2" fontWeight={700}>Systemsignal zur Entscheidung</Typography>
-                <Typography variant="caption" color="text.secondary">Die Empfehlung ist eine prüfbare Orientierung, keine automatische Angebotsentscheidung.</Typography>
+                <Typography variant="subtitle2" sx={{
+                  fontWeight: 700
+                }}>Systemsignal zur Entscheidung</Typography>
+                <Typography variant="caption" sx={{
+                  color: "text.secondary"
+                }}>Die Empfehlung ist eine prüfbare Orientierung, keine automatische Angebotsentscheidung.</Typography>
               </Box>
               <Chip
                 label={pack.analysis.killSwitch ? "Risikosignal" : "Keine harte Sperre erkannt"}
@@ -593,26 +649,47 @@ export function BidPackPanel({ companyId, tenderId, trackedTenderId, onCreated }
               />
             </Stack>
             {pack.analysis.explanation ? (
-              <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.6 }}>
+              <Typography
+                variant="body2"
+                sx={{
+                  color: "text.secondary",
+                  lineHeight: 1.6
+                }}>
                 {pack.analysis.explanation}
               </Typography>
             ) : null}
             <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", sm: "repeat(4, 1fr)" }, gap: 1 }}>
               <Box sx={{ bgcolor: "action.hover", borderRadius: 1.5, p: 1.25 }}>
-                <Typography variant="caption" color="text.secondary">Passung</Typography>
-                <Typography variant="body1" fontWeight={700}>{Math.round(pack.analysis.fit)}%</Typography>
+                <Typography variant="caption" sx={{
+                  color: "text.secondary"
+                }}>Passung</Typography>
+                <Typography variant="body1" sx={{
+                  fontWeight: 700
+                }}>{Math.round(pack.analysis.fit)}%</Typography>
               </Box>
               <Box sx={{ bgcolor: "action.hover", borderRadius: 1.5, p: 1.25 }}>
-                <Typography variant="caption" color="text.secondary">Indikative Chance</Typography>
-                <Typography variant="body1" fontWeight={700}>{Math.round(pack.analysis.winProbability)}%</Typography>
+                <Typography variant="caption" sx={{
+                  color: "text.secondary"
+                }}>Indikative Chance</Typography>
+                <Typography variant="body1" sx={{
+                  fontWeight: 700
+                }}>{Math.round(pack.analysis.winProbability)}%</Typography>
               </Box>
               <Box sx={{ bgcolor: "action.hover", borderRadius: 1.5, p: 1.25 }}>
-                <Typography variant="caption" color="text.secondary">Deckung</Typography>
-                <Typography variant="body1" fontWeight={700}>{Math.round(pack.analysis.requirementCoverage * 100)}%</Typography>
+                <Typography variant="caption" sx={{
+                  color: "text.secondary"
+                }}>Deckung</Typography>
+                <Typography variant="body1" sx={{
+                  fontWeight: 700
+                }}>{Math.round(pack.analysis.requirementCoverage * 100)}%</Typography>
               </Box>
               <Box sx={{ bgcolor: "action.hover", borderRadius: 1.5, p: 1.25 }}>
-                <Typography variant="caption" color="text.secondary">Aufwand</Typography>
-                <Typography variant="body1" fontWeight={700}>{Math.round(pack.analysis.effort)}%</Typography>
+                <Typography variant="caption" sx={{
+                  color: "text.secondary"
+                }}>Aufwand</Typography>
+                <Typography variant="body1" sx={{
+                  fontWeight: 700
+                }}>{Math.round(pack.analysis.effort)}%</Typography>
               </Box>
             </Box>
           </Stack>
@@ -621,18 +698,32 @@ export function BidPackPanel({ companyId, tenderId, trackedTenderId, onCreated }
         {pack.strategy && (
           <Paper variant="outlined" sx={{ p: 2 }}>
             <Stack spacing={1.5}>
-              <Stack direction="row" spacing={1} alignItems="center">
+              <Stack direction="row" spacing={1} sx={{
+                alignItems: "center"
+              }}>
                 <ShieldCheck size={17} />
-                <Typography variant="subtitle2" fontWeight={700}>Angebotsstrategie</Typography>
+                <Typography variant="subtitle2" sx={{
+                  fontWeight: 700
+                }}>Angebotsstrategie</Typography>
               </Stack>
-              <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.6 }}>
+              <Typography
+                variant="body2"
+                sx={{
+                  color: "text.secondary",
+                  lineHeight: 1.6
+                }}>
                 {pack.strategy.positioning}
               </Typography>
               {pack.strategy.warnings.map((warning) => (
                 <Alert key={warning} severity="warning" sx={{ py: 0.25 }}>{warning}</Alert>
               ))}
               <Box>
-                <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>Regeln für das Konzept</Typography>
+                <Typography
+                  variant="caption"
+                  sx={{
+                    color: "text.secondary",
+                    fontWeight: 700
+                  }}>Regeln für das Konzept</Typography>
                 <Box component="ul" sx={{ m: 0, mt: 0.5, pl: 2.25, color: "text.secondary" }}>
                   {pack.strategy.rules.map((rule) => (
                     <li key={rule}>
@@ -642,7 +733,12 @@ export function BidPackPanel({ companyId, tenderId, trackedTenderId, onCreated }
                 </Box>
               </Box>
               <Box>
-                <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>Formfehler-Check</Typography>
+                <Typography
+                  variant="caption"
+                  sx={{
+                    color: "text.secondary",
+                    fontWeight: 700
+                  }}>Formfehler-Check</Typography>
                 <Box component="ul" sx={{ m: 0, mt: 0.5, pl: 2.25, color: "text.secondary" }}>
                   {pack.strategy.formalChecks.map((item) => (
                     <li key={item}>
@@ -657,9 +753,13 @@ export function BidPackPanel({ companyId, tenderId, trackedTenderId, onCreated }
 
         <Paper variant="outlined" sx={{ p: 2 }}>
           <Stack spacing={1.5}>
-            <Stack direction="row" spacing={1} alignItems="center">
+            <Stack direction="row" spacing={1} sx={{
+              alignItems: "center"
+            }}>
               <ShieldAlert size={17} />
-              <Typography variant="subtitle2" fontWeight={700}>Ihre Entscheidung</Typography>
+              <Typography variant="subtitle2" sx={{
+                fontWeight: 700
+              }}>Ihre Entscheidung</Typography>
             </Stack>
             <FormControl fullWidth size="small">
               <InputLabel id={`bid-pack-decision-${pack.id}`}>Entscheidung</InputLabel>
@@ -689,33 +789,71 @@ export function BidPackPanel({ companyId, tenderId, trackedTenderId, onCreated }
         </Paper>
 
         <Stack spacing={1.25}>
-          <Stack direction="row" spacing={1} alignItems="center">
+          <Stack direction="row" spacing={1} sx={{
+            alignItems: "center"
+          }}>
             <CheckCircle2 size={17} />
-            <Typography variant="subtitle2" fontWeight={700}>Anforderungsmatrix</Typography>
+            <Typography variant="subtitle2" sx={{
+              fontWeight: 700
+            }}>Anforderungsmatrix</Typography>
           </Stack>
           {pack.requirements.length === 0 ? (
-            <Typography variant="body2" color="text.secondary">Noch keine strukturierten Anforderungen erkannt. Prüfe die Originalunterlagen manuell.</Typography>
+            <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>Noch keine strukturierten Anforderungen erkannt. Prüfe die Originalunterlagen manuell.</Typography>
           ) : (
             pack.requirements.map((requirement) => (
               <Paper key={requirement.id} variant="outlined" sx={{ p: 1.5 }}>
-                <Stack direction={{ xs: "column", sm: "row" }} spacing={1.25} justifyContent="space-between" alignItems={{ sm: "center" }}>
+                <Stack
+                  direction={{ xs: "column", sm: "row" }}
+                  spacing={1.25}
+                  sx={{
+                    justifyContent: "space-between",
+                    alignItems: { sm: "center" }
+                  }}>
                   <Box sx={{ minWidth: 0 }}>
-                    <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
+                    <Stack direction="row" spacing={0.75} useFlexGap sx={{
+                      flexWrap: "wrap"
+                    }}>
                       <Chip label={requirement.source} size="small" variant="outlined" />
                       {requirement.isMandatory ? <Chip label="Pflicht" size="small" color="warning" /> : null}
                     </Stack>
-                    <Typography variant="body2" fontWeight={600} sx={{ mt: 0.75 }}>{requirement.title}</Typography>
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        fontWeight: 600,
+                        mt: 0.75
+                      }}>{requirement.title}</Typography>
                     {requirement.sourceQuote ? (
-                      <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.5 }}>
+                      <Typography
+                        variant="caption"
+                        sx={{
+                          color: "text.secondary",
+                          display: "block",
+                          mt: 0.5
+                        }}>
                         Zitat: {requirement.sourceQuote}
                       </Typography>
                     ) : (
-                      <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.5 }}>
+                      <Typography
+                        variant="caption"
+                        sx={{
+                          color: "text.secondary",
+                          display: "block",
+                          mt: 0.5
+                        }}>
                         Erkannt aus: {requirement.source}
                       </Typography>
                     )}
                     {requirement.evidence.length > 0 ? (
-                      <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap sx={{ mt: 0.75 }}>
+                      <Stack
+                        direction="row"
+                        spacing={0.5}
+                        useFlexGap
+                        sx={{
+                          flexWrap: "wrap",
+                          mt: 0.75
+                        }}>
                          {requirement.evidence.map((item) => <Chip key={item.id} label={`Nachweis: ${item.title}${item.evidenceFile ? ` · ${item.evidenceFile.sha256.slice(0, 8)}` : ""}`} size="small" color="success" variant="outlined" />)}
                       </Stack>
                     ) : null}
@@ -759,10 +897,20 @@ export function BidPackPanel({ companyId, tenderId, trackedTenderId, onCreated }
 
         <Paper variant="outlined" sx={{ p: 2 }}>
           <Stack spacing={1.5}>
-            <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
+            <Stack
+              direction="row"
+              spacing={1}
+              sx={{
+                justifyContent: "space-between",
+                alignItems: "center"
+              }}>
               <Box>
-                <Typography variant="subtitle2" fontWeight={700}>Nachweisbibliothek</Typography>
-                <Typography variant="caption" color="text.secondary">Einmal erfassen, an mehrere Anforderungen hängen.</Typography>
+                <Typography variant="subtitle2" sx={{
+                  fontWeight: 700
+                }}>Nachweisbibliothek</Typography>
+                <Typography variant="caption" sx={{
+                  color: "text.secondary"
+                }}>Einmal erfassen, an mehrere Anforderungen hängen.</Typography>
               </Box>
               <Button size="small" startIcon={<Plus size={15} />} onClick={() => setShowEvidenceForm((value) => !value)}>Nachweis</Button>
             </Stack>
@@ -781,7 +929,9 @@ export function BidPackPanel({ companyId, tenderId, trackedTenderId, onCreated }
                   </Select>
                  </FormControl>
                  <TextField size="small" label="Quelle (URL)" value={evidenceSourceUrl} onChange={(event) => setEvidenceSourceUrl(event.target.value)} fullWidth />
-                 <TextField size="small" label="Gültig bis" type="datetime-local" value={evidenceExpiresAt} onChange={(event) => setEvidenceExpiresAt(event.target.value)} InputLabelProps={{ shrink: true }} />
+                 <TextField size="small" label="Gültig bis" type="datetime-local" value={evidenceExpiresAt} onChange={(event) => setEvidenceExpiresAt(event.target.value)} slotProps={{
+                   inputLabel: { shrink: true }
+                 }} />
                  <Button variant="outlined" onClick={() => void createEvidence()} disabled={!evidenceTitle.trim() || saving}>Speichern</Button>
                  <Button component="label" variant="outlined" startIcon={<Upload size={15} />}>
                    {evidenceFile ? evidenceFile.name : "Datei wählen"}
@@ -790,13 +940,27 @@ export function BidPackPanel({ companyId, tenderId, trackedTenderId, onCreated }
               </Stack>
             ) : null}
             {evidenceItems.length === 0 ? (
-              <Typography variant="body2" color="text.secondary">Noch keine Nachweise erfasst.</Typography>
+              <Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>Noch keine Nachweise erfasst.</Typography>
             ) : (
-              <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
+              <Stack direction="row" spacing={0.75} useFlexGap sx={{
+                flexWrap: "wrap"
+              }}>
                  {evidenceItems.map((item) => (
-                   <Stack key={item.id} direction="row" spacing={0.5} alignItems="center" flexWrap="wrap" useFlexGap>
+                   <Stack
+                     key={item.id}
+                     direction="row"
+                     spacing={0.5}
+                     useFlexGap
+                     sx={{
+                       alignItems: "center",
+                       flexWrap: "wrap"
+                     }}>
                      <Chip label={`${item.title} · ${item.evidenceType}`} size="small" variant="outlined" color={item.verificationStatus === "verified" ? "success" : item.verificationStatus === "rejected" ? "error" : "default"} />
-                     <Typography variant="caption" color="text.secondary">{VALIDITY_LABELS[item.validityStatus] ?? item.validityStatus} · {item.verificationStatus === "verified" ? "Verifiziert" : item.verificationStatus === "rejected" ? "Abgelehnt" : "Nicht geprüft"}</Typography>
+                     <Typography variant="caption" sx={{
+                       color: "text.secondary"
+                     }}>{VALIDITY_LABELS[item.validityStatus] ?? item.validityStatus} · {item.verificationStatus === "verified" ? "Verifiziert" : item.verificationStatus === "rejected" ? "Abgelehnt" : "Nicht geprüft"}</Typography>
                      {item.verificationStatus !== "verified" && item.validityStatus !== "expired" ? <Button size="small" startIcon={<ShieldCheck size={13} />} onClick={() => void setEvidenceVerification(item, "verified")} disabled={(!item.files.length && !item.sourceUrl) || uploadingEvidenceId === item.id}>Verifizieren</Button> : null}
                      {item.files.length === 0 ? <Typography component="label" variant="caption" color="primary" sx={{ cursor: "pointer" }}>
                        Datei hochladen<input hidden type="file" accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx,.txt" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadEvidenceFile(item.id, file); }} />
@@ -810,10 +974,20 @@ export function BidPackPanel({ companyId, tenderId, trackedTenderId, onCreated }
         </Paper>
 
         <Stack spacing={1.25}>
-          <Stack direction="row" spacing={1} alignItems="center" justifyContent="space-between">
-            <Stack direction="row" spacing={1} alignItems="center">
+          <Stack
+            direction="row"
+            spacing={1}
+            sx={{
+              alignItems: "center",
+              justifyContent: "space-between"
+            }}>
+            <Stack direction="row" spacing={1} sx={{
+              alignItems: "center"
+            }}>
               <ListTodo size={17} />
-              <Typography variant="subtitle2" fontWeight={700}>Nächste Schritte</Typography>
+              <Typography variant="subtitle2" sx={{
+                fontWeight: 700
+              }}>Nächste Schritte</Typography>
             </Stack>
             <Button size="small" startIcon={<Plus size={15} />} onClick={() => setShowTaskForm((value) => !value)}>
               Aufgabe
@@ -831,14 +1005,26 @@ export function BidPackPanel({ companyId, tenderId, trackedTenderId, onCreated }
             </Paper>
           ) : null}
           {pack.tasks.length === 0 ? (
-            <Typography variant="body2" color="text.secondary">Noch keine nächsten Schritte erkannt.</Typography>
+            <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>Noch keine nächsten Schritte erkannt.</Typography>
           ) : (
             pack.tasks.map((task) => (
               <Paper key={task.id} variant="outlined" sx={{ p: 1.5 }}>
-                <Stack direction={{ xs: "column", sm: "row" }} spacing={1.25} justifyContent="space-between" alignItems={{ sm: "center" }}>
+                <Stack
+                  direction={{ xs: "column", sm: "row" }}
+                  spacing={1.25}
+                  sx={{
+                    justifyContent: "space-between",
+                    alignItems: { sm: "center" }
+                  }}>
                   <Box>
-                    <Typography variant="body2" fontWeight={600}>{task.title}</Typography>
-                    <Typography variant="caption" color="text.secondary">
+                    <Typography variant="body2" sx={{
+                      fontWeight: 600
+                    }}>{task.title}</Typography>
+                    <Typography variant="caption" sx={{
+                      color: "text.secondary"
+                    }}>
                       {task.assignee ? `${task.assignee} · ` : ""}{task.dueAt ? `bis ${formatDate(task.dueAt)}` : "Keine interne Frist"}
                     </Typography>
                   </Box>

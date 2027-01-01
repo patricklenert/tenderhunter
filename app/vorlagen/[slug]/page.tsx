@@ -109,16 +109,37 @@ export default async function TemplateEntryPage({ params }: { params: Promise<{ 
 
           {/* Header */}
           <Box sx={{ mb: 4 }}>
-            <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 2 }}>
+            <Stack
+              direction="row"
+              spacing={1}
+              sx={{
+                alignItems: "center",
+                mb: 2
+              }}>
               <FileText size={18} color="#e9644d" />
               <Link href="/vorlagen" style={{ textDecoration: "none" }}>
                 <Chip clickable label={entry.category} size="small" color="primary" variant="outlined" />
               </Link>
             </Stack>
-            <Typography variant="h4" component="h1" fontWeight={800} sx={{ mb: 2, fontSize: { xs: "1.5rem", md: "2.25rem" }, letterSpacing: "-0.01em" }}>
+            <Typography
+              variant="h4"
+              component="h1"
+              sx={{
+                fontWeight: 800,
+                mb: 2,
+                fontSize: { xs: "1.5rem", md: "2.25rem" },
+                letterSpacing: "-0.01em"
+              }}>
               {entry.title}
             </Typography>
-            <Typography variant="body1" color="text.secondary" sx={{ maxWidth: "75ch", lineHeight: 1.8, fontSize: "1.1rem" }}>
+            <Typography
+              variant="body1"
+              sx={{
+                color: "text.secondary",
+                maxWidth: "75ch",
+                lineHeight: 1.8,
+                fontSize: "1.1rem"
+              }}>
               {entry.metaDescription}
             </Typography>
           </Box>
@@ -134,10 +155,20 @@ export default async function TemplateEntryPage({ params }: { params: Promise<{ 
 
           {/* Wann verwenden */}
           <Box sx={{ mb: 4 }}>
-            <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 2 }}>
-              <Stack direction="row" alignItems="center" spacing={1}>
+            <Stack
+              direction="row"
+              sx={{
+                alignItems: "center",
+                justifyContent: "space-between",
+                mb: 2
+              }}>
+              <Stack direction="row" spacing={1} sx={{
+                alignItems: "center"
+              }}>
                 <Lightbulb size={20} color="#e9644d" />
-                <Typography variant="h6" component="h2" fontWeight={700}>
+                <Typography variant="h6" component="h2" sx={{
+                  fontWeight: 700
+                }}>
                   Wann Sie diese Vorlage verwenden
                 </Typography>
               </Stack>
@@ -159,8 +190,16 @@ export default async function TemplateEntryPage({ params }: { params: Promise<{ 
 
           {/* Tipps */}
           <Box sx={{ mb: 4 }}>
-            <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 2 }}>
-              <Typography variant="h6" component="h2" fontWeight={700}>
+            <Stack
+              direction="row"
+              sx={{
+                alignItems: "center",
+                justifyContent: "space-between",
+                mb: 2
+              }}>
+              <Typography variant="h6" component="h2" sx={{
+                fontWeight: 700
+              }}>
                 Tipps für die Anwendung
               </Typography>
               <CopyButton text={entry.tips.map((t, i) => `${i + 1}. ${t}`).join("\n")} label="Tipps kopieren" />
@@ -176,7 +215,13 @@ export default async function TemplateEntryPage({ params }: { params: Promise<{ 
 
           {/* FAQ */}
           <Box sx={{ mb: 4 }}>
-            <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 2 }}>
+            <Typography
+              variant="h6"
+              component="h2"
+              sx={{
+                fontWeight: 700,
+                mb: 2
+              }}>
               Häufige Fragen
             </Typography>
             <Stack spacing={2}>
@@ -185,7 +230,13 @@ export default async function TemplateEntryPage({ params }: { params: Promise<{ 
                   <Box component="summary" sx={{ fontWeight: 600, cursor: "pointer", fontSize: "1rem", mb: 1 }}>
                     {item.question}
                   </Box>
-                  <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.7, mt: 1 }}>
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      color: "text.secondary",
+                      lineHeight: 1.7,
+                      mt: 1
+                    }}>
                     {item.answer}
                   </Typography>
                 </Box>
@@ -196,10 +247,18 @@ export default async function TemplateEntryPage({ params }: { params: Promise<{ 
           {/* Related Templates */}
           {relatedEntries.length > 0 && (
             <Box sx={{ mb: 4 }}>
-              <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 2 }}>
+              <Typography
+                variant="h6"
+                component="h2"
+                sx={{
+                  fontWeight: 700,
+                  mb: 2
+                }}>
                 Verwandte Vorlagen
               </Typography>
-              <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+              <Stack direction="row" spacing={1} useFlexGap sx={{
+                flexWrap: "wrap"
+              }}>
                 {relatedEntries.map((re) => (
                   <Link key={re.slug} href={`/vorlagen/${re.slug}`} style={{ textDecoration: "none" }}>
                     <Chip clickable label={re.title} variant="outlined" sx={{ fontWeight: 500 }} />
@@ -212,10 +271,18 @@ export default async function TemplateEntryPage({ params }: { params: Promise<{ 
           {/* Same Category Cross-links */}
           {sameCategoryEntries.length > 0 && (
             <Box sx={{ mb: 4 }}>
-              <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 2 }}>
+              <Typography
+                variant="h6"
+                component="h2"
+                sx={{
+                  fontWeight: 700,
+                  mb: 2
+                }}>
                 Weitere Vorlagen aus &quot;{entry.category}&quot;
               </Typography>
-              <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+              <Stack direction="row" spacing={1} useFlexGap sx={{
+                flexWrap: "wrap"
+              }}>
                 {sameCategoryEntries.map((re) => (
                   <Link key={re.slug} href={`/vorlagen/${re.slug}`} style={{ textDecoration: "none" }}>
                     <Chip clickable label={re.title} variant="outlined" sx={{ fontWeight: 500 }} />
@@ -228,10 +295,18 @@ export default async function TemplateEntryPage({ params }: { params: Promise<{ 
           {/* Related Tender Categories */}
           {entry.relatedCategories && entry.relatedCategories.length > 0 && (
             <Box sx={{ mb: 4 }}>
-              <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 2 }}>
+              <Typography
+                variant="h6"
+                component="h2"
+                sx={{
+                  fontWeight: 700,
+                  mb: 2
+                }}>
                 Aktuelle Ausschreibungen
               </Typography>
-              <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+              <Stack direction="row" spacing={1} useFlexGap sx={{
+                flexWrap: "wrap"
+              }}>
                 {entry.relatedCategories.map((catKey) => {
                   const catSlug = CATEGORY_SLUGS[catKey];
                   const catLabel = CATEGORY_LABELS[catKey];
@@ -248,10 +323,21 @@ export default async function TemplateEntryPage({ params }: { params: Promise<{ 
 
           {/* CTA */}
           <Box sx={{ p: { xs: 3, md: 4 }, textAlign: "center", bgcolor: "primary.light", borderRadius: 2 }}>
-            <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 1 }}>
+            <Typography
+              variant="h6"
+              component="h2"
+              sx={{
+                fontWeight: 700,
+                mb: 1
+              }}>
               Passende Ausschreibungen für Ihr Unternehmen?
             </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                mb: 2
+              }}>
               Tenderhunter findet automatisch passende Vergaben für Ihre Leistungen — mit {entry.title} und allen anderen Dokumenten.
             </Typography>
             <Box

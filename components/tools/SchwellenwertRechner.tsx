@@ -124,7 +124,13 @@ export default function SchwellenwertRechner() {
     <Stack spacing={4}>
       {/* Eingabe */}
       <Paper elevation={0} sx={{ p: { xs: 3, md: 4 }, border: 1, borderColor: "divider" }}>
-        <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 3 }}>
+        <Typography
+          variant="h6"
+          component="h2"
+          sx={{
+            fontWeight: 700,
+            mb: 3
+          }}>
           1. Leistungstyp wählen
         </Typography>
         <ToggleButtonGroup
@@ -158,13 +164,23 @@ export default function SchwellenwertRechner() {
             const CfgIcon = cfg.icon;
             return (
               <ToggleButton key={key} value={key}>
-                <Stack direction="row" spacing={1} alignItems="center">
+                <Stack direction="row" spacing={1} sx={{
+                  alignItems: "center"
+                }}>
                   <CfgIcon size={18} color="#e9644d" />
-                  <Typography variant="body2" fontWeight={600}>
+                  <Typography variant="body2" sx={{
+                    fontWeight: 600
+                  }}>
                     {cfg.label}
                   </Typography>
                 </Stack>
-                <Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.75rem", lineHeight: 1.3 }}>
+                <Typography
+                  variant="caption"
+                  sx={{
+                    color: "text.secondary",
+                    fontSize: "0.75rem",
+                    lineHeight: 1.3
+                  }}>
                   {cfg.beschreibung}
                 </Typography>
                 <Chip
@@ -177,7 +193,14 @@ export default function SchwellenwertRechner() {
           })}
         </ToggleButtonGroup>
 
-        <Typography variant="h6" component="h2" fontWeight={700} sx={{ mt: 4, mb: 2 }}>
+        <Typography
+          variant="h6"
+          component="h2"
+          sx={{
+            fontWeight: 700,
+            mt: 4,
+            mb: 2
+          }}>
           2. Auftragswert eingeben (netto)
         </Typography>
         <TextField
@@ -190,11 +213,19 @@ export default function SchwellenwertRechner() {
           value={betrag}
           onChange={(e) => setBetrag(e.target.value)}
           sx={{ "& .MuiOutlinedInput-root": { fontSize: "1.25rem", fontWeight: 600 } }}
-          InputProps={{
-            endAdornment: <InputAdornment position="end">€</InputAdornment>,
+          slotProps={{
+            input: {
+              endAdornment: <InputAdornment position="end">€</InputAdornment>,
+            }
           }}
         />
-        <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: "block" }}>
+        <Typography
+          variant="caption"
+          sx={{
+            color: "text.secondary",
+            mt: 1,
+            display: "block"
+          }}>
           {config.beschreibung}. Schwellenwert für diesen Typ: <strong>{formatEUR(config.threshold)}</strong>
         </Typography>
       </Paper>
@@ -210,21 +241,42 @@ export default function SchwellenwertRechner() {
             bgcolor: isAbove ? "success.50" : "warning.50",
           }}
         >
-          <Stack direction="row" spacing={2} alignItems="center" sx={{ mb: 2 }}>
+          <Stack
+            direction="row"
+            spacing={2}
+            sx={{
+              alignItems: "center",
+              mb: 2
+            }}>
             {isAbove ? <TrendingUp size={32} color="#2e7d32" /> : <TrendingDown size={32} color="#ed6c02" />}
             <Box>
-              <Typography variant="overline" color="text.secondary" sx={{ fontSize: "0.7rem", letterSpacing: 1 }}>
+              <Typography
+                variant="overline"
+                sx={{
+                  color: "text.secondary",
+                  fontSize: "0.7rem",
+                  letterSpacing: 1
+                }}>
                 Ergebnis
               </Typography>
-              <Typography variant="h5" component="p" fontWeight={800}>
+              <Typography variant="h5" component="p" sx={{
+                fontWeight: 800
+              }}>
               {isAbove ? "Oberschwellenvergabe" : "Unterschwellenvergabe"}
               </Typography>
             </Box>
             <Box sx={{ ml: "auto", textAlign: "right" }}>
-              <Typography variant="overline" color="text.secondary" sx={{ fontSize: "0.7rem" }}>
+              <Typography
+                variant="overline"
+                sx={{
+                  color: "text.secondary",
+                  fontSize: "0.7rem"
+                }}>
                 Ihr Auftragswert
               </Typography>
-              <Typography variant="h6" fontWeight={700}>
+              <Typography variant="h6" sx={{
+                fontWeight: 700
+              }}>
                 {formatEUR(betragNummer)}
               </Typography>
             </Box>
@@ -234,27 +286,47 @@ export default function SchwellenwertRechner() {
 
           <Stack spacing={2}>
             <Box>
-              <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, textTransform: "uppercase", letterSpacing: 0.5 }}>
+              <Typography
+                variant="caption"
+                sx={{
+                  color: "text.secondary",
+                  fontWeight: 600,
+                  textTransform: "uppercase",
+                  letterSpacing: 0.5
+                }}>
                 Anwendbares Vergaberecht
               </Typography>
-              <Typography variant="body1" fontWeight={600} sx={{ mt: 0.5 }}>
+              <Typography
+                variant="body1"
+                sx={{
+                  fontWeight: 600,
+                  mt: 0.5
+                }}>
                 {isAbove ? config.lawAbove : config.lawBelow}
               </Typography>
             </Box>
 
             {isAbove ? (
-              <Stack direction="row" spacing={1} alignItems="flex-start">
+              <Stack direction="row" spacing={1} sx={{
+                alignItems: "flex-start"
+              }}>
                 <CheckCircle2 size={18} color="#2e7d32" style={{ flexShrink: 0, marginTop: 3 }} />
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" sx={{
+                  color: "text.secondary"
+                }}>
                    <strong>Unionsweite Bekanntmachung</strong> im TED (Supplement zum Amtsblatt der EU) ist im einschlägigen Anwendungsbereich erforderlich.
                    Das offene Verfahren ist eine mögliche Verfahrensart. Welche Verfahrensart zulässig ist, hängt vom
                    konkreten Auftrag und den gesetzlichen Voraussetzungen ab.
                 </Typography>
               </Stack>
             ) : (
-              <Stack direction="row" spacing={1} alignItems="flex-start">
+              <Stack direction="row" spacing={1} sx={{
+                alignItems: "flex-start"
+              }}>
                 <Info size={18} color="#ed6c02" style={{ flexShrink: 0, marginTop: 3 }} />
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" sx={{
+                  color: "text.secondary"
+                }}>
                    <strong>Keine EU-Bekanntmachungspflicht allein wegen dieses Schwellenwerts.</strong> Maßgeblich sind
                    das einschlägige nationale, Landes- oder Sektorenrecht und der konkrete Auftraggeber.
                 </Typography>
@@ -266,7 +338,9 @@ export default function SchwellenwertRechner() {
 
       {/* Rechtlicher Hinweis */}
       <Alert severity="info" sx={{ "& .MuiAlert-message": { fontSize: "0.875rem" } }}>
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" sx={{
+          color: "text.secondary"
+        }}>
           <strong>Stand: Schwellenwerte 2026–2027</strong> gemäß den einschlägigen EU-Verordnungen. Die Schwellenwerte werden
           alle zwei Jahre von der EU-Kommission angepasst. Für die genaue Einordnung im Einzelfall beachten Sie die
           jeweils geltenden Schwellenwerte zum Zeitpunkt der Bekanntmachung.

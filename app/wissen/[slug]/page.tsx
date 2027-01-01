@@ -117,14 +117,30 @@ function renderContent(content: string) {
     if (trimmed.startsWith("### ")) {
       flushList();
       elements.push(
-        <Typography key={i} component="h3" variant="subtitle1" fontWeight={600} sx={{ mt: 3, mb: 1 }}>
+        <Typography
+          key={i}
+          component="h3"
+          variant="subtitle1"
+          sx={{
+            fontWeight: 600,
+            mt: 3,
+            mb: 1
+          }}>
           {trimmed.slice(4)}
         </Typography>,
       );
     } else if (trimmed.startsWith("## ")) {
       flushList();
       elements.push(
-        <Typography key={i} component="h2" variant="h5" fontWeight={700} sx={{ mt: 4, mb: 2 }}>
+        <Typography
+          key={i}
+          component="h2"
+          variant="h5"
+          sx={{
+            fontWeight: 700,
+            mt: 4,
+            mb: 2
+          }}>
           {trimmed.slice(3)}
         </Typography>,
       );
@@ -181,7 +197,15 @@ function renderContent(content: string) {
     } else {
       flushList();
       elements.push(
-        <Typography key={i} variant="body1" color="text.secondary" sx={{ mb: 1.5, lineHeight: 1.8 }} dangerouslySetInnerHTML={{ __html: inlineFormat(trimmed) }} />,
+        <Typography
+          key={i}
+          variant="body1"
+          dangerouslySetInnerHTML={{ __html: inlineFormat(trimmed) }}
+          sx={{
+            color: "text.secondary",
+            mb: 1.5,
+            lineHeight: 1.8
+          }} />,
       );
     }
   }
@@ -269,32 +293,62 @@ export default async function ArticlePage({ params }: PageProps) {
             <Typography
               variant="h4"
               component="h1"
-              fontWeight={800}
-              sx={{ mb: 2, fontSize: { xs: "1.5rem", md: "2.25rem" }, letterSpacing: "-0.01em" }}
-            >
+              sx={{
+                fontWeight: 800,
+                mb: 2,
+                fontSize: { xs: "1.5rem", md: "2.25rem" },
+                letterSpacing: "-0.01em"
+              }}>
               {article.title}
             </Typography>
-            <Typography variant="body1" color="text.secondary" sx={{ mb: 4, maxWidth: "70ch", lineHeight: 1.7 }}>
+            <Typography
+              variant="body1"
+              sx={{
+                color: "text.secondary",
+                mb: 4,
+                maxWidth: "70ch",
+                lineHeight: 1.7
+              }}>
               {article.description}
             </Typography>
             {article.lastReviewed && (
-              <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 3 }}>
+              <Typography
+                variant="caption"
+                sx={{
+                  color: "text.secondary",
+                  display: "block",
+                  mb: 3
+                }}>
                 Zuletzt fachlich geprüft: {new Intl.DateTimeFormat("de-DE").format(new Date(article.lastReviewed))}
               </Typography>
             )}
 
             {article.howToSteps && article.howToSteps.length > 0 && (
               <Box component="section" aria-labelledby="article-howto-heading" sx={{ mb: 4 }}>
-                <Typography id="article-howto-heading" variant="h5" component="h2" fontWeight={700} sx={{ mb: 2, mt: 4 }}>
+                <Typography
+                  id="article-howto-heading"
+                  variant="h5"
+                  component="h2"
+                  sx={{
+                    fontWeight: 700,
+                    mb: 2,
+                    mt: 4
+                  }}>
                   Schritt-für-Schritt-Anleitung
                 </Typography>
                 <Stack component="ol" spacing={1.5} sx={{ pl: 2.5, mb: 0 }}>
                   {article.howToSteps.map((step, index) => (
                     <Box component="li" key={`${step.name}-${index}`} sx={{ pl: 0.5 }}>
-                      <Typography component="h3" variant="subtitle1" fontWeight={700}>
+                      <Typography component="h3" variant="subtitle1" sx={{
+                        fontWeight: 700
+                      }}>
                         {step.name}
                       </Typography>
-                      <Typography color="text.secondary" sx={{ lineHeight: 1.7 }}>
+                      <Typography
+                        sx={{
+                          color: "text.secondary",
+                          lineHeight: 1.7
+                        }}>
                         {step.text}
                       </Typography>
                     </Box>
@@ -308,10 +362,18 @@ export default async function ArticlePage({ params }: PageProps) {
 
           {/* Related categories */}
           <Box sx={{ mt: 6, mb: 5 }}>
-            <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 2 }}>
+            <Typography
+              variant="h6"
+              component="h2"
+              sx={{
+                fontWeight: 700,
+                mb: 2
+              }}>
               Passende Ausschreibungen
             </Typography>
-            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+            <Stack direction="row" spacing={1} useFlexGap sx={{
+              flexWrap: "wrap"
+            }}>
               {article.relatedCategories.map((cat) => {
                 const catSlug = CATEGORY_SLUGS[cat];
                 if (!catSlug) return null;
@@ -327,10 +389,18 @@ export default async function ArticlePage({ params }: PageProps) {
           {/* Related articles — SEO: internal cross-links for improved crawl depth */}
           {article.relatedArticles && article.relatedArticles.length > 0 && (
             <Box sx={{ mb: 5 }}>
-              <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 2 }}>
+              <Typography
+                variant="h6"
+                component="h2"
+                sx={{
+                  fontWeight: 700,
+                  mb: 2
+                }}>
                 Verwandte Artikel
               </Typography>
-              <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+              <Stack direction="row" spacing={1} useFlexGap sx={{
+                flexWrap: "wrap"
+              }}>
                 {article.relatedArticles.map((relSlug) => {
                   const rel = ARTICLES[relSlug];
                   if (!rel) return null;
@@ -346,10 +416,18 @@ export default async function ArticlePage({ params }: PageProps) {
 
           {article.relatedGlossaryTerms && article.relatedGlossaryTerms.length > 0 && (
             <Box sx={{ mb: 5 }}>
-              <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 2 }}>
+              <Typography
+                variant="h6"
+                component="h2"
+                sx={{
+                  fontWeight: 700,
+                  mb: 2
+                }}>
                 Begriffe im Vergabelexikon
               </Typography>
-              <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+              <Stack direction="row" spacing={1} useFlexGap sx={{
+                flexWrap: "wrap"
+              }}>
                 {article.relatedGlossaryTerms.map((termSlug) => {
                   const term = GLOSSARY_MAP[termSlug];
                   if (!term) return null;
@@ -365,7 +443,13 @@ export default async function ArticlePage({ params }: PageProps) {
 
           {article.sources && article.sources.length > 0 && (
             <Box sx={{ mb: 5 }}>
-              <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 1 }}>
+              <Typography
+                variant="h6"
+                component="h2"
+                sx={{
+                  fontWeight: 700,
+                  mb: 1
+                }}>
                 Quellen und Rechtsgrundlagen
               </Typography>
               <Stack component="ul" spacing={0.5} sx={{ pl: 2.5, m: 0 }}>
@@ -382,10 +466,18 @@ export default async function ArticlePage({ params }: PageProps) {
 
           {/* All categories */}
           <Box sx={{ mb: 5 }}>
-            <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 2 }}>
+            <Typography
+              variant="h6"
+              component="h2"
+              sx={{
+                fontWeight: 700,
+                mb: 2
+              }}>
               Alle Kategorien
             </Typography>
-            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+            <Stack direction="row" spacing={1} useFlexGap sx={{
+              flexWrap: "wrap"
+            }}>
               {Object.entries(CATEGORY_SLUGS).map(([key, catSlug]) => (
                 <Link key={catSlug} href={`/ausschreibungen/${catSlug}`} style={{ textDecoration: "none" }}>
                   <Chip clickable label={CATEGORY_LABELS[key] ?? key} variant="outlined" sx={{ fontWeight: 500 }} />
@@ -396,10 +488,21 @@ export default async function ArticlePage({ params }: PageProps) {
 
           {/* CTA */}
           <Box sx={{ p: { xs: 3, md: 4 }, textAlign: "center", bgcolor: "primary.light", borderRadius: 2 }}>
-            <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 1 }}>
+            <Typography
+              variant="h6"
+              component="h2"
+              sx={{
+                fontWeight: 700,
+                mb: 1
+              }}>
               Passende Ausschreibungen automatisch finden
             </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                mb: 2
+              }}>
               Tenderhunter nutzt KI, um die passendsten öffentlichen Ausschreibungen für Ihr Unternehmen zu finden.
             </Typography>
             <Box

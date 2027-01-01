@@ -43,34 +43,35 @@ export default function NotFound() {
         <Box sx={{ textAlign: "center", mb: 5 }}>
           <Typography
             variant="h1"
-            fontWeight={800}
             sx={{
+              fontWeight: 800,
               fontSize: { xs: "2.5rem", md: "4rem" },
               letterSpacing: "-0.03em",
               fontVariantNumeric: "tabular-nums",
               mb: 2,
-              color: "text.primary",
-            }}
-          >
+              color: "text.primary"
+            }}>
             404
           </Typography>
           <Typography
             variant="h4"
             component="h2"
             id="not-found-title"
-            fontWeight={700}
             sx={{
+              fontWeight: 700,
               fontSize: { xs: "1.25rem", md: "1.75rem" },
-              mb: 2,
-            }}
-          >
+              mb: 2
+            }}>
             Seite nicht gefunden
           </Typography>
           <Typography
             variant="body1"
-            color="text.secondary"
-            sx={{ maxWidth: "55ch", mx: "auto", lineHeight: 1.7 }}
-          >
+            sx={{
+              color: "text.secondary",
+              maxWidth: "55ch",
+              mx: "auto",
+              lineHeight: 1.7
+            }}>
             Die gesuchte Ausschreibungsseite existiert nicht oder wurde entfernt.
             Besuchen Sie unsere aktuellen öffentlichen Ausschreibungen und
             Vergabeverfahren in Deutschland.
@@ -80,12 +81,13 @@ export default function NotFound() {
         <Stack
           direction={{ xs: "column", sm: "row" }}
           spacing={1.5}
-          justifyContent="center"
-          alignItems={{ xs: "stretch", sm: "center" }}
-          flexWrap="wrap"
           useFlexGap
-          sx={{ mb: 5 }}
-        >
+          sx={{
+            justifyContent: "center",
+            alignItems: { xs: "stretch", sm: "center" },
+            flexWrap: "wrap",
+            mb: 5
+          }}>
           <Link href="/" passHref legacyBehavior>
             <Button component="a" variant="contained" disableElevation>
               Zur Startseite
@@ -109,10 +111,18 @@ export default function NotFound() {
         </Stack>
 
         <Box>
-          <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 2 }}>
+          <Typography
+            variant="h6"
+            component="h2"
+            sx={{
+              fontWeight: 700,
+              mb: 2
+            }}>
             Beliebte Ausschreibungskategorien
           </Typography>
-          <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+          <Stack direction="row" spacing={1} useFlexGap sx={{
+            flexWrap: "wrap"
+          }}>
             {topCategories.map((cat) => {
               const slug = CATEGORY_SLUGS[cat];
               if (!slug) return null;

@@ -72,7 +72,12 @@ export function UsCompanyProfileForm() {
           <Box>
             <Typography variant="overline" sx={{ color: "secondary.main", fontWeight: 800, letterSpacing: "0.12em" }}>Unternehmensprofil für den US-Markt</Typography>
             <Typography component="h1" sx={{ color: "text.primary", fontSize: { xs: "2rem", md: "2.8rem" }, fontWeight: 850, lineHeight: 1.05, letterSpacing: "-0.045em", mt: 0.5 }}>Passungsprüfungen auf Ihr Unternehmen abstimmen.</Typography>
-            <Typography color="text.secondary" sx={{ lineHeight: 1.7, mt: 1 }}>Hinterlegen Sie einmal Ihre fachlichen Leistungen und Angaben zur Teilnahmeberechtigung. Für ein direktes Angebot an US-Bundesbehörden benötigen Sie eine UEI und eine Registrierung bei SAM.gov. Gespräche mit Hauptauftragnehmern sind auch vorher möglich.</Typography>
+            <Typography
+              sx={{
+                color: "text.secondary",
+                lineHeight: 1.7,
+                mt: 1
+              }}>Hinterlegen Sie einmal Ihre fachlichen Leistungen und Angaben zur Teilnahmeberechtigung. Für ein direktes Angebot an US-Bundesbehörden benötigen Sie eine UEI und eine Registrierung bei SAM.gov. Gespräche mit Hauptauftragnehmern sind auch vorher möglich.</Typography>
           </Box>
           {saved && <Alert severity="success" action={<Button component={Link} href="/#us" color="inherit" size="small">Ausschreibungen ansehen</Button>}>{saved}</Alert>}
           {error && <Alert severity="error">{error}</Alert>}
@@ -83,11 +88,17 @@ export function UsCompanyProfileForm() {
             <TextField label="PSC-Codes" value={pscCodes} onChange={(event) => setPscCodes(event.target.value)} fullWidth helperText="Zwei bis vier Zeichen, durch Kommas getrennt." placeholder="D302, D399" />
           </Stack>
           <Stack direction={{ xs: "column", md: "row" }} spacing={1.5}>
-            <TextField label="Unique Entity ID (UEI)" value={uei} onChange={(event) => setUei(event.target.value.toUpperCase())} fullWidth inputProps={{ maxLength: 12 }} helperText="Bis zum Abschluss der Registrierung bei SAM.gov optional." />
-            <TextField label="CAGE-Code" value={cageCode} onChange={(event) => setCageCode(event.target.value.toUpperCase())} fullWidth inputProps={{ maxLength: 5 }} helperText="Bis zur Vergabe durch SAM.gov optional." />
+            <TextField label="Unique Entity ID (UEI)" value={uei} onChange={(event) => setUei(event.target.value.toUpperCase())} fullWidth helperText="Bis zum Abschluss der Registrierung bei SAM.gov optional." slotProps={{
+              htmlInput: { maxLength: 12 }
+            }} />
+            <TextField label="CAGE-Code" value={cageCode} onChange={(event) => setCageCode(event.target.value.toUpperCase())} fullWidth helperText="Bis zur Vergabe durch SAM.gov optional." slotProps={{
+              htmlInput: { maxLength: 5 }
+            }} />
           </Stack>
           <Box>
-            <Typography fontWeight={800}>Sozioökonomische Förderkategorien</Typography>
+            <Typography sx={{
+              fontWeight: 800
+            }}>Sozioökonomische Förderkategorien</Typography>
             <FormGroup sx={{ mt: 0.5 }}>
               {SOCIO_ECONOMIC_OPTIONS.map(([value, label]) => <FormControlLabel key={value} control={<Checkbox checked={socioEconomic.includes(value)} onChange={() => toggleStatus(value)} />} label={label} />)}
             </FormGroup>

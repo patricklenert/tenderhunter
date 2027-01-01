@@ -299,9 +299,12 @@ function MetricBar({ value }: { value: number }) {
       </Box>
       <Typography
         variant="body2"
-        fontWeight={600}
-        sx={{ minWidth: 40, textAlign: "right", fontVariantNumeric: "tabular-nums" }}
-      >
+        sx={{
+          fontWeight: 600,
+          minWidth: 40,
+          textAlign: "right",
+          fontVariantNumeric: "tabular-nums"
+        }}>
         {value}%
       </Typography>
     </Box>
@@ -319,14 +322,36 @@ function SummaryCard({
 }) {
   return (
     <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 2 }}>
-      <Typography variant="caption" fontWeight={600} textTransform="uppercase" letterSpacing="0.05em" color="text.secondary">
+      <Typography
+        variant="caption"
+        sx={{
+          fontWeight: 600,
+          textTransform: "uppercase",
+          letterSpacing: "0.05em",
+          color: "text.secondary"
+        }}>
         {label}
       </Typography>
-      <Typography variant="h5" component="p" fontWeight={600} sx={{ mt: 1, lineHeight: 1, fontVariantNumeric: "tabular-nums", color: "text.primary" }}>
+      <Typography
+        variant="h5"
+        component="p"
+        sx={{
+          fontWeight: 600,
+          mt: 1,
+          lineHeight: 1,
+          fontVariantNumeric: "tabular-nums",
+          color: "text.primary"
+        }}>
         {value}
       </Typography>
       {detail ? (
-        <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: "block" }}>
+        <Typography
+          variant="caption"
+          sx={{
+            color: "text.secondary",
+            mt: 1,
+            display: "block"
+          }}>
           {detail}
         </Typography>
                   ) : null}
@@ -337,10 +362,24 @@ function SummaryCard({
 function DetailMetric({ label, value }: { label: string; value: string | number }) {
   return (
     <Box sx={{ borderRadius: 2, bgcolor: "background.default", px: 1.5, py: 1 }}>
-      <Typography variant="caption" fontWeight={600} textTransform="uppercase" letterSpacing="0.05em" color="text.secondary">
+      <Typography
+        variant="caption"
+        sx={{
+          fontWeight: 600,
+          textTransform: "uppercase",
+          letterSpacing: "0.05em",
+          color: "text.secondary"
+        }}>
         {label}
       </Typography>
-      <Typography variant="body2" fontWeight={600} sx={{ mt: 0.5, fontVariantNumeric: "tabular-nums", color: "text.primary" }}>
+      <Typography
+        variant="body2"
+        sx={{
+          fontWeight: 600,
+          mt: 0.5,
+          fontVariantNumeric: "tabular-nums",
+          color: "text.primary"
+        }}>
         {value}
       </Typography>
     </Box>
@@ -349,7 +388,11 @@ function DetailMetric({ label, value }: { label: string; value: string | number 
 
 function TagList({ items, emptyLabel }: { items?: string[]; emptyLabel: string }) {
   if (!items || items.length === 0) {
-    return <Typography variant="body2" color="text.secondary">{emptyLabel}</Typography>;
+    return (
+      <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>{emptyLabel}</Typography>
+    );
   }
 
   return (
@@ -368,7 +411,11 @@ function TagList({ items, emptyLabel }: { items?: string[]; emptyLabel: string }
 
 function QueueLaneList({ lanes }: { lanes: Array<{ type: string; count: number }> }) {
   if (lanes.length === 0) {
-    return <Typography variant="body2" color="text.secondary">Noch keine Verarbeitungsschritte sichtbar.</Typography>;
+    return (
+      <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>Noch keine Verarbeitungsschritte sichtbar.</Typography>
+    );
   }
 
   const maxCount = lanes.reduce((currentMax, lane) => Math.max(currentMax, lane.count), 1);
@@ -378,10 +425,20 @@ function QueueLaneList({ lanes }: { lanes: Array<{ type: string; count: number }
       {lanes.map((lane) => (
         <Box key={lane.type} sx={{ display: "flex", flexDirection: "column", gap: 0.75 }}>
           <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 2 }}>
-            <Typography variant="caption" fontWeight={500} color="text.secondary">
+            <Typography
+              variant="caption"
+              sx={{
+                fontWeight: 500,
+                color: "text.secondary"
+              }}>
               {formatLaneLabel(lane.type)}
             </Typography>
-            <Typography variant="caption" color="text.secondary" sx={{ fontVariantNumeric: "tabular-nums" }}>
+            <Typography
+              variant="caption"
+              sx={{
+                color: "text.secondary",
+                fontVariantNumeric: "tabular-nums"
+              }}>
               {lane.count}
             </Typography>
           </Box>
@@ -435,7 +492,9 @@ function PaginationControls({
         py: 1,
       }}
     >
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" sx={{
+        color: "text.secondary"
+      }}>
         Zeige {pageStart}-{pageEnd} von {totalItems} Treffern
       </Typography>
 
@@ -449,7 +508,13 @@ function PaginationControls({
         >
           Zurück
         </Button>
-        <Typography variant="caption" color="text.secondary" sx={{ minWidth: 96, textAlign: "center" }}>
+        <Typography
+          variant="caption"
+          sx={{
+            color: "text.secondary",
+            minWidth: 96,
+            textAlign: "center"
+          }}>
           Seite {currentPage} / {totalPages}
         </Typography>
         <Button
@@ -507,15 +572,34 @@ function MatchCard({
       <Box sx={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 2, mb: 1.5 }}>
         <Box sx={{ minWidth: 0, flex: 1 }}>
           <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 0.5, flexWrap: "wrap" }}>
-            <Typography variant="caption" fontWeight={600} color="text.secondary" sx={{ fontVariantNumeric: "tabular-nums" }}>
+            <Typography
+              variant="caption"
+              sx={{
+                fontWeight: 600,
+                color: "text.secondary",
+                fontVariantNumeric: "tabular-nums"
+              }}>
               #{index + 1}
             </Typography>
             {live ? <Chip label="Live" size="small" color="primary" sx={{ height: 20, fontSize: "0.65rem", fontWeight: 700 }} /> : null}
           </Box>
-          <Typography variant="body2" fontWeight={600} sx={{ lineHeight: 1.375, fontSize: "0.9375rem", color: "text.primary" }}>
+          <Typography
+            variant="body2"
+            sx={{
+              fontWeight: 600,
+              lineHeight: 1.375,
+              fontSize: "0.9375rem",
+              color: "text.primary"
+            }}>
             {tender.title || `Ausschreibung #${tender.id}`}
           </Typography>
-          <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: "block" }}>
+          <Typography
+            variant="caption"
+            sx={{
+              color: "text.secondary",
+              mt: 0.5,
+              display: "block"
+            }}>
             {tender.source}
           </Typography>
         </Box>
@@ -528,7 +612,13 @@ function MatchCard({
 
       <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
         <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
-          <Typography variant="caption" color="text.secondary" sx={{ width: 80, flexShrink: 0 }}>
+          <Typography
+            variant="caption"
+            sx={{
+              color: "text.secondary",
+              width: 80,
+              flexShrink: 0
+            }}>
             Passung
           </Typography>
           <Box sx={{ flex: 1 }}>
@@ -536,7 +626,13 @@ function MatchCard({
           </Box>
         </Box>
         <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
-          <Typography variant="caption" color="text.secondary" sx={{ width: 80, flexShrink: 0 }}>
+          <Typography
+            variant="caption"
+            sx={{
+              color: "text.secondary",
+              width: 80,
+              flexShrink: 0
+            }}>
             Gewinnchance
           </Typography>
           <Box sx={{ flex: 1 }}>
@@ -550,18 +646,38 @@ function MatchCard({
         </Box>
 
         <Box sx={{ borderRadius: 2, bgcolor: "background.default", px: 1.5, py: 1 }}>
-          <Typography variant="caption" fontWeight={600} textTransform="uppercase" letterSpacing="0.05em" color="text.secondary" sx={{ mb: 0.5, display: "block", fontSize: "0.6875rem" }}>
+          <Typography
+            variant="caption"
+            sx={{
+              fontWeight: 600,
+              textTransform: "uppercase",
+              letterSpacing: "0.05em",
+              color: "text.secondary",
+              mb: 0.5,
+              display: "block",
+              fontSize: "0.6875rem"
+            }}>
             Kurzbewertung
           </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.5, fontSize: "0.9375rem" }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              lineHeight: 1.5,
+              fontSize: "0.9375rem"
+            }}>
             {preview}
           </Typography>
         </Box>
 
         <Box sx={{ display: "flex", flexDirection: { xs: "column", sm: "row" }, alignItems: { sm: "center" }, justifyContent: "space-between", gap: 1.5 }}>
           <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
-            <Typography variant="caption" color="text.secondary">{tender.actions.length} Schritte</Typography>
-            <Typography variant="caption" color="text.secondary">{tender.missingItems.length} Unterlagen</Typography>
+            <Typography variant="caption" sx={{
+              color: "text.secondary"
+            }}>{tender.actions.length} Schritte</Typography>
+            <Typography variant="caption" sx={{
+              color: "text.secondary"
+            }}>{tender.missingItems.length} Unterlagen</Typography>
           </Box>
 
           <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
@@ -1236,10 +1352,24 @@ export function DashboardSection({ openAuth }: DashboardSectionProps) {
         )}
 
         <Box component="header" sx={{ maxWidth: "72ch" }}>
-          <Typography component="h1" fontWeight={600} letterSpacing="-0.025em" sx={{ fontSize: { xs: "1.875rem", sm: "2.125rem" }, lineHeight: 1.15 }}>
+          <Typography
+            component="h1"
+            sx={{
+              fontWeight: 600,
+              letterSpacing: "-0.025em",
+              fontSize: { xs: "1.875rem", sm: "2.125rem" },
+              lineHeight: 1.15
+            }}>
             Unternehmensprofil analysieren
           </Typography>
-          <Typography variant="body1" color="text.secondary" sx={{ mt: 1.25, fontSize: { xs: "0.95rem", sm: "1rem" }, lineHeight: 1.6 }}>
+          <Typography
+            variant="body1"
+            sx={{
+              color: "text.secondary",
+              mt: 1.25,
+              fontSize: { xs: "0.95rem", sm: "1rem" },
+              lineHeight: 1.6
+            }}>
             Geben Sie Ihre Unternehmenswebsite ein oder wählen Sie ein bestehendes Profil aus. Tenderhunter analysiert Ihre Leistungen und findet passende Ausschreibungen.
           </Typography>
         </Box>
@@ -1260,21 +1390,28 @@ export function DashboardSection({ openAuth }: DashboardSectionProps) {
               id="website-analysis-title"
               component="h2"
               tabIndex={-1}
-              fontWeight={600}
               sx={{
+                fontWeight: 600,
                 fontSize: { xs: "1.25rem", lg: "1.2rem" },
                 lineHeight: 1.3,
+
                 "&:focus-visible": {
                   outline: "3px solid",
                   outlineColor: "primary.main",
                   outlineOffset: 4,
                   borderRadius: 1,
-                },
-              }}
-            >
+                }
+              }}>
               Website analysieren
             </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75, maxWidth: "62ch", lineHeight: 1.55 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                mt: 0.75,
+                maxWidth: "62ch",
+                lineHeight: 1.55
+              }}>
               Starten Sie mit einer kostenlosen Vorschau der drei passendsten Ausschreibungen für Ihr Unternehmen.
             </Typography>
 
@@ -1366,12 +1503,25 @@ export function DashboardSection({ openAuth }: DashboardSectionProps) {
                   </Typography>
                   <Accordion disableGutters elevation={0} sx={{ bgcolor: "transparent", "&::before": { display: "none" } }}>
                     <AccordionSummary expandIcon={<ChevronDown size={16} aria-hidden="true" />} sx={{ minHeight: 30, px: 0, "& .MuiAccordionSummary-content": { my: 0.5 } }}>
-                      <Typography variant="body2" color="primary.dark" sx={{ fontWeight: 600, fontSize: "0.8125rem" }}>
+                      <Typography
+                        variant="body2"
+                        sx={{
+                          color: "primary.dark",
+                          fontWeight: 600,
+                          fontSize: "0.8125rem"
+                        }}>
                         Details anzeigen
                       </Typography>
                     </AccordionSummary>
                     <AccordionDetails sx={{ px: 0, pt: 0, pb: 0.25 }}>
-                      <Typography variant="body2" color="text.secondary" sx={{ display: "block", fontSize: "0.8125rem", lineHeight: 1.6 }}>
+                      <Typography
+                        variant="body2"
+                        sx={{
+                          color: "text.secondary",
+                          display: "block",
+                          fontSize: "0.8125rem",
+                          lineHeight: 1.6
+                        }}>
                         Wir greifen ohne Login und ausschließlich lesend auf die angegebene Website zu. Wir senden keine Formulare ab und verändern keine Inhalte. Ein Textauszug wird durch einen externen KI-Dienst verarbeitet; daraus abgeleitete Unternehmensprofil- und Matching-Daten werden gespeichert.
                       </Typography>
                     </AccordionDetails>
@@ -1397,10 +1547,25 @@ export function DashboardSection({ openAuth }: DashboardSectionProps) {
             />
           ) : (
             <Paper component="section" aria-labelledby="existing-profile-title" variant="outlined" sx={{ height: "100%", p: { xs: 2, sm: 3 }, borderRadius: 2 }}>
-              <Typography id="existing-profile-title" component="h2" fontWeight={600} sx={{ fontSize: { xs: "1.25rem", lg: "1.05rem" }, lineHeight: 1.3, letterSpacing: "-0.01em", whiteSpace: { lg: "nowrap" } }}>
+              <Typography
+                id="existing-profile-title"
+                component="h2"
+                sx={{
+                  fontWeight: 600,
+                  fontSize: { xs: "1.25rem", lg: "1.05rem" },
+                  lineHeight: 1.3,
+                  letterSpacing: "-0.01em",
+                  whiteSpace: { lg: "nowrap" }
+                }}>
                 Vorhandenes Unternehmensprofil auswählen
               </Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75, lineHeight: 1.55 }}>
+              <Typography
+                variant="body2"
+                sx={{
+                  color: "text.secondary",
+                  mt: 0.75,
+                  lineHeight: 1.55
+                }}>
                 Melden Sie sich an, um ein gespeichertes Profil für die Vorschau zu verwenden.
               </Typography>
             </Paper>
@@ -1414,16 +1579,42 @@ export function DashboardSection({ openAuth }: DashboardSectionProps) {
           {preview && preview.status === "expired" ? <Alert severity="info">Diese Vorschau ist abgelaufen. Starten Sie eine neue Prüfung für aktuelle Treffer.</Alert> : null}
           {preview?.status === "completed" ? (
             <Paper component="section" aria-labelledby="preview-title" variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, borderRadius: 2 }}>
-              <Typography id="preview-title" component="h2" fontWeight={600} sx={{ fontSize: "1.125rem" }}>Ihre kostenlose Top-3-Vorschau</Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+              <Typography
+                id="preview-title"
+                component="h2"
+                sx={{
+                  fontWeight: 600,
+                  fontSize: "1.125rem"
+                }}>Ihre kostenlose Top-3-Vorschau</Typography>
+              <Typography
+                variant="body2"
+                sx={{
+                  color: "text.secondary",
+                  mt: 0.5
+                }}>
                 {preview.company?.name ?? "Unternehmen"}{preview.company?.industry ? ` · ${preview.company.industry}` : ""}
               </Typography>
-              {preview.company?.capabilities?.length ? <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 1 }}>Erkannt: {preview.company.capabilities.slice(0, 5).join(", ")}</Typography> : null}
+              {preview.company?.capabilities?.length ? <Typography
+                variant="caption"
+                sx={{
+                  color: "text.secondary",
+                  display: "block",
+                  mt: 1
+                }}>Erkannt: {preview.company.capabilities.slice(0, 5).join(", ")}</Typography> : null}
               <Box sx={{ mt: 2, border: 1, borderColor: "divider", borderRadius: 2, overflow: "hidden" }}>
-                {preview.matches.length === 0 ? <Typography variant="body2" color="text.secondary" sx={{ p: 1.5 }}>Aktuell wurde kein belastbarer Treffer erkannt.</Typography> : preview.matches.slice(0, 3).map((match, index) => (
+                {preview.matches.length === 0 ? <Typography
+                  variant="body2"
+                  sx={{
+                    color: "text.secondary",
+                    p: 1.5
+                  }}>Aktuell wurde kein belastbarer Treffer erkannt.</Typography> : preview.matches.slice(0, 3).map((match, index) => (
                   <Box key={match.tenderId} sx={{ p: 1.5, borderBottom: index < Math.min(preview.matches.length, 3) - 1 ? 1 : 0, borderColor: "divider" }}>
-                    <Typography variant="subtitle2" fontWeight={600}>{match.rank}. {match.title}</Typography>
-                    <Typography variant="caption" color="text.secondary">{match.source} · Passung {match.fit}%{match.deadlineAt ? ` · Frist ${new Date(match.deadlineAt).toLocaleDateString("de-DE")}` : ""}</Typography>
+                    <Typography variant="subtitle2" sx={{
+                      fontWeight: 600
+                    }}>{match.rank}. {match.title}</Typography>
+                    <Typography variant="caption" sx={{
+                      color: "text.secondary"
+                    }}>{match.source} · Passung {match.fit}%{match.deadlineAt ? ` · Frist ${new Date(match.deadlineAt).toLocaleDateString("de-DE")}` : ""}</Typography>
                     <Typography variant="body2" sx={{ mt: 0.5 }}>{match.reason}</Typography>
                   </Box>
                 ))}
@@ -1434,7 +1625,14 @@ export function DashboardSection({ openAuth }: DashboardSectionProps) {
         </Box>
 
         <Box component="section" aria-labelledby="analysis-process-title" sx={{ pt: { xs: 2.5, md: 3 }, borderTop: 1, borderColor: "divider" }}>
-          <Typography id="analysis-process-title" component="h2" variant="subtitle2" color="text.primary" sx={{ fontWeight: 700 }}>
+          <Typography
+            id="analysis-process-title"
+            component="h2"
+            variant="subtitle2"
+            sx={{
+              color: "text.primary",
+              fontWeight: 700
+            }}>
             Was nach der Eingabe passiert
           </Typography>
           <Box component="ol" sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(3, minmax(0, 1fr))" }, gap: { xs: 1.5, sm: 2.5 }, listStyle: "none", m: 0, mt: 1.25, p: 0 }}>
@@ -1448,8 +1646,18 @@ export function DashboardSection({ openAuth }: DashboardSectionProps) {
                   {index + 1}
                 </Box>
                 <Box>
-                  <Typography variant="body2" fontWeight={700}>{title}</Typography>
-                  <Typography variant="body2" color="text.secondary" sx={{ display: "block", mt: 0.25, fontSize: "0.8125rem", lineHeight: 1.5 }}>{description}</Typography>
+                  <Typography variant="body2" sx={{
+                    fontWeight: 700
+                  }}>{title}</Typography>
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      color: "text.secondary",
+                      display: "block",
+                      mt: 0.25,
+                      fontSize: "0.8125rem",
+                      lineHeight: 1.5
+                    }}>{description}</Typography>
                 </Box>
               </Box>
             ))}
@@ -1516,13 +1724,32 @@ export function DashboardSection({ openAuth }: DashboardSectionProps) {
                   </Box>
                 </Box>
                 <Box>
-                  <Typography variant="caption" fontWeight={600} textTransform="uppercase" letterSpacing="0.05em" color="text.secondary">
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      fontWeight: 600,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.05em",
+                      color: "text.secondary"
+                    }}>
                     Pipeline
                   </Typography>
-                  <Typography variant="h6" component="p" fontWeight={600} sx={{ mt: 0.5, color: "text.primary" }}>
+                  <Typography
+                    variant="h6"
+                    component="p"
+                    sx={{
+                      fontWeight: 600,
+                      mt: 0.5,
+                      color: "text.primary"
+                    }}>
                     Analyse läuft
                   </Typography>
-                  <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      color: "text.secondary",
+                      mt: 0.5
+                    }}>
                     Treffer werden angezeigt, sobald sie berechnet sind.
                   </Typography>
                 </Box>
@@ -1530,14 +1757,35 @@ export function DashboardSection({ openAuth }: DashboardSectionProps) {
 
               {session ? (
                 <Paper sx={{ mb: 2, borderRadius: 2, bgcolor: "background.default", p: 1.5 }} elevation={0}>
-                  <Typography variant="caption" fontWeight={600} textTransform="uppercase" letterSpacing="0.05em" color="text.secondary">
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      fontWeight: 600,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.05em",
+                      color: "text.secondary"
+                    }}>
                     Unternehmen
                   </Typography>
-                  <Typography variant="h6" component="p" fontWeight={600} sx={{ mt: 1, color: "text.primary" }}>
+                  <Typography
+                    variant="h6"
+                    component="p"
+                    sx={{
+                      fontWeight: 600,
+                      mt: 1,
+                      color: "text.primary"
+                    }}>
                     {session.company.name}
                   </Typography>
                   {session.extracted.description ? (
-                    <Typography variant="body2" color="text.secondary" sx={{ mt: 1, lineHeight: 1.5, fontSize: "0.9375rem" }}>
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        color: "text.secondary",
+                        mt: 1,
+                        lineHeight: 1.5,
+                        fontSize: "0.9375rem"
+                      }}>
                        {session.extracted.description}
                      </Typography>
                   ) : null}
@@ -1597,7 +1845,14 @@ export function DashboardSection({ openAuth }: DashboardSectionProps) {
 
               <Box>
                 <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 1.5 }}>
-                  <Typography variant="caption" fontWeight={600} textTransform="uppercase" letterSpacing="0.05em" color="text.secondary">
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      fontWeight: 600,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.05em",
+                      color: "text.secondary"
+                    }}>
                     Verarbeitung
                   </Typography>
                   {status?.summary.failedJobs ? (
@@ -1611,10 +1866,24 @@ export function DashboardSection({ openAuth }: DashboardSectionProps) {
             <Paper variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, borderRadius: 2 }}>
               <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 2, mb: 2 }}>
                 <Box>
-                  <Typography variant="caption" fontWeight={600} textTransform="uppercase" letterSpacing="0.05em" color="text.secondary">
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      fontWeight: 600,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.05em",
+                      color: "text.secondary"
+                    }}>
                     Zwischenergebnisse
                   </Typography>
-                  <Typography variant="h6" component="p" fontWeight={600} sx={{ mt: 0.5, color: "text.primary" }}>
+                  <Typography
+                    variant="h6"
+                    component="p"
+                    sx={{
+                      fontWeight: 600,
+                      mt: 0.5,
+                      color: "text.primary"
+                    }}>
                     Live-Treffer
                   </Typography>
                 </Box>
@@ -1639,10 +1908,20 @@ export function DashboardSection({ openAuth }: DashboardSectionProps) {
                   }}
                 >
                   <Box>
-                    <Typography variant="body2" fontWeight={500} sx={{ color: "text.primary" }}>
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        fontWeight: 500,
+                        color: "text.primary"
+                      }}>
                       Noch keine Treffer sichtbar
                     </Typography>
-                    <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        color: "text.secondary",
+                        mt: 0.5
+                      }}>
                       Sobald Bewertungsergebnisse vorliegen, erscheinen sie hier sofort.
                     </Typography>
                   </Box>
@@ -1675,14 +1954,32 @@ export function DashboardSection({ openAuth }: DashboardSectionProps) {
               }}
             >
               <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 2 }}>
-                <Typography variant="caption" fontWeight={600} textTransform="uppercase" letterSpacing="0.05em" color="text.secondary" sx={{ mb: 1, display: "block" }}>
+                <Typography
+                  variant="caption"
+                  sx={{
+                    fontWeight: 600,
+                    textTransform: "uppercase",
+                    letterSpacing: "0.05em",
+                    color: "text.secondary",
+                    mb: 1,
+                    display: "block"
+                  }}>
                   Leistungen
                 </Typography>
                 <TagList items={session.extracted.capabilities} emptyLabel="Keine Leistungen erkannt." />
               </Paper>
               {session.extracted.regions && session.extracted.regions.length > 0 && (
                 <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 2 }}>
-                  <Typography variant="caption" fontWeight={600} textTransform="uppercase" letterSpacing="0.05em" color="text.secondary" sx={{ mb: 1, display: "block" }}>
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      fontWeight: 600,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.05em",
+                      color: "text.secondary",
+                      mb: 1,
+                      display: "block"
+                    }}>
                     Regionen
                   </Typography>
                   <TagList items={session.extracted.regions} emptyLabel="Keine Regionen erkannt." />
@@ -1690,13 +1987,32 @@ export function DashboardSection({ openAuth }: DashboardSectionProps) {
               )}
               {session.extracted.certifications && session.extracted.certifications.length > 0 && (
                 <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 2 }}>
-                  <Typography variant="caption" fontWeight={600} textTransform="uppercase" letterSpacing="0.05em" color="text.secondary" sx={{ mb: 1, display: "block" }}>
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      fontWeight: 600,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.05em",
+                      color: "text.secondary",
+                      mb: 1,
+                      display: "block"
+                    }}>
                     Nachweise
                   </Typography>
                   <TagList items={session.extracted.certifications} emptyLabel="Keine Nachweise erkannt." />
                   {session.extracted.team_size ? (
-                    <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
-                      Teamgröße: <Box component="span" fontWeight={600} color="text.primary">{session.extracted.team_size}</Box>
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        color: "text.secondary",
+                        mt: 2
+                      }}>
+                      Teamgröße: <Box
+                      component="span"
+                      sx={{
+                        fontWeight: 600,
+                        color: "text.primary"
+                      }}>{session.extracted.team_size}</Box>
                     </Typography>
                   ) : null}
                 </Paper>
@@ -1733,22 +2049,60 @@ export function DashboardSection({ openAuth }: DashboardSectionProps) {
       <Box sx={{ display: "flex", flexDirection: "column", gap: 4 }}>
         <Box sx={{ display: "flex", flexDirection: { xs: "column", sm: "row" }, alignItems: { xs: "flex-start", sm: "flex-end" }, gap: 3 }}>
           <Box sx={{ flex: 1 }}>
-            <Typography variant="caption" fontWeight={600} textTransform="uppercase" letterSpacing="0.05em" color="text.secondary" sx={{ mb: 1, display: "block" }}>
+            <Typography
+              variant="caption"
+              sx={{
+                fontWeight: 600,
+                textTransform: "uppercase",
+                letterSpacing: "0.05em",
+                color: "text.secondary",
+                mb: 1,
+                display: "block"
+              }}>
               Gefunden
             </Typography>
-            <Typography variant="h2" fontWeight={600} letterSpacing="-0.025em" lineHeight={1} sx={{ color: "text.primary" }}>
+            <Typography
+              variant="h2"
+              sx={{
+                fontWeight: 600,
+                letterSpacing: "-0.025em",
+                lineHeight: 1,
+                color: "text.primary"
+              }}>
               <AnimatedCounter target={resultTenders.length} />
             </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                mt: 0.75
+              }}>
               passende Ausschreibungen
               {data.company.name ? ` für ${data.company.name}` : ""}
             </Typography>
           </Box>
           <Box sx={{ textAlign: { sm: "right" } }}>
-            <Typography variant="caption" fontWeight={600} textTransform="uppercase" letterSpacing="0.05em" color="text.secondary" sx={{ mb: 0.5, display: "block" }}>
+            <Typography
+              variant="caption"
+              sx={{
+                fontWeight: 600,
+                textTransform: "uppercase",
+                letterSpacing: "0.05em",
+                color: "text.secondary",
+                mb: 0.5,
+                display: "block"
+              }}>
               Durchschnittliche Passung
             </Typography>
-            <Typography variant="h3" component="p" fontWeight={600} letterSpacing="-0.025em" lineHeight={1} sx={{ color: "text.primary" }}>
+            <Typography
+              variant="h3"
+              component="p"
+              sx={{
+                fontWeight: 600,
+                letterSpacing: "-0.025em",
+                lineHeight: 1,
+                color: "text.primary"
+              }}>
               <AnimatedCounter target={avgFit} />%
             </Typography>
           </Box>
@@ -1774,7 +2128,14 @@ export function DashboardSection({ openAuth }: DashboardSectionProps) {
         >
           <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
             <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 2 }}>
-              <Typography variant="caption" fontWeight={600} textTransform="uppercase" letterSpacing="0.05em" color="text.secondary">
+              <Typography
+                variant="caption"
+                sx={{
+                  fontWeight: 600,
+                  textTransform: "uppercase",
+                  letterSpacing: "0.05em",
+                  color: "text.secondary"
+                }}>
                 Unternehmen
               </Typography>
               <Box sx={{ display: "flex", alignItems: "center", gap: 2, mt: 1 }}>
@@ -1799,7 +2160,13 @@ export function DashboardSection({ openAuth }: DashboardSectionProps) {
                   />
                 )}
                 <Box>
-                  <Typography variant="h6" component="p" fontWeight={600} sx={{ color: "text.primary" }}>
+                  <Typography
+                    variant="h6"
+                    component="p"
+                    sx={{
+                      fontWeight: 600,
+                      color: "text.primary"
+                    }}>
                     {data.company.name}
                   </Typography>
                   {session?.cached && (
@@ -1808,19 +2175,45 @@ export function DashboardSection({ openAuth }: DashboardSectionProps) {
                 </Box>
               </Box>
               {data.extracted.description ? (
-                <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5, lineHeight: 1.5, fontSize: "0.9375rem" }}>
+                <Typography
+                  variant="body2"
+                  sx={{
+                    color: "text.secondary",
+                    mt: 1.5,
+                    lineHeight: 1.5,
+                    fontSize: "0.9375rem"
+                  }}>
                   {data.extracted.description}
                 </Typography>
               ) : null}
               {data.extracted.team_size ? (
-                <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
-                  Teamgröße: <Box component="span" fontWeight={600} color="text.primary">{data.extracted.team_size}</Box>
+                <Typography
+                  variant="body2"
+                  sx={{
+                    color: "text.secondary",
+                    mt: 2
+                  }}>
+                  Teamgröße: <Box
+                  component="span"
+                  sx={{
+                    fontWeight: 600,
+                    color: "text.primary"
+                  }}>{data.extracted.team_size}</Box>
                 </Typography>
               ) : null}
             </Paper>
 
             <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 2 }}>
-              <Typography variant="caption" fontWeight={600} textTransform="uppercase" letterSpacing="0.05em" color="text.secondary" sx={{ mb: 1, display: "block" }}>
+              <Typography
+                variant="caption"
+                sx={{
+                  fontWeight: 600,
+                  textTransform: "uppercase",
+                  letterSpacing: "0.05em",
+                  color: "text.secondary",
+                  mb: 1,
+                  display: "block"
+                }}>
                 Leistungen
               </Typography>
               <TagList items={data.extracted.capabilities} emptyLabel="Keine Leistungen erkannt." />
@@ -1828,7 +2221,16 @@ export function DashboardSection({ openAuth }: DashboardSectionProps) {
 
             {data.extracted.regions && data.extracted.regions.length > 0 && (
               <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 2 }}>
-                <Typography variant="caption" fontWeight={600} textTransform="uppercase" letterSpacing="0.05em" color="text.secondary" sx={{ mb: 1, display: "block" }}>
+                <Typography
+                  variant="caption"
+                  sx={{
+                    fontWeight: 600,
+                    textTransform: "uppercase",
+                    letterSpacing: "0.05em",
+                    color: "text.secondary",
+                    mb: 1,
+                    display: "block"
+                  }}>
                   Regionen
                 </Typography>
                 <TagList items={data.extracted.regions} emptyLabel="Keine Regionen erkannt." />
@@ -1837,7 +2239,16 @@ export function DashboardSection({ openAuth }: DashboardSectionProps) {
 
             {data.extracted.certifications && data.extracted.certifications.length > 0 && (
               <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 2 }}>
-                <Typography variant="caption" fontWeight={600} textTransform="uppercase" letterSpacing="0.05em" color="text.secondary" sx={{ mb: 1, display: "block" }}>
+                <Typography
+                  variant="caption"
+                  sx={{
+                    fontWeight: 600,
+                    textTransform: "uppercase",
+                    letterSpacing: "0.05em",
+                    color: "text.secondary",
+                    mb: 1,
+                    display: "block"
+                  }}>
                   Nachweise
                 </Typography>
                 <TagList items={data.extracted.certifications} emptyLabel="Keine Nachweise erkannt." />
@@ -1847,7 +2258,14 @@ export function DashboardSection({ openAuth }: DashboardSectionProps) {
 
           <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
             <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 2 }}>
-              <Typography variant="caption" fontWeight={600} textTransform="uppercase" letterSpacing="0.05em" color="text.secondary">
+              <Typography
+                variant="caption"
+                sx={{
+                  fontWeight: 600,
+                  textTransform: "uppercase",
+                  letterSpacing: "0.05em",
+                  color: "text.secondary"
+                }}>
                 Ergebnisse
               </Typography>
               <Button
@@ -1866,7 +2284,12 @@ export function DashboardSection({ openAuth }: DashboardSectionProps) {
                   <Box sx={{ color: "primary.main" }}>
                     <SlidersHorizontal size={16} />
                   </Box>
-                  <Typography variant="body2" fontWeight={600} sx={{ color: "text.primary" }}>
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      fontWeight: 600,
+                      color: "text.primary"
+                    }}>
                     Sortierung, Filter und Export
                   </Typography>
                 </Box>
@@ -1968,10 +2391,18 @@ export function DashboardSection({ openAuth }: DashboardSectionProps) {
 
                 <Box sx={{ display: "flex", flexDirection: { xs: "column", sm: "row" }, alignItems: { sm: "center" }, justifyContent: "space-between", gap: 1.5 }}>
                   <Box>
-                    <Typography variant="body2" color="text.secondary">
+                    <Typography variant="body2" sx={{
+                      color: "text.secondary"
+                    }}>
                       {filteredResultTenders.length} von {resultTenders.length} Treffern sichtbar. Export basiert auf der aktuellen Filterung.
                     </Typography>
-                    <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: "block" }}>
+                    <Typography
+                      variant="caption"
+                      sx={{
+                        color: "text.secondary",
+                        mt: 0.5,
+                        display: "block"
+                      }}>
                       Filter und Seitengröße werden lokal im Browser gespeichert.
                     </Typography>
                   </Box>
@@ -2012,19 +2443,39 @@ export function DashboardSection({ openAuth }: DashboardSectionProps) {
 
             {resultTenders.length === 0 ? (
               <Paper variant="outlined" sx={{ borderRadius: 2, py: 6, px: 3, textAlign: "center" }}>
-                <Typography variant="body2" fontWeight={500} sx={{ color: "text.primary" }}>
+                <Typography
+                  variant="body2"
+                  sx={{
+                    fontWeight: 500,
+                    color: "text.primary"
+                  }}>
                   Keine Treffer
                 </Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                <Typography
+                  variant="body2"
+                  sx={{
+                    color: "text.secondary",
+                    mt: 0.5
+                  }}>
                   Für dieses Profil wurden keine passenden Ausschreibungen gefunden.
                 </Typography>
               </Paper>
             ) : filteredResultTenders.length === 0 ? (
               <Paper variant="outlined" sx={{ borderRadius: 2, py: 6, px: 3, textAlign: "center" }}>
-                <Typography variant="body2" fontWeight={500} sx={{ color: "text.primary" }}>
+                <Typography
+                  variant="body2"
+                  sx={{
+                    fontWeight: 500,
+                    color: "text.primary"
+                  }}>
                   Keine Treffer für die aktuelle Filterung
                 </Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                <Typography
+                  variant="body2"
+                  sx={{
+                    color: "text.secondary",
+                    mt: 0.5
+                  }}>
                   Passen Sie Suche, Quelle, Status oder Mindestpassung an.
                 </Typography>
               </Paper>

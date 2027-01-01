@@ -53,24 +53,32 @@ export function DashboardOverview() {
 
   return (
     <Box sx={{ p: 3, display: "flex", flexDirection: "column", gap: 3 }}>
-      <Typography variant="h4" fontWeight={700}>Übersicht</Typography>
-      
+      <Typography variant="h4" sx={{
+        fontWeight: 700
+      }}>Übersicht</Typography>
+
       <Grid container spacing={3}>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <Paper variant="outlined" sx={{ p: 2 }}>
-            <Typography variant="caption" color="text.secondary">Tender</Typography>
+            <Typography variant="caption" sx={{
+              color: "text.secondary"
+            }}>Tender</Typography>
             <Typography variant="h5">{metrics.tenders}</Typography>
           </Paper>
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <Paper variant="outlined" sx={{ p: 2 }}>
-            <Typography variant="caption" color="text.secondary">Verfolgt</Typography>
+            <Typography variant="caption" sx={{
+              color: "text.secondary"
+            }}>Verfolgt</Typography>
             <Typography variant="h5">{metrics.trackedWorkflow.total}</Typography>
           </Paper>
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <Paper variant="outlined" sx={{ p: 2 }}>
-            <Typography variant="caption" color="text.secondary">Fristen (7d)</Typography>
+            <Typography variant="caption" sx={{
+              color: "text.secondary"
+            }}>Fristen (7d)</Typography>
             <Typography variant="h5">{metrics.trackedWorkflow.dueSoon}</Typography>
           </Paper>
         </Grid>

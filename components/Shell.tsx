@@ -198,7 +198,9 @@ export function Shell({ children }: ShellProps) {
                 <ListItemIcon sx={{ minWidth: 36, color: "inherit" }}>
                   <Icon size={20} color={active ? theme.palette.primary.dark : theme.palette.text.secondary} />
                 </ListItemIcon>
-                <ListItemText primary={item.label} primaryTypographyProps={{ fontWeight: active ? 700 : 600, fontSize: 15 }} />
+                <ListItemText primary={item.label} slotProps={{
+                  primary: { sx: { fontWeight: active ? 700 : 600, fontSize: 15 } }
+                }} />
               </ListItemButton>
             </Box>
           );
@@ -270,7 +272,16 @@ export function Shell({ children }: ShellProps) {
                 <MenuIcon size={20} />
               </IconButton>
             )}
-            <Typography component="div" variant="h6" fontWeight={600} fontSize={18} noWrap color="text.primary" sx={{ flex: 1 }}>
+            <Typography
+              component="div"
+              variant="h6"
+              noWrap
+              sx={{
+                fontWeight: 600,
+                fontSize: 18,
+                color: "text.primary",
+                flex: 1
+              }}>
               {currentLabel}
             </Typography>
             <UserMenu onOpenAuth={() => { setAuthModalTab("login"); setAuthModalOpen(true); }} />

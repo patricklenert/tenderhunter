@@ -123,20 +123,22 @@ export default async function AusschreibungenPage() {
           <Typography
             variant="h4"
             component="h1"
-            fontWeight={800}
             sx={{
+              fontWeight: 800,
               mb: 2,
               fontSize: { xs: "1.5rem", md: "2.25rem" },
-              letterSpacing: "-0.01em",
-            }}
-          >
+              letterSpacing: "-0.01em"
+            }}>
             Ausschreibungen in Deutschland
           </Typography>
           <Typography
             variant="body1"
-            color="text.secondary"
-            sx={{ maxWidth: "75ch", lineHeight: 1.8, mb: 4 }}
-          >
+            sx={{
+              color: "text.secondary",
+              maxWidth: "75ch",
+              lineHeight: 1.8,
+              mb: 4
+            }}>
             Finden Sie aktuelle öffentliche Ausschreibungen, Vergabeverfahren
             und Aufträge der öffentlichen Hand in Deutschland. Tenderhunter
             durchsucht automatisch die wichtigsten Vergabeportale – DTVP, TED,
@@ -169,27 +171,25 @@ export default async function AusschreibungenPage() {
                     <Typography
                       variant="subtitle1"
                       component="p"
-                      fontWeight={700}
                       sx={{
+                        fontWeight: 700,
                         mb: 0.5,
                         fontSize: { xs: "1rem", md: "1.15rem" },
-                        "&:hover": { color: "primary.main" },
-                      }}
-                    >
+                        "&:hover": { color: "primary.main" }
+                      }}>
                       {label}
                     </Typography>
                     {content && (
                       <Typography
                         variant="body2"
-                        color="text.secondary"
                         sx={{
+                          color: "text.secondary",
                           lineHeight: 1.7,
                           display: "-webkit-box",
                           WebkitLineClamp: 2,
                           WebkitBoxOrient: "vertical",
-                          overflow: "hidden",
-                        }}
-                      >
+                          overflow: "hidden"
+                        }}>
                         {content.intro}
                       </Typography>
                     )}
@@ -205,9 +205,10 @@ export default async function AusschreibungenPage() {
               <Typography
                 variant="h5"
                 component="h2"
-                fontWeight={700}
-                sx={{ mb: 3 }}
-              >
+                sx={{
+                  fontWeight: 700,
+                  mb: 3
+                }}>
                 Aktuelle Ausschreibungen
               </Typography>
               <Stack spacing={1.5}>
@@ -232,27 +233,42 @@ export default async function AusschreibungenPage() {
                       <Typography
                         variant="subtitle1"
                         component="h3"
-                        fontWeight={600}
-                        sx={{ mb: 0.5, fontSize: { xs: "0.9rem", md: "1rem" }, "&:hover": { color: "primary.main" } }}
-                      >
+                        sx={{
+                          fontWeight: 600,
+                          mb: 0.5,
+                          fontSize: { xs: "0.9rem", md: "1rem" },
+                          "&:hover": { color: "primary.main" }
+                        }}>
                         {t.title}
                       </Typography>
-                      <Stack direction="row" spacing={2} flexWrap="wrap" useFlexGap>
+                      <Stack direction="row" spacing={2} useFlexGap sx={{
+                        flexWrap: "wrap"
+                      }}>
                         <Link href={`/ausschreibungen/${t.categorySlug}`} style={{ textDecoration: "none" }}>
-                          <Typography variant="caption" color="primary" fontWeight={600}>
+                          <Typography variant="caption" color="primary" sx={{
+                            fontWeight: 600
+                          }}>
                             {t.categoryLabel}
                           </Typography>
                         </Link>
                         {t.location && (
-                          <Stack direction="row" spacing={0.3} alignItems="center">
+                          <Stack direction="row" spacing={0.3} sx={{
+                            alignItems: "center"
+                          }}>
                             <MapPin size={12} color="#667288" />
-                            <Typography variant="caption" color="text.secondary">{t.location}</Typography>
+                            <Typography variant="caption" sx={{
+                              color: "text.secondary"
+                            }}>{t.location}</Typography>
                           </Stack>
                         )}
                         {t.deadline && (
-                          <Stack direction="row" spacing={0.3} alignItems="center">
+                          <Stack direction="row" spacing={0.3} sx={{
+                            alignItems: "center"
+                          }}>
                             <Calendar size={12} color="#667288" />
-                            <Typography variant="caption" color="text.secondary">Frist: {t.deadline}</Typography>
+                            <Typography variant="caption" sx={{
+                              color: "text.secondary"
+                            }}>Frist: {t.deadline}</Typography>
                           </Stack>
                         )}
                       </Stack>
@@ -265,10 +281,18 @@ export default async function AusschreibungenPage() {
 
           {/* SEO: Portal source links for internal link equity to portal landing pages */}
           <Box sx={{ mb: 5 }}>
-            <Typography variant="h5" component="h2" fontWeight={700} sx={{ mb: 2 }}>
+            <Typography
+              variant="h5"
+              component="h2"
+              sx={{
+                fontWeight: 700,
+                mb: 2
+              }}>
               Ausschreibungen nach Quelle
             </Typography>
-            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+            <Stack direction="row" spacing={1} useFlexGap sx={{
+              flexWrap: "wrap"
+            }}>
               {ALL_PORTAL_SLUGS.map((slug) => (
                 <Link key={slug} href={`/ausschreibungen/${slug}`} style={{ textDecoration: "none" }}>
                   <Chip clickable label={PORTALS[slug].label} variant="outlined" sx={{ fontWeight: 500 }} />
@@ -279,7 +303,13 @@ export default async function AusschreibungenPage() {
 
           {/* SEO: FAQ section — visible content mirrors FAQPage JSON-LD for rich snippets */}
           <Box sx={{ mt: 5, mb: 5 }}>
-            <Typography variant="h5" component="h2" fontWeight={700} sx={{ mb: 2 }}>
+            <Typography
+              variant="h5"
+              component="h2"
+              sx={{
+                fontWeight: 700,
+                mb: 2
+              }}>
               Häufige Fragen zu öffentlichen Ausschreibungen
             </Typography>
             <Stack spacing={1}>
@@ -288,7 +318,13 @@ export default async function AusschreibungenPage() {
                   <Box component="summary" sx={{ cursor: "pointer", fontWeight: 600, fontSize: "0.95rem", listStyle: "none", "&::-webkit-details-marker": { display: "none" } }}>
                     {faq.q}
                   </Box>
-                  <Typography variant="body2" color="text.secondary" sx={{ mt: 1, lineHeight: 1.7 }}>
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      color: "text.secondary",
+                      mt: 1,
+                      lineHeight: 1.7
+                    }}>
                     {faq.a}
                   </Typography>
                 </Box>
@@ -297,7 +333,9 @@ export default async function AusschreibungenPage() {
           </Box>
 
           <Box sx={{ mt: 5, textAlign: "center" }}>
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" sx={{
+              color: "text.secondary"
+            }}>
               Aktuelle Ausschreibungen auch per{" "}
               <Link
                 href="/feeds/tender.xml"

@@ -132,7 +132,15 @@ export async function PublicProfileMatches({ company }: { company: PublicProfile
           <Typography sx={{ color: "text.secondary", fontSize: "0.875rem", maxWidth: 620, mx: "auto", lineHeight: 1.7 }}>
             Für dieses Firmenprofil wurden derzeit keine passenden aktiven Vergaben gefunden. Neue Ausschreibungen werden laufend ergänzt. Nutzen Sie bis dahin unsere aktuellen Vergaben, Tools und Vorlagen.
           </Typography>
-          <Stack direction="row" spacing={1} justifyContent="center" flexWrap="wrap" useFlexGap sx={{ mt: 2 }}>
+          <Stack
+            direction="row"
+            spacing={1}
+            useFlexGap
+            sx={{
+              justifyContent: "center",
+              flexWrap: "wrap",
+              mt: 2
+            }}>
             <Link href="/ausschreibungen" color="primary" underline="hover" sx={{ minHeight: 44, display: "inline-flex", alignItems: "center", fontWeight: 700 }}>Alle Ausschreibungen</Link>
             <Link href="/tools" color="primary" underline="hover" sx={{ minHeight: 44, display: "inline-flex", alignItems: "center", fontWeight: 700 }}>Vergabe-Tools</Link>
             <Link href="/vorlagen" color="primary" underline="hover" sx={{ minHeight: 44, display: "inline-flex", alignItems: "center", fontWeight: 700 }}>Vorlagen &amp; Muster</Link>

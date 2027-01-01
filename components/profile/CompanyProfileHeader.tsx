@@ -68,7 +68,9 @@ export function CompanyProfileHeader({
           gap: { xs: 2.5, md: 3 },
         }}
       >
-        <Stack direction={{ xs: "column", sm: "row" }} spacing={{ xs: 1.5, sm: 2 }} alignItems={{ xs: "flex-start", sm: "center" }}>
+        <Stack direction={{ xs: "column", sm: "row" }} spacing={{ xs: 1.5, sm: 2 }} sx={{
+          alignItems: { xs: "flex-start", sm: "center" }
+        }}>
           <CompanyLogo src={logoUrl} name={name} size={80} />
           <Box sx={{ minWidth: 0 }}>
             <Typography
@@ -181,7 +183,9 @@ export function CompanyProfileHeader({
       </Box>
 
       <Box sx={{ mt: { xs: 2.25, md: 2.5 }, pt: 1.75, borderTop: "1px solid", borderColor: "divider" }}>
-        <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
+        <Stack direction="row" spacing={0.75} useFlexGap sx={{
+          flexWrap: "wrap"
+        }}>
           {capabilities.slice(0, 5).map((capability) => (
             <Chip
               key={`capability-${capability}`}
@@ -215,7 +219,15 @@ export function CompanyProfileHeader({
         </Stack>
 
         {(locationParts.length > 0 || teamSize) && (
-          <Stack direction="row" spacing={{ xs: 1.25, sm: 2.5 }} flexWrap="wrap" useFlexGap alignItems="center" sx={{ mt: 1.5 }}>
+          <Stack
+            direction="row"
+            spacing={{ xs: 1.25, sm: 2.5 }}
+            useFlexGap
+            sx={{
+              flexWrap: "wrap",
+              alignItems: "center",
+              mt: 1.5
+            }}>
             {locationParts.length > 0 && (
               <Box sx={{ display: "flex", alignItems: "center", gap: 0.6, minWidth: 0, color: "text.secondary" }}>
                 <MapPin size={14} aria-hidden="true" />

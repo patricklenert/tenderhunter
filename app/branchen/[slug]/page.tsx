@@ -86,18 +86,44 @@ export default async function BrancheEntryPage({ params }: { params: Promise<{ s
 
           {/* Header */}
           <Box sx={{ mb: 4 }}>
-            <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 2 }}>
+            <Stack
+              direction="row"
+              spacing={1}
+              sx={{
+                alignItems: "center",
+                mb: 2
+              }}>
               <Factory size={18} color="#e9644d" />
               <Link href="/branchen" style={{ textDecoration: "none" }}>
-                <Typography fontSize="0.85rem" fontWeight={600} color="primary">
+                <Typography
+                  color="primary"
+                  sx={{
+                    fontSize: "0.85rem",
+                    fontWeight: 600
+                  }}>
                   Branchen-Übersicht
                 </Typography>
               </Link>
             </Stack>
-            <Typography variant="h4" component="h1" fontWeight={800} sx={{ mb: 2, fontSize: { xs: "1.5rem", md: "2.25rem" }, letterSpacing: "-0.01em" }}>
+            <Typography
+              variant="h4"
+              component="h1"
+              sx={{
+                fontWeight: 800,
+                mb: 2,
+                fontSize: { xs: "1.5rem", md: "2.25rem" },
+                letterSpacing: "-0.01em"
+              }}>
               {entry.name}
             </Typography>
-            <Typography variant="body1" color="text.secondary" sx={{ maxWidth: "75ch", lineHeight: 1.8, fontSize: "1.1rem" }}>
+            <Typography
+              variant="body1"
+              sx={{
+                color: "text.secondary",
+                maxWidth: "75ch",
+                lineHeight: 1.8,
+                fontSize: "1.1rem"
+              }}>
               {entry.metaDescription}
             </Typography>
           </Box>
@@ -113,33 +139,66 @@ export default async function BrancheEntryPage({ params }: { params: Promise<{ s
 
           {/* Quick Facts */}
           <Paper elevation={0} sx={{ p: { xs: 3, md: 4 }, border: 1, borderColor: "divider", mb: 4 }}>
-            <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 2 }}>
+            <Typography
+              variant="h6"
+              component="h2"
+              sx={{
+                fontWeight: 700,
+                mb: 2
+              }}>
               Schnell-Übersicht
             </Typography>
             <Stack spacing={1.5}>
-              <Stack direction="row" spacing={1} alignItems="flex-start">
+              <Stack direction="row" spacing={1} sx={{
+                alignItems: "flex-start"
+              }}>
                 <Scale size={18} color="#e9644d" style={{ flexShrink: 0, marginTop: 3 }} />
                 <Box>
-                  <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, textTransform: "uppercase", letterSpacing: 0.5 }}>
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      color: "text.secondary",
+                      fontWeight: 600,
+                      textTransform: "uppercase",
+                      letterSpacing: 0.5
+                    }}>
                     Schwellenwert
                   </Typography>
                   <Typography variant="body2">{entry.schwellenwert}</Typography>
                 </Box>
               </Stack>
-              <Stack direction="row" spacing={1} alignItems="flex-start">
+              <Stack direction="row" spacing={1} sx={{
+                alignItems: "flex-start"
+              }}>
                 <FileText size={18} color="#e9644d" style={{ flexShrink: 0, marginTop: 3 }} />
                 <Box>
-                  <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, textTransform: "uppercase", letterSpacing: 0.5 }}>
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      color: "text.secondary",
+                      fontWeight: 600,
+                      textTransform: "uppercase",
+                      letterSpacing: 0.5
+                    }}>
                     Typische Verfahren
                   </Typography>
                   <Typography variant="body2">{entry.typischeVerfahren.join(", ")}</Typography>
                 </Box>
               </Stack>
               {entry.saison && (
-                <Stack direction="row" spacing={1} alignItems="flex-start">
+                <Stack direction="row" spacing={1} sx={{
+                  alignItems: "flex-start"
+                }}>
                   <Wrench size={18} color="#e9644d" style={{ flexShrink: 0, marginTop: 3 }} />
                   <Box>
-                    <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, textTransform: "uppercase", letterSpacing: 0.5 }}>
+                    <Typography
+                      variant="caption"
+                      sx={{
+                        color: "text.secondary",
+                        fontWeight: 600,
+                        textTransform: "uppercase",
+                        letterSpacing: 0.5
+                      }}>
                       Saison
                     </Typography>
                     <Typography variant="body2">{entry.saison}</Typography>
@@ -151,10 +210,18 @@ export default async function BrancheEntryPage({ params }: { params: Promise<{ s
 
           {entry.relatedGlossaryTerms && entry.relatedGlossaryTerms.length > 0 && (
             <Box sx={{ mb: 4 }}>
-              <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 2 }}>
+              <Typography
+                variant="h6"
+                component="h2"
+                sx={{
+                  fontWeight: 700,
+                  mb: 2
+                }}>
                 Passende Begriffe im Vergabelexikon
               </Typography>
-              <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+              <Stack direction="row" spacing={1} useFlexGap sx={{
+                flexWrap: "wrap"
+              }}>
                 {entry.relatedGlossaryTerms.map((termSlug) => {
                   const term = GLOSSARY_MAP[termSlug];
                   if (!term) return null;
@@ -170,10 +237,22 @@ export default async function BrancheEntryPage({ params }: { params: Promise<{ s
 
           {/* CPV-Codes */}
           <Box sx={{ mb: 4 }}>
-            <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 2 }}>
+            <Typography
+              variant="h6"
+              component="h2"
+              sx={{
+                fontWeight: 700,
+                mb: 2
+              }}>
               Relevante CPV-Codes
             </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2, maxWidth: "75ch" }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                mb: 2,
+                maxWidth: "75ch"
+              }}>
               Diese Common Procurement Vocabulary (CPV) Codes werden in dieser Branche typischerweise verwendet.
               Tenderhunter filtert automatisch nach diesen Codes.
             </Typography>
@@ -181,7 +260,9 @@ export default async function BrancheEntryPage({ params }: { params: Promise<{ s
               {entry.cpvCodes.map((cpv) => (
                 <Paper key={cpv.code} elevation={0} sx={{ p: 1.5, border: 1, borderColor: "divider", display: "flex", alignItems: "center", gap: 2 }}>
                   <Chip label={cpv.code} size="small" color="primary" variant="outlined" sx={{ fontWeight: 700, fontFamily: "monospace" }} />
-                  <Typography variant="body2" color="text.secondary">{cpv.label}</Typography>
+                  <Typography variant="body2" sx={{
+                    color: "text.secondary"
+                  }}>{cpv.label}</Typography>
                 </Paper>
               ))}
             </Stack>
@@ -189,10 +270,22 @@ export default async function BrancheEntryPage({ params }: { params: Promise<{ s
 
           {/* Eignungskriterien */}
           <Box sx={{ mb: 4 }}>
-            <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 2 }}>
+            <Typography
+              variant="h6"
+              component="h2"
+              sx={{
+                fontWeight: 700,
+                mb: 2
+              }}>
               Eignungskriterien
             </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2, maxWidth: "75ch" }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                mb: 2,
+                maxWidth: "75ch"
+              }}>
               Was Auftraggeber in dieser Branche typischerweise als Eignung verlangen.
             </Typography>
             <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
@@ -206,13 +299,27 @@ export default async function BrancheEntryPage({ params }: { params: Promise<{ s
 
           {/* Besonderheiten */}
           <Box sx={{ mb: 4 }}>
-            <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 2 }}>
+            <Stack
+              direction="row"
+              spacing={1}
+              sx={{
+                alignItems: "center",
+                mb: 2
+              }}>
               <AlertTriangle size={20} color="#e9644d" />
-              <Typography variant="h6" component="h2" fontWeight={700}>
+              <Typography variant="h6" component="h2" sx={{
+                fontWeight: 700
+              }}>
                 Branchen-Besonderheiten
               </Typography>
             </Stack>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2, maxWidth: "75ch" }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                mb: 2,
+                maxWidth: "75ch"
+              }}>
               Wichtige Branchen-spezifische Aspekte, die bei der Angebotserstellung berücksichtigt werden müssen.
             </Typography>
             <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
@@ -227,7 +334,13 @@ export default async function BrancheEntryPage({ params }: { params: Promise<{ s
           {/* FAQ */}
           {entry.faq.length > 0 && (
             <Box sx={{ mb: 4 }}>
-              <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 2 }}>
+              <Typography
+                variant="h6"
+                component="h2"
+                sx={{
+                  fontWeight: 700,
+                  mb: 2
+                }}>
                 Häufige Fragen
               </Typography>
               <Stack spacing={2}>
@@ -236,7 +349,13 @@ export default async function BrancheEntryPage({ params }: { params: Promise<{ s
                     <Box component="summary" sx={{ fontWeight: 600, cursor: "pointer", fontSize: "1rem", mb: 1 }}>
                       {item.question}
                     </Box>
-                    <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.7, mt: 1 }}>
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        color: "text.secondary",
+                        lineHeight: 1.7,
+                        mt: 1
+                      }}>
                       {item.answer}
                     </Typography>
                   </Box>
@@ -248,10 +367,18 @@ export default async function BrancheEntryPage({ params }: { params: Promise<{ s
           {/* Related Categories */}
           {entry.relatedCategories.length > 0 && (
             <Box sx={{ mb: 4 }}>
-              <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 2 }}>
+              <Typography
+                variant="h6"
+                component="h2"
+                sx={{
+                  fontWeight: 700,
+                  mb: 2
+                }}>
                 Aktuelle Ausschreibungen
               </Typography>
-              <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+              <Stack direction="row" spacing={1} useFlexGap sx={{
+                flexWrap: "wrap"
+              }}>
                 {entry.relatedCategories.map((catKey) => {
                   const catSlug = CATEGORY_SLUGS[catKey];
                   const catLabel = CATEGORY_LABELS[catKey];
@@ -268,10 +395,18 @@ export default async function BrancheEntryPage({ params }: { params: Promise<{ s
 
           {/* Related Branchen */}
           <Box sx={{ mb: 4 }}>
-            <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 2 }}>
+            <Typography
+              variant="h6"
+              component="h2"
+              sx={{
+                fontWeight: 700,
+                mb: 2
+              }}>
               Andere Branchen
             </Typography>
-            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+            <Stack direction="row" spacing={1} useFlexGap sx={{
+              flexWrap: "wrap"
+            }}>
               {relatedEntries.map((re) => (
                 <Link key={re.slug} href={`/branchen/${re.slug}`} style={{ textDecoration: "none" }}>
                   <Chip clickable label={re.name} variant="outlined" sx={{ fontWeight: 500 }} />
@@ -282,10 +417,21 @@ export default async function BrancheEntryPage({ params }: { params: Promise<{ s
 
           {/* CTA */}
           <Box sx={{ p: { xs: 3, md: 4 }, textAlign: "center", bgcolor: "primary.light", borderRadius: 2 }}>
-            <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 1 }}>
+            <Typography
+              variant="h6"
+              component="h2"
+              sx={{
+                fontWeight: 700,
+                mb: 1
+              }}>
               {entry.name}-Ausschreibungen in Ihrer Region?
             </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                mb: 2
+              }}>
               Tenderhunter findet automatisch passende Vergaben für {entry.name} — mit Branchen-Filter und CPV-Codes.
             </Typography>
             <Box

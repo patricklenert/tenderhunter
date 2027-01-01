@@ -52,10 +52,17 @@ export function TendersSection() {
           <Box sx={{ display: "flex", justifyContent: "center", mb: 1.5 }}>
             <FileText size={32} color="currentColor" style={{ opacity: 0.5 }} />
           </Box>
-          <Typography variant="body2" fontWeight={500}>
+          <Typography variant="body2" sx={{
+            fontWeight: 500
+          }}>
             Noch keine Ausschreibungen
           </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              mt: 0.5
+            }}>
             Wechseln Sie zur Analyse und starten Sie eine Suche.
           </Typography>
         </Box>
@@ -92,7 +99,9 @@ export function TendersSection() {
                 }}
               >
                 <Box sx={{ minWidth: 0, flex: 1 }}>
-                  <Typography variant="body2" fontWeight={600} noWrap>
+                  <Typography variant="body2" noWrap sx={{
+                    fontWeight: 600
+                  }}>
                     {tender.title || `Ausschreibung #${tender.id}`}
                   </Typography>
                   <Box
@@ -103,11 +112,15 @@ export function TendersSection() {
                       mt: 0.5,
                     }}
                   >
-                    <Typography variant="caption" color="text.secondary">
+                    <Typography variant="caption" sx={{
+                      color: "text.secondary"
+                    }}>
                       {tender.source}
                     </Typography>
                     {tender.external_id && (
-                      <Typography variant="caption" color="text.secondary">
+                      <Typography variant="caption" sx={{
+                        color: "text.secondary"
+                      }}>
                         · {tender.external_id}
                       </Typography>
                     )}

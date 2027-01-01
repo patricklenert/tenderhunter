@@ -28,7 +28,9 @@ export function PaywallPanel({ feature, title, description }: PaywallPanelProps)
         bgcolor: "primary.light",
       }}
     >
-      <Stack direction={{ xs: "column", sm: "row" }} spacing={2} alignItems={{ sm: "center" }}>
+      <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{
+        alignItems: { sm: "center" }
+      }}>
         <Box
           sx={{
             width: 40,
@@ -44,10 +46,18 @@ export function PaywallPanel({ feature, title, description }: PaywallPanelProps)
           <LockKeyhole size={19} aria-hidden="true" />
         </Box>
         <Box sx={{ flex: 1 }}>
-          <Typography variant="subtitle1" fontWeight={700}>
+          <Typography variant="subtitle1" sx={{
+            fontWeight: 700
+          }}>
             {resolvedTitle}
           </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.35, maxWidth: 620 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              mt: 0.35,
+              maxWidth: 620
+            }}>
             {resolvedDescription}
           </Typography>
         </Box>

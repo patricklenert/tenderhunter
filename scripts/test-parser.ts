@@ -35,7 +35,7 @@ function makeTextPdf(pages: string[]): string {
   const doc = new jsPDF();
   pages.forEach((text, i) => {
     if (i > 0) doc.addPage();
-    doc.text(text, 20, 30);
+    doc.text(doc.splitTextToSize(text, 170), 20, 30);
   });
   const buf = Buffer.from(doc.output("arraybuffer"));
   const tmpPath = path.join(fs.mkdtempSync("/tmp/parser-test-"), "test.pdf");

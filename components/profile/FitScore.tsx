@@ -37,11 +37,19 @@ export function FitScore({ value, variant = "ring" }: FitScoreProps) {
       >
         {variant === "bar" ? (
           <Box aria-hidden="true">
-            <Stack direction="row" alignItems="baseline" justifyContent="space-between" gap={1}>
+            <Stack
+              direction="row"
+              sx={{
+                alignItems: "baseline",
+                justifyContent: "space-between",
+                gap: 1
+              }}>
               <Typography sx={{ color: "text.secondary", fontSize: "0.68rem", fontWeight: 600, letterSpacing: "0.05em", textTransform: "uppercase" }}>
                 Passung
               </Typography>
-              <Stack direction="row" alignItems="baseline" spacing={0.65}>
+              <Stack direction="row" spacing={0.65} sx={{
+                alignItems: "baseline"
+              }}>
                 <Typography sx={{ color: p.color, fontSize: "0.82rem", fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
                   {value}%
                 </Typography>

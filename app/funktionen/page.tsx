@@ -153,27 +153,25 @@ export default function FunktionenPage() {
           <Container maxWidth="md">
             <Typography
               variant="h1"
-              fontWeight={800}
               sx={{
+                fontWeight: 800,
                 fontSize: { xs: "1.75rem", md: "2.75rem" },
                 letterSpacing: "-0.02em",
                 mb: 2,
-                lineHeight: 1.15,
-              }}
-            >
+                lineHeight: 1.15
+              }}>
               So funktioniert Tenderhunter
             </Typography>
             <Typography
               variant="h5"
               component="p"
-              color="text.secondary"
               sx={{
+                color: "text.secondary",
                 fontSize: { xs: "1rem", md: "1.2rem" },
                 lineHeight: 1.6,
                 maxWidth: "60ch",
-                mx: "auto",
-              }}
-            >
+                mx: "auto"
+              }}>
               Drei Schritte zu den passenden Ausschreibungen: Website scannen,
               Matching erhalten, gezielt bewerben.
             </Typography>
@@ -210,7 +208,9 @@ export default function FunktionenPage() {
                 <Stack
                   direction={{ xs: "column", md: "row" }}
                   spacing={4}
-                  alignItems="flex-start"
+                  sx={{
+                    alignItems: "flex-start"
+                  }}
                 >
                   <Box
                     sx={{
@@ -230,16 +230,21 @@ export default function FunktionenPage() {
                     <Typography
                       variant="h4"
                       component="h2"
-                      fontWeight={700}
-                      sx={{ mb: 1.5, fontSize: { xs: "1.25rem", md: "1.5rem" } }}
-                    >
+                      sx={{
+                        fontWeight: 700,
+                        mb: 1.5,
+                        fontSize: { xs: "1.25rem", md: "1.5rem" }
+                      }}>
                       {feature.title}
                     </Typography>
                     <Typography
                       variant="body1"
-                      color="text.secondary"
-                      sx={{ lineHeight: 1.7, mb: 2, maxWidth: "70ch" }}
-                    >
+                      sx={{
+                        color: "text.secondary",
+                        lineHeight: 1.7,
+                        mb: 2,
+                        maxWidth: "70ch"
+                      }}>
                       {feature.description}
                     </Typography>
                     <Stack spacing={1}>
@@ -248,7 +253,9 @@ export default function FunktionenPage() {
                           key={pi}
                           direction="row"
                           spacing={1}
-                          alignItems="flex-start"
+                          sx={{
+                            alignItems: "flex-start"
+                          }}
                         >
                           <CheckCircle2
                             size={18}
@@ -257,9 +264,10 @@ export default function FunktionenPage() {
                           />
                           <Typography
                             variant="body2"
-                            color="text.secondary"
-                            sx={{ lineHeight: 1.6 }}
-                          >
+                            sx={{
+                              color: "text.secondary",
+                              lineHeight: 1.6
+                            }}>
                             {point}
                           </Typography>
                         </Stack>
@@ -279,16 +287,20 @@ export default function FunktionenPage() {
             <Typography
               variant="h2"
               component="h2"
-              fontWeight={800}
-              textAlign="center"
-              sx={{ mb: 5, fontSize: { xs: "1.5rem", md: "2rem" } }}
-            >
+              sx={{
+                fontWeight: 800,
+                textAlign: "center",
+                mb: 5,
+                fontSize: { xs: "1.5rem", md: "2rem" }
+              }}>
               In 3 Schritten zur passende Ausschreibung
             </Typography>
             <Stack
               direction={{ xs: "column", md: "row" }}
               spacing={4}
-              justifyContent="center"
+              sx={{
+                justifyContent: "center"
+              }}
             >
               {steps.map((step) => (
                 <Box
@@ -320,12 +332,18 @@ export default function FunktionenPage() {
                   <Typography
                     variant="h6"
                     component="h3"
-                    fontWeight={700}
-                    sx={{ mb: 1 }}
-                  >
+                    sx={{
+                      fontWeight: 700,
+                      mb: 1
+                    }}>
                     {step.title}
                   </Typography>
-                  <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.6 }}>
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      color: "text.secondary",
+                      lineHeight: 1.6
+                    }}>
                     {step.description}
                   </Typography>
                 </Box>
@@ -339,9 +357,11 @@ export default function FunktionenPage() {
           <Typography
             variant="h2"
             component="h2"
-            fontWeight={800}
-            sx={{ mb: 4, fontSize: { xs: "1.5rem", md: "2rem" } }}
-          >
+            sx={{
+              fontWeight: 800,
+              mb: 4,
+              fontSize: { xs: "1.5rem", md: "2rem" }
+            }}>
             Häufige Fragen
           </Typography>
           <Stack spacing={3}>
@@ -350,16 +370,19 @@ export default function FunktionenPage() {
                 <Typography
                   variant="h6"
                   component="h3"
-                  fontWeight={600}
-                  sx={{ mb: 1, fontSize: "1.05rem" }}
-                >
+                  sx={{
+                    fontWeight: 600,
+                    mb: 1,
+                    fontSize: "1.05rem"
+                  }}>
                   {faq.q}
                 </Typography>
                 <Typography
                   variant="body1"
-                  color="text.secondary"
-                  sx={{ lineHeight: 1.7 }}
-                >
+                  sx={{
+                    color: "text.secondary",
+                    lineHeight: 1.7
+                  }}>
                   {faq.a}
                 </Typography>
               </Box>
@@ -379,9 +402,12 @@ export default function FunktionenPage() {
             <Typography
               variant="h4"
               component="h2"
-              fontWeight={800}
-              sx={{ color: "#fff", mb: 1.5, fontSize: { xs: "1.5rem", md: "2rem" } }}
-            >
+              sx={{
+                fontWeight: 800,
+                color: "#fff",
+                mb: 1.5,
+                fontSize: { xs: "1.5rem", md: "2rem" }
+              }}>
               Bereit, passende Ausschreibungen zu finden?
             </Typography>
             <Typography sx={{ color: "rgba(255,255,255,0.85)", mb: 3, fontSize: "1.05rem" }}>

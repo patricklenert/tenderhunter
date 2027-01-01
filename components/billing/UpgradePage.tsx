@@ -207,16 +207,15 @@ export function UpgradePage() {
             {BENEFITS.map(({ icon: Icon, title, desc }, index) => (
               <Stack
                 key={title}
-                alignItems="center"
                 spacing={1.5}
                 sx={{
+                  alignItems: "center",
                   textAlign: "center",
                   px: { sm: 3 },
                   py: 2,
                   borderRight: { sm: index < 2 ? "1px solid" : "none" },
-                  borderColor: { sm: "divider" },
-                }}
-              >
+                  borderColor: { sm: "divider" }
+                }}>
                 <Box
                   sx={{
                     width: 48,
@@ -230,10 +229,22 @@ export function UpgradePage() {
                   <Icon size={22} style={{ color: "var(--mui-palette-primary-main)" }} />
                 </Box>
                 <Box>
-                  <Typography variant="body2" fontWeight={700} sx={{ lineHeight: 1.3 }}>
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      fontWeight: 700,
+                      lineHeight: 1.3
+                    }}>
                     {title}
                   </Typography>
-                  <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.4, display: "block", mt: 0.25 }}>
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      color: "text.secondary",
+                      lineHeight: 1.4,
+                      display: "block",
+                      mt: 0.25
+                    }}>
                     {desc}
                   </Typography>
                 </Box>
@@ -259,10 +270,20 @@ export function UpgradePage() {
             )}
             {status?.active && (
               <Alert severity="success" icon={<ShieldCheck size={20} />} sx={{ mt: 2, textAlign: "left" }}>
-                <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} alignItems={{ sm: "center" }} justifyContent="space-between">
+                <Stack
+                  direction={{ xs: "column", sm: "row" }}
+                  spacing={1.5}
+                  sx={{
+                    alignItems: { sm: "center" },
+                    justifyContent: "space-between"
+                  }}>
                   <Box>
-                    <Typography fontWeight={700}>Ihr Pro-Zugang ist aktiv.</Typography>
-                    <Typography variant="body2" color="text.secondary">{status.cancelAtPeriodEnd ? "Ihr Zugang bleibt bis zum Ende der aktuellen Laufzeit aktiv." : "Ihre Premium-Aktionen sind freigeschaltet."}</Typography>
+                    <Typography sx={{
+                      fontWeight: 700
+                    }}>Ihr Pro-Zugang ist aktiv.</Typography>
+                    <Typography variant="body2" sx={{
+                      color: "text.secondary"
+                    }}>{status.cancelAtPeriodEnd ? "Ihr Zugang bleibt bis zum Ende der aktuellen Laufzeit aktiv." : "Ihre Premium-Aktionen sind freigeschaltet."}</Typography>
                   </Box>
                   <Button variant="outlined" onClick={() => void openPortal()} disabled={portalLoading} startIcon={portalLoading ? <CircularProgress size={15} color="inherit" /> : <CreditCard size={16} />} sx={{ flexShrink: 0 }}>{portalLoading ? "Wird geöffnet ..." : "Billing verwalten"}</Button>
                 </Stack>
@@ -274,11 +295,28 @@ export function UpgradePage() {
               <PlanOption plan="weekly" onSelect={startCheckout} loading={loadingPlan === "weekly"} disabled={plansDisabled} />
             </Stack>
 
-            <Stack direction="row" spacing={{ xs: 1.25, sm: 1.75 }} justifyContent="center" flexWrap="wrap" useFlexGap sx={{ mt: 1.5, color: "text.secondary", opacity: 0.82 }}>
+            <Stack
+              direction="row"
+              spacing={{ xs: 1.25, sm: 1.75 }}
+              useFlexGap
+              sx={{
+                justifyContent: "center",
+                flexWrap: "wrap",
+                mt: 1.5,
+                color: "text.secondary",
+                opacity: 0.82
+              }}>
               {["Jederzeit kündbar", "Sicherer Checkout", "Inkl. MwSt."].map((t) => (
-                <Stack key={t} direction="row" spacing={0.45} alignItems="center">
+                <Stack key={t} direction="row" spacing={0.45} sx={{
+                  alignItems: "center"
+                }}>
                   <Check size={13} aria-hidden="true" />
-                  <Typography variant="caption" fontWeight={600} sx={{ fontSize: "0.68rem" }}>{t}</Typography>
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      fontWeight: 600,
+                      fontSize: "0.68rem"
+                    }}>{t}</Typography>
                 </Stack>
               ))}
             </Stack>
@@ -292,17 +330,36 @@ export function UpgradePage() {
               {FAQS.map(({ q, a }) => (
                 <Accordion key={q} disableGutters elevation={0} sx={{ bgcolor: "transparent", borderBottom: 1, borderColor: "divider", "&::before": { display: "none" }, overflow: "hidden" }}>
                   <AccordionSummary expandIcon={<ChevronDown size={18} />} sx={{ px: 0, minHeight: 52, "& .MuiAccordionSummary-content": { my: 1.25, minWidth: 0, overflow: "hidden" } }}>
-                    <Typography component="h3" fontWeight={700} variant="body2" sx={{ pr: 1, overflowWrap: "anywhere" }}>{q}</Typography>
+                    <Typography
+                      component="h3"
+                      variant="body2"
+                      sx={{
+                        fontWeight: 700,
+                        pr: 1,
+                        overflowWrap: "anywhere"
+                      }}>{q}</Typography>
                   </AccordionSummary>
                   <AccordionDetails sx={{ px: 0, pt: 0, pb: 2, maxWidth: 560, minWidth: 0 }}>
-                    <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.7, overflowWrap: "anywhere" }}>{a}</Typography>
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        color: "text.secondary",
+                        lineHeight: 1.7,
+                        overflowWrap: "anywhere"
+                      }}>{a}</Typography>
                   </AccordionDetails>
                 </Accordion>
               ))}
             </Box>
           </Box>
 
-          <Typography variant="caption" color="text.secondary" sx={{ textAlign: "center", pb: 3 }}>
+          <Typography
+            variant="caption"
+            sx={{
+              color: "text.secondary",
+              textAlign: "center",
+              pb: 3
+            }}>
             Billing und Rechnungen werden über das Stripe-Kundenportal verwaltet.
           </Typography>
         </Stack>
@@ -348,34 +405,86 @@ function PlanOption({
       }}
     >
       <Stack spacing={1.15} sx={{ minHeight: { xs: 218, sm: 224 }, justifyContent: "space-between" }}>
-        <Stack direction="row" justifyContent="space-between" alignItems="center">
-          <Typography variant="overline" color="text.secondary" fontWeight={800} letterSpacing="0.08em" sx={{ fontSize: "0.68rem" }}>
+        <Stack
+          direction="row"
+          sx={{
+            justifyContent: "space-between",
+            alignItems: "center"
+          }}>
+          <Typography
+            variant="overline"
+            sx={{
+              color: "text.secondary",
+              fontWeight: 800,
+              letterSpacing: "0.08em",
+              fontSize: "0.68rem"
+            }}>
             {details.label}
           </Typography>
           {recommended && (
             <Box sx={{ px: 0.9, py: 0.2, borderRadius: 1, bgcolor: "primary.light", border: "1px solid", borderColor: "primary.main", color: "primary.dark" }}>
-              <Typography component="span" variant="caption" fontWeight={800} sx={{ whiteSpace: "nowrap", fontSize: "0.6rem", letterSpacing: "0.01em" }}>
+              <Typography
+                component="span"
+                variant="caption"
+                sx={{
+                  fontWeight: 800,
+                  whiteSpace: "nowrap",
+                  fontSize: "0.6rem",
+                  letterSpacing: "0.01em"
+                }}>
                 Empfohlen
               </Typography>
             </Box>
           )}
         </Stack>
 
-        <Stack direction="row" justifyContent="space-between" alignItems="flex-start" spacing={1}>
+        <Stack
+          direction="row"
+          spacing={1}
+          sx={{
+            justifyContent: "space-between",
+            alignItems: "flex-start"
+          }}>
           <Box>
-            <Typography variant="h4" fontWeight={800} letterSpacing="-0.05em" sx={{ fontSize: { xs: "1.8rem", sm: "2.05rem" }, lineHeight: 1 }}>
+            <Typography
+              variant="h4"
+              sx={{
+                fontWeight: 800,
+                letterSpacing: "-0.05em",
+                fontSize: { xs: "1.8rem", sm: "2.05rem" },
+                lineHeight: 1
+              }}>
               {details.price} {details.currency}
             </Typography>
-            <Typography variant="body2" fontWeight={700} sx={{ mt: 0.55, lineHeight: 1.2 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                fontWeight: 700,
+                mt: 0.55,
+                lineHeight: 1.2
+              }}>
               {isQuarterly ? "für 3 Monate" : "pro Woche"}
             </Typography>
-            <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.35, lineHeight: 1.3 }}>
+            <Typography
+              variant="caption"
+              sx={{
+                color: "text.secondary",
+                display: "block",
+                mt: 0.35,
+                lineHeight: 1.3
+              }}>
               {isQuarterly ? "≈ 3,25 € / Woche" : "Maximale Flexibilität"}
             </Typography>
           </Box>
           {isQuarterly && (
             <Box sx={{ px: 1, py: 0.55, borderRadius: 1, bgcolor: "primary.light", color: "primary.dark", flexShrink: 0 }}>
-              <Typography variant="caption" fontWeight={800} sx={{ fontSize: "0.65rem", whiteSpace: "nowrap" }}>
+              <Typography
+                variant="caption"
+                sx={{
+                  fontWeight: 800,
+                  fontSize: "0.65rem",
+                  whiteSpace: "nowrap"
+                }}>
                 73 % günstiger als der Wochenplan
               </Typography>
             </Box>
@@ -384,9 +493,17 @@ function PlanOption({
 
         <Stack component="ul" spacing={0.65} sx={{ listStyle: "none", p: 0, m: 0 }}>
           {features.map((f) => (
-            <Stack key={f} component="li" direction="row" spacing={1} alignItems="center">
+            <Stack key={f} component="li" direction="row" spacing={1} sx={{
+              alignItems: "center"
+            }}>
               <Check size={13} style={{ flexShrink: 0, color: isQuarterly ? "var(--mui-palette-primary-main)" : "var(--mui-palette-text-secondary)" }} />
-              <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.35, fontSize: "0.7rem" }}>{f}</Typography>
+              <Typography
+                variant="caption"
+                sx={{
+                  color: "text.secondary",
+                  lineHeight: 1.35,
+                  fontSize: "0.7rem"
+                }}>{f}</Typography>
             </Stack>
           ))}
         </Stack>

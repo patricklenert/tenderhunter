@@ -124,15 +124,29 @@ export function PortalPageContent({
             <Typography
               variant="h4"
               component="h1"
-              fontWeight={800}
-              sx={{ mb: 1, fontSize: { xs: "1.5rem", md: "2.25rem" }, letterSpacing: "-0.01em" }}
-            >
+              sx={{
+                fontWeight: 800,
+                mb: 1,
+                fontSize: { xs: "1.5rem", md: "2.25rem" },
+                letterSpacing: "-0.01em"
+              }}>
               {portal.h1}
             </Typography>
-            <Typography variant="body1" color="text.secondary" sx={{ mb: 2 }}>
+            <Typography
+              variant="body1"
+              sx={{
+                color: "text.secondary",
+                mb: 2
+              }}>
               {estimatedTotal} aktuelle {portal.label}-Ausschreibungen aus deutschen Vergabeportalen
             </Typography>
-            <Typography variant="body1" color="text.secondary" sx={{ maxWidth: "75ch", lineHeight: 1.7 }}>
+            <Typography
+              variant="body1"
+              sx={{
+                color: "text.secondary",
+                maxWidth: "75ch",
+                lineHeight: 1.7
+              }}>
               {portal.intro}
             </Typography>
           </Box>
@@ -161,28 +175,45 @@ export function PortalPageContent({
                     <Typography
                       variant="subtitle1"
                       component="h3"
-                      fontWeight={600}
-                      sx={{ mb: 1, fontSize: { xs: "0.95rem", md: "1.05rem" }, "&:hover": { color: "primary.main" } }}
-                    >
+                      sx={{
+                        fontWeight: 600,
+                        mb: 1,
+                        fontSize: { xs: "0.95rem", md: "1.05rem" },
+                        "&:hover": { color: "primary.main" }
+                      }}>
                       {tender.title}
                     </Typography>
-                    <Stack direction="row" spacing={2} flexWrap="wrap" useFlexGap>
+                    <Stack direction="row" spacing={2} useFlexGap sx={{
+                      flexWrap: "wrap"
+                    }}>
                       {tender.client && (
-                        <Stack direction="row" spacing={0.5} alignItems="center">
+                        <Stack direction="row" spacing={0.5} sx={{
+                          alignItems: "center"
+                        }}>
                           <Building2 size={14} color="#667288" />
-                          <Typography variant="caption" color="text.secondary">{tender.client}</Typography>
+                          <Typography variant="caption" sx={{
+                            color: "text.secondary"
+                          }}>{tender.client}</Typography>
                         </Stack>
                       )}
                       {tender.location && (
-                        <Stack direction="row" spacing={0.5} alignItems="center">
+                        <Stack direction="row" spacing={0.5} sx={{
+                          alignItems: "center"
+                        }}>
                           <MapPin size={14} color="#667288" />
-                          <Typography variant="caption" color="text.secondary">{tender.location}</Typography>
+                          <Typography variant="caption" sx={{
+                            color: "text.secondary"
+                          }}>{tender.location}</Typography>
                         </Stack>
                       )}
                       {tender.deadline && (
-                        <Stack direction="row" spacing={0.5} alignItems="center">
+                        <Stack direction="row" spacing={0.5} sx={{
+                          alignItems: "center"
+                        }}>
                           <Calendar size={14} color="#667288" />
-                          <Typography variant="caption" color="text.secondary" component="span">
+                          <Typography variant="caption" component="span" sx={{
+                            color: "text.secondary"
+                          }}>
                             Frist: <time>{tender.deadline}</time>
                           </Typography>
                         </Stack>
@@ -198,7 +229,9 @@ export function PortalPageContent({
               elevation={0}
               sx={{ p: { xs: 3, md: 4 }, mb: 5, border: 1, borderColor: "divider", textAlign: "center" }}
             >
-              <Typography variant="body1" color="text.secondary">
+              <Typography variant="body1" sx={{
+                color: "text.secondary"
+              }}>
                 Aktuell gibt es keine offenen {portal.label}-Ausschreibungen.
               </Typography>
             </Paper>
@@ -206,20 +239,39 @@ export function PortalPageContent({
 
           {/* Portal Info */}
           <Box sx={{ mb: 5, maxWidth: "75ch" }}>
-            <Typography variant="h5" component="h2" fontWeight={700} sx={{ mb: 2 }}>
+            <Typography
+              variant="h5"
+              component="h2"
+              sx={{
+                fontWeight: 700,
+                mb: 2
+              }}>
               Über {portal.label}
             </Typography>
-            <Typography variant="body1" color="text.secondary" sx={{ lineHeight: 1.8 }}>
+            <Typography
+              variant="body1"
+              sx={{
+                color: "text.secondary",
+                lineHeight: 1.8
+              }}>
               {portal.portalInfo}
             </Typography>
           </Box>
 
           {/* Category Cross-links */}
           <Box sx={{ mb: 5 }}>
-            <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 2 }}>
+            <Typography
+              variant="h6"
+              component="h2"
+              sx={{
+                fontWeight: 700,
+                mb: 2
+              }}>
               {portal.label} nach Kategorie
             </Typography>
-            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+            <Stack direction="row" spacing={1} useFlexGap sx={{
+              flexWrap: "wrap"
+            }}>
               {Object.entries(CATEGORY_SLUGS).map(([key, catSlug]) => (
                 <Link key={catSlug} href={`/ausschreibungen/${portal.slug}/${catSlug}`} style={{ textDecoration: "none" }}>
                   <Chip clickable label={CATEGORY_LABELS[key] ?? key} variant="outlined" sx={{ fontWeight: 500 }} />
@@ -230,10 +282,18 @@ export function PortalPageContent({
 
           {/* Region Cross-links */}
           <Box sx={{ mb: 5 }}>
-            <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 2 }}>
+            <Typography
+              variant="h6"
+              component="h2"
+              sx={{
+                fontWeight: 700,
+                mb: 2
+              }}>
               {portal.label} nach Region
             </Typography>
-            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+            <Stack direction="row" spacing={1} useFlexGap sx={{
+              flexWrap: "wrap"
+            }}>
               {Object.entries(BUNDESLAND_SLUGS).map(([bundesland, blSlug]) => (
                 <Link key={blSlug} href={`/ausschreibungen/${portal.slug}/region/${blSlug}`} style={{ textDecoration: "none" }}>
                   <Chip clickable label={bundesland} variant="outlined" sx={{ fontWeight: 500 }} />
@@ -244,10 +304,18 @@ export function PortalPageContent({
 
           {/* Link to other portals */}
           <Box sx={{ mb: 5 }}>
-            <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 2 }}>
+            <Typography
+              variant="h6"
+              component="h2"
+              sx={{
+                fontWeight: 700,
+                mb: 2
+              }}>
               Weitere Vergabeportale
             </Typography>
-            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+            <Stack direction="row" spacing={1} useFlexGap sx={{
+              flexWrap: "wrap"
+            }}>
               {["dtvp", "ted", "evergabe", "bauportal-deutschland"]
                 .filter((s) => s !== portal.slug)
                 .map((s) => (
@@ -265,10 +333,21 @@ export function PortalPageContent({
 
           {/* CTA */}
           <Box sx={{ p: { xs: 3, md: 4 }, textAlign: "center", bgcolor: "primary.light", borderRadius: 2 }}>
-            <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 1 }}>
+            <Typography
+              variant="h6"
+              component="h2"
+              sx={{
+                fontWeight: 700,
+                mb: 1
+              }}>
               Alle {portal.label}-Ausschreibungen im Blick?
             </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                mb: 2
+              }}>
               Tenderhunter findet automatisch passende {portal.label}-Vergaben für Ihr Unternehmen.
             </Typography>
             <Box

@@ -289,25 +289,31 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
             <Typography
               variant="h4"
               component="h1"
-              fontWeight={800}
               sx={{
+                fontWeight: 800,
                 mb: 1,
                 fontSize: { xs: "1.5rem", md: "2.25rem" },
-                letterSpacing: "-0.01em",
-              }}
-            >
+                letterSpacing: "-0.01em"
+              }}>
               {label} – Ausschreibungen{currentPage > 1 ? `, Seite ${currentPage}` : ""}
             </Typography>
-            <Typography variant="body1" color="text.secondary" sx={{ mb: 2 }}>
+            <Typography
+              variant="body1"
+              sx={{
+                color: "text.secondary",
+                mb: 2
+              }}>
               {categoryTenders.length} offene {label}-Ausschreibungen aus
               deutschen Vergabeportalen
             </Typography>
             {catContent && (
               <Typography
                 variant="body1"
-                color="text.secondary"
-                sx={{ maxWidth: "70ch", lineHeight: 1.7 }}
-              >
+                sx={{
+                  color: "text.secondary",
+                  maxWidth: "70ch",
+                  lineHeight: 1.7
+                }}>
                 {catContent.intro}
               </Typography>
             )}
@@ -337,41 +343,54 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
                     <Typography
                       variant="subtitle1"
                       component="h3"
-                      fontWeight={600}
                       sx={{
+                        fontWeight: 600,
                         mb: 1,
                         fontSize: { xs: "0.95rem", md: "1.05rem" },
-                        "&:hover": { color: "primary.main" },
-                      }}
-                    >
+                        "&:hover": { color: "primary.main" }
+                      }}>
                       {tender.title}
                     </Typography>
                     <Stack
                       direction="row"
                       spacing={2}
-                      flexWrap="wrap"
                       useFlexGap
+                      sx={{
+                        flexWrap: "wrap"
+                      }}
                     >
                       {tender.client && (
-                        <Stack direction="row" spacing={0.5} alignItems="center">
+                        <Stack direction="row" spacing={0.5} sx={{
+                          alignItems: "center"
+                        }}>
                           <Building2 size={14} color="#667288" />
-                          <Typography variant="caption" color="text.secondary">
+                          <Typography variant="caption" sx={{
+                            color: "text.secondary"
+                          }}>
                             {tender.client}
                           </Typography>
                         </Stack>
                       )}
                       {tender.location && (
-                        <Stack direction="row" spacing={0.5} alignItems="center">
+                        <Stack direction="row" spacing={0.5} sx={{
+                          alignItems: "center"
+                        }}>
                           <MapPin size={14} color="#667288" />
-                          <Typography variant="caption" color="text.secondary">
+                          <Typography variant="caption" sx={{
+                            color: "text.secondary"
+                          }}>
                             {tender.location}
                           </Typography>
                         </Stack>
                       )}
                       {tender.deadline && (
-                        <Stack direction="row" spacing={0.5} alignItems="center">
+                        <Stack direction="row" spacing={0.5} sx={{
+                          alignItems: "center"
+                        }}>
                           <Calendar size={14} color="#667288" />
-                          <Typography variant="caption" color="text.secondary" component="span">
+                          <Typography variant="caption" component="span" sx={{
+                            color: "text.secondary"
+                          }}>
                             Frist: <time>{tender.deadline}</time>
                           </Typography>
                         </Stack>
@@ -397,10 +416,17 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
                 textAlign: "center",
               }}
             >
-              <Typography variant="body1" color="text.secondary" sx={{ mb: 1 }}>
+              <Typography
+                variant="body1"
+                sx={{
+                  color: "text.secondary",
+                  mb: 1
+                }}>
                 Aktuell gibt es keine offenen {label}-Ausschreibungen.
               </Typography>
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>
                 Abonnieren Sie unseren{" "}
                 <Link href="/feeds/tender.xml" style={{ color: "inherit", fontWeight: 600 }}>
                   RSS-Feed
@@ -415,12 +441,13 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
             <Stack
               direction="row"
               spacing={1}
-              justifyContent="center"
-              alignItems="center"
-              sx={{ mb: 5 }}
               component="nav"
               aria-label="Seitenavigation"
-            >
+              sx={{
+                justifyContent: "center",
+                alignItems: "center",
+                mb: 5
+              }}>
               {currentPage > 1 && (
                 <Link
                   href={getPaginationHref(`/ausschreibungen/${kategorie}`, currentPage - 1)}
@@ -464,10 +491,23 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
           {/* Editorial Content */}
           {catContent && (
             <Box sx={{ mb: 5, maxWidth: "75ch" }}>
-              <Typography variant="h5" component="h2" fontWeight={700} sx={{ mb: 2 }}>
+              <Typography
+                variant="h5"
+                component="h2"
+                sx={{
+                  fontWeight: 700,
+                  mb: 2
+                }}>
                 Wissenswertes für {label}-Vergaben
               </Typography>
-              <Typography component="h3" variant="subtitle1" fontWeight={600} sx={{ mt: 3, mb: 1 }}>
+              <Typography
+                component="h3"
+                variant="subtitle1"
+                sx={{
+                  fontWeight: 600,
+                  mt: 3,
+                  mb: 1
+                }}>
                 Tipps für Bieter
               </Typography>
               <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
@@ -477,7 +517,14 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
                   </Box>
                 ))}
               </Box>
-              <Typography component="h3" variant="subtitle1" fontWeight={600} sx={{ mt: 3, mb: 1 }}>
+              <Typography
+                component="h3"
+                variant="subtitle1"
+                sx={{
+                  fontWeight: 600,
+                  mt: 3,
+                  mb: 1
+                }}>
                 Typische Eignungsanforderungen
               </Typography>
               <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
@@ -493,7 +540,13 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
           {/* SEO: Visible FAQ section — mirrors the FAQPage JSON-LD for user accessibility */}
           {catContent?.faq && catContent.faq.length > 0 && (
             <Box sx={{ mb: 5, maxWidth: "75ch" }}>
-              <Typography variant="h5" component="h2" fontWeight={700} sx={{ mb: 3 }}>
+              <Typography
+                variant="h5"
+                component="h2"
+                sx={{
+                  fontWeight: 700,
+                  mb: 3
+                }}>
                 Häufige Fragen zu {label}-Ausschreibungen
               </Typography>
               {catContent.faq.map((item, i) => (
@@ -517,7 +570,13 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
             if (relatedArticles.length === 0) return null;
             return (
               <Box sx={{ mb: 5 }}>
-                <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 2 }}>
+                <Typography
+                  variant="h6"
+                  component="h2"
+                  sx={{
+                    fontWeight: 700,
+                    mb: 2
+                  }}>
                   Mehr erfahren
                 </Typography>
                 <Stack spacing={1}>
@@ -527,7 +586,9 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
                       href={`/wissen/${article.slug}`}
                       style={{ textDecoration: "none", color: "inherit" }}
                     >
-                      <Typography variant="body2" color="primary" fontWeight={600}>
+                      <Typography variant="body2" color="primary" sx={{
+                        fontWeight: 600
+                      }}>
                         {article.title} →
                       </Typography>
                     </Link>
@@ -543,12 +604,15 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
               <Typography
                 variant="h6"
                 component="h2"
-                fontWeight={700}
-                sx={{ mb: 2 }}
-              >
+                sx={{
+                  fontWeight: 700,
+                  mb: 2
+                }}>
                 Weitere Ausschreibungskategorien
               </Typography>
-              <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+              <Stack direction="row" spacing={1} useFlexGap sx={{
+                flexWrap: "wrap"
+              }}>
                 {otherCategories.map((cat) => (
                   <Link
                     key={cat.slug}
@@ -576,14 +640,21 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
               borderRadius: 2,
             }}
           >
-            <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 1 }}>
+            <Typography
+              variant="h6"
+              component="h2"
+              sx={{
+                fontWeight: 700,
+                mb: 1
+              }}>
               Passende {label}-Ausschreibungen für Ihr Unternehmen?
             </Typography>
             <Typography
               variant="body2"
-              color="text.secondary"
-              sx={{ mb: 2 }}
-            >
+              sx={{
+                color: "text.secondary",
+                mb: 2
+              }}>
               Scannen Sie Ihre Website und finden Sie automatisch Ausschreibungen,
               die zu Ihren Leistungen passen.
             </Typography>

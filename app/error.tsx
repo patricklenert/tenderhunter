@@ -22,13 +22,26 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
             <Box sx={{ display: "flex", justifyContent: "center", mb: 4 }}>
               <BrandLockup size={40} labelSize={18} gap={12} />
             </Box>
-            <Typography variant="h1" fontWeight={800} sx={{ fontSize: "2rem", mb: 1.5 }}>
+            <Typography
+              variant="h1"
+              sx={{
+                fontWeight: 800,
+                fontSize: "2rem",
+                mb: 1.5
+              }}>
               Etwas ist schiefgelaufen
             </Typography>
-            <Typography variant="body1" color="text.secondary" sx={{ mb: 4 }}>
+            <Typography
+              variant="body1"
+              sx={{
+                color: "text.secondary",
+                mb: 4
+              }}>
               Bitte versuchen Sie es erneut oder kehren Sie zur Startseite zurück.
             </Typography>
-            <Stack direction={{ xs: "column", sm: "row" }} spacing={2} justifyContent="center">
+            <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{
+              justifyContent: "center"
+            }}>
               <Button variant="contained" onClick={reset} sx={{ width: { xs: "100%", sm: "auto" } }}>
                 Erneut versuchen
               </Button>

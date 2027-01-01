@@ -407,23 +407,16 @@ export const extractTextFromFile = async (filePath: string, contentType?: string
 
     // 1. Versuch: pdf-parse (kostenlos, schnell, für textbasierte PDFs)
     try {
-      const pdfParse = (await import("pdf-parse")).default;
-      const payload = fs.readFileSync(filePath);
-       const parsed = await pdfParse(payload, {
-         max: MAX_NATIVE_PAGES,
-         pagerender: async (pageData: { getTextContent: () => Promise<{ items?: Array<{ str?: unknown }> }> }) => {
-           const content = await pageData.getTextContent();
-           const pageText = repairPdfExtractedText((content.items ?? [])
-             .map((item) => typeof item.str === "string" ? item.str : "")
-             .join(" ")
-             .replace(/\s+/g, " ")
-             .trim());
-           nativePages.push(pageText);
-           return pageText;
-         },
-       });
-      nativePageCount = typeof parsed.numpages === "number" ? parsed.numpages : null;
-      nativeText = repairPdfExtractedText(parsed.text.trim());
+      const { PDFParse } = await import("pdf-parse");
+      const parser = new PDFParse({ data: fs.readFileSync(filePath) });
+      try {
+        const parsed = await parser.getText({ first: MAX_NATIVE_PAGES, pageJoiner: "\n\n" });
+        nativePageCount = typeof parsed.total === "number" ? parsed.total : null;
+        nativePages.push(...parsed.pages.map((page) => repairPdfExtractedText(page.text.replace(/\s+/g, " ").trim())));
+        nativeText = repairPdfExtractedText(parsed.text.trim());
+      } finally {
+        await parser.destroy();
+      }
       if (nativeText.length >= MIN_NATIVE_TEXT_CHARS) {
         return {
           text: nativeText,
@@ -509,12 +502,16 @@ export const extractTextFromFile = async (filePath: string, contentType?: string
 
     // pdf-parse nie erfolgreich — versuche nochmal ohne max-Limit als letzten Strohhalm
     try {
-      const pdfParse = (await import("pdf-parse")).default;
-      const payload = fs.readFileSync(filePath);
-       const parsed = await pdfParse(payload);
-       nativePageCount = typeof parsed.numpages === "number" ? parsed.numpages : null;
-       return { text: repairPdfExtractedText(parsed.text.trim()), pages: nativePages, pageCount: nativePageCount, method: "fallback_native", truncated: false };
-     } catch {
+      const { PDFParse } = await import("pdf-parse");
+      const parser = new PDFParse({ data: fs.readFileSync(filePath) });
+      try {
+        const parsed = await parser.getText({ pageJoiner: "\n\n" });
+        nativePageCount = typeof parsed.total === "number" ? parsed.total : null;
+        return { text: repairPdfExtractedText(parsed.text.trim()), pages: nativePages, pageCount: nativePageCount, method: "fallback_native", truncated: false };
+      } finally {
+        await parser.destroy();
+      }
+    } catch {
        return { text: "", pages: nativePages, pageCount: nativePageCount, method: "fallback_native", truncated: false };
      }
   }

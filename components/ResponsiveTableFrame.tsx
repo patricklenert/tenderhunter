@@ -13,9 +13,11 @@ export function ResponsiveTableFrame({ label, children, minWidth = 920 }: Respon
       <Typography
         component="p"
         variant="caption"
-        color="text.secondary"
-        sx={{ display: { xs: "block", md: "none" }, mb: 1 }}
-      >
+        sx={{
+          color: "text.secondary",
+          display: { xs: "block", md: "none" },
+          mb: 1
+        }}>
         Wischen Sie nach links, um weitere Spalten zu sehen.
       </Typography>
       <TableContainer

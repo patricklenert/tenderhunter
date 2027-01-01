@@ -16,12 +16,17 @@ export function PageFooter() {
     >
       <Stack
         direction={{ xs: "column", sm: "row" }}
-        justifyContent="space-between"
-        alignItems={{ xs: "center", sm: "flex-start" }}
         spacing={1}
-      >
-        <Stack direction="row" alignItems="center" spacing={1.5}>
-          <Typography variant="caption" color="text.secondary">
+        sx={{
+          justifyContent: "space-between",
+          alignItems: { xs: "center", sm: "flex-start" }
+        }}>
+        <Stack direction="row" spacing={1.5} sx={{
+          alignItems: "center"
+        }}>
+          <Typography variant="caption" sx={{
+            color: "text.secondary"
+          }}>
             © {new Date().getFullYear()}
           </Typography>
           <MuiLink
@@ -38,11 +43,14 @@ export function PageFooter() {
           href={getSiteUrl()}
           target="_blank"
           rel="noopener noreferrer"
-          color="text.secondary"
           variant="caption"
           underline="hover"
-          sx={{ minHeight: 44, display: "inline-flex", alignItems: "center" }}
-        >
+          sx={{
+            color: "text.secondary",
+            minHeight: 44,
+            display: "inline-flex",
+            alignItems: "center"
+          }}>
           {BRAND_METADATA.tagline}
         </MuiLink>
       </Stack>

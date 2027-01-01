@@ -71,17 +71,34 @@ const sourceHref = (source: TenderCheckSource): string | null => {
 
 function SourceBlock({ source }: { source: TenderCheckSource | null }) {
   if (!source) {
-    return <Typography variant="caption" color="text.secondary">Quelle konnte nicht eindeutig zugeordnet werden.</Typography>;
+    return (
+      <Typography variant="caption" sx={{
+        color: "text.secondary"
+      }}>Quelle konnte nicht eindeutig zugeordnet werden.</Typography>
+    );
   }
 
   const href = sourceHref(source);
   return (
     <Box sx={{ mt: 0.75 }}>
-      <Typography variant="caption" color="text.secondary" sx={{ display: "block", lineHeight: 1.5 }}>
+      <Typography
+        variant="caption"
+        sx={{
+          color: "text.secondary",
+          display: "block",
+          lineHeight: 1.5
+        }}>
         {sourceLabel(source)}
       </Typography>
       {source.quote ? (
-        <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.25, lineHeight: 1.5 }}>
+        <Typography
+          variant="caption"
+          sx={{
+            color: "text.secondary",
+            display: "block",
+            mt: 0.25,
+            lineHeight: 1.5
+          }}>
           „{source.quote}”
         </Typography>
       ) : null}
@@ -98,7 +115,13 @@ function SourceBlock({ source }: { source: TenderCheckSource | null }) {
           Quelle öffnen
         </Button>
       ) : source.type === "document" ? (
-        <Typography variant="caption" color="warning.main" sx={{ display: "block", mt: 0.5 }}>
+        <Typography
+          variant="caption"
+          sx={{
+            color: "warning.main",
+            display: "block",
+            mt: 0.5
+          }}>
           Quelle derzeit nicht verfügbar
         </Typography>
       ) : null}
@@ -164,9 +187,13 @@ export function TenderQuickCheck({ tenderId, initialCheck = null }: TenderQuickC
   if (loading) {
     return (
       <Box sx={{ p: { xs: 2, sm: 2.5 }, border: 1, borderColor: "divider", borderRadius: 2, bgcolor: "background.paper" }}>
-        <Stack direction="row" spacing={1} alignItems="center">
+        <Stack direction="row" spacing={1} sx={{
+          alignItems: "center"
+        }}>
           <CircularProgress size={16} />
-          <Typography variant="body2" color="text.secondary">Schnellcheck wird geladen.</Typography>
+          <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>Schnellcheck wird geladen.</Typography>
         </Stack>
       </Box>
     );
@@ -187,20 +214,34 @@ export function TenderQuickCheck({ tenderId, initialCheck = null }: TenderQuickC
           <Typography id={`tender-check-${tenderId}`} component="h2" sx={{ color: "info.dark", fontSize: "1.2rem", fontWeight: 700 }}>
             Schnellcheck
           </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, lineHeight: 1.55 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              mt: 0.5,
+              lineHeight: 1.55
+            }}>
             In kurzer Zeit sehen, was fehlt, was auffällt und bis wann Sie handeln müssen.
           </Typography>
         </Box>
 
-        <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
+        <Stack direction="row" spacing={0.75} useFlexGap sx={{
+          flexWrap: "wrap"
+        }}>
           <Box sx={{ px: 1, py: 0.5, border: 1, borderColor: "divider", borderRadius: 1, bgcolor: "background.paper" }}>
-            <Typography variant="caption" fontWeight={700}>{openItems} Punkte offen</Typography>
+            <Typography variant="caption" sx={{
+              fontWeight: 700
+            }}>{openItems} Punkte offen</Typography>
           </Box>
           <Box sx={{ px: 1, py: 0.5, border: 1, borderColor: "divider", borderRadius: 1, bgcolor: "background.paper" }}>
-            <Typography variant="caption" fontWeight={700}>{check.risks.length} Hinweise prüfen</Typography>
+            <Typography variant="caption" sx={{
+              fontWeight: 700
+            }}>{check.risks.length} Hinweise prüfen</Typography>
           </Box>
           <Box sx={{ px: 1, py: 0.5, border: 1, borderColor: "divider", borderRadius: 1, bgcolor: "background.paper" }}>
-            <Typography variant="caption" fontWeight={700}>
+            <Typography variant="caption" sx={{
+              fontWeight: 700
+            }}>
               {check.nextEvent ? `Nächster Termin: ${formatEventDate(check.nextEvent.startsAt, check.nextEvent.datePrecision)}` : "Keine Frist erkannt"}
             </Typography>
           </Box>
@@ -214,24 +255,48 @@ export function TenderQuickCheck({ tenderId, initialCheck = null }: TenderQuickC
 
         <Accordion defaultExpanded disableGutters elevation={0} sx={{ bgcolor: "transparent", "&:before": { display: "none" } }}>
           <AccordionSummary expandIcon={<ChevronDown size={18} />} sx={{ px: 0, minHeight: 42, "& .MuiAccordionSummary-content": { my: 1 } }}>
-            <Stack direction="row" spacing={1} alignItems="center">
+            <Stack direction="row" spacing={1} sx={{
+              alignItems: "center"
+            }}>
               <ListChecks size={18} />
-              <Typography fontWeight={700}>Was muss ich einreichen?</Typography>
+              <Typography sx={{
+                fontWeight: 700
+              }}>Was muss ich einreichen?</Typography>
             </Stack>
           </AccordionSummary>
           <AccordionDetails sx={{ px: 0, pt: 0 }}>
             {check.checklist.length === 0 ? (
-              <Typography variant="body2" color="text.secondary">Keine konkreten Anforderungen erkannt. Bitte prüfen Sie die Originalunterlagen.</Typography>
+              <Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>Keine konkreten Anforderungen erkannt. Bitte prüfen Sie die Originalunterlagen.</Typography>
             ) : (
               <Stack spacing={1}>
                 {check.checklist.map((item) => (
                   <Box key={item.key} sx={{ p: 1.25, border: 1, borderColor: "divider", borderRadius: 2, bgcolor: "background.paper" }}>
                     <FormControlLabel
                       control={<Checkbox checked={Boolean(states[item.key])} onChange={(event) => toggleItem(item.key, event.target.checked)} size="small" />}
-                      label={<Typography variant="body2" fontWeight={600} sx={{ textDecoration: states[item.key] ? "line-through" : "none" }}>{item.title}</Typography>}
+                      label={<Typography
+                        variant="body2"
+                        sx={{
+                          fontWeight: 600,
+                          textDecoration: states[item.key] ? "line-through" : "none"
+                        }}>{item.title}</Typography>}
                     />
-                    {item.mandatory ? <Typography variant="caption" color="warning.dark" sx={{ display: "block", ml: 4.25 }}>Pflichtpunkt</Typography> : null}
-                    {item.certainty !== "confirmed" ? <Typography variant="caption" color="warning.dark" sx={{ display: "block", ml: 4.25, mt: 0.25 }}>Bitte im Original prüfen</Typography> : null}
+                    {item.mandatory ? <Typography
+                      variant="caption"
+                      sx={{
+                        color: "warning.dark",
+                        display: "block",
+                        ml: 4.25
+                      }}>Pflichtpunkt</Typography> : null}
+                    {item.certainty !== "confirmed" ? <Typography
+                      variant="caption"
+                      sx={{
+                        color: "warning.dark",
+                        display: "block",
+                        ml: 4.25,
+                        mt: 0.25
+                      }}>Bitte im Original prüfen</Typography> : null}
                     <Box sx={{ ml: { xs: 0, sm: 4.25 } }}><SourceBlock source={item.source} /></Box>
                   </Box>
                 ))}
@@ -242,24 +307,38 @@ export function TenderQuickCheck({ tenderId, initialCheck = null }: TenderQuickC
 
         <Accordion defaultExpanded={firstRiskIsImportant} disableGutters elevation={0} sx={{ bgcolor: "transparent", "&:before": { display: "none" } }}>
           <AccordionSummary expandIcon={<ChevronDown size={18} />} sx={{ px: 0, minHeight: 42, "& .MuiAccordionSummary-content": { my: 1 } }}>
-            <Stack direction="row" spacing={1} alignItems="center">
+            <Stack direction="row" spacing={1} sx={{
+              alignItems: "center"
+            }}>
               {check.risks.length > 0 ? (
                 <Box component="span" sx={{ display: "inline-flex", color: "warning.main" }}>
                   <AlertTriangle size={18} aria-hidden="true" />
                 </Box>
               ) : <CircleHelp size={18} aria-hidden="true" />}
-              <Typography fontWeight={700}>Was könnte problematisch sein?</Typography>
+              <Typography sx={{
+                fontWeight: 700
+              }}>Was könnte problematisch sein?</Typography>
             </Stack>
           </AccordionSummary>
           <AccordionDetails sx={{ px: 0, pt: 0 }}>
             {check.risks.length === 0 ? (
-              <Typography variant="body2" color="text.secondary">Keine sichere Abweichung in den verfügbaren Unterlagen gefunden.</Typography>
+              <Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>Keine sichere Abweichung in den verfügbaren Unterlagen gefunden.</Typography>
             ) : (
               <Stack spacing={1}>
                 {check.risks.map((risk) => (
                   <Box key={risk.key} sx={{ p: 1.25, border: 1, borderColor: "divider", borderRadius: 2, bgcolor: "background.paper" }}>
-                    <Typography variant="body2" fontWeight={700}>{risk.severity === "important" ? "Wichtig: " : "Bitte prüfen: "}{risk.title}</Typography>
-                    <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, lineHeight: 1.55 }}>{risk.explanation}</Typography>
+                    <Typography variant="body2" sx={{
+                      fontWeight: 700
+                    }}>{risk.severity === "important" ? "Wichtig: " : "Bitte prüfen: "}{risk.title}</Typography>
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        color: "text.secondary",
+                        mt: 0.5,
+                        lineHeight: 1.55
+                      }}>{risk.explanation}</Typography>
                     {risk.sources.map((source, index) => <SourceBlock key={`${risk.key}-${index}`} source={source} />)}
                   </Box>
                 ))}
@@ -270,20 +349,33 @@ export function TenderQuickCheck({ tenderId, initialCheck = null }: TenderQuickC
 
         <Accordion disableGutters elevation={0} sx={{ bgcolor: "transparent", "&:before": { display: "none" } }}>
           <AccordionSummary expandIcon={<ChevronDown size={18} />} sx={{ px: 0, minHeight: 42, "& .MuiAccordionSummary-content": { my: 1 } }}>
-            <Stack direction="row" spacing={1} alignItems="center">
+            <Stack direction="row" spacing={1} sx={{
+              alignItems: "center"
+            }}>
               <CalendarDays size={18} />
-              <Typography fontWeight={700}>Welche Fristen gelten?</Typography>
+              <Typography sx={{
+                fontWeight: 700
+              }}>Welche Fristen gelten?</Typography>
             </Stack>
           </AccordionSummary>
           <AccordionDetails sx={{ px: 0, pt: 0 }}>
             {check.events.length === 0 ? (
-              <Typography variant="body2" color="text.secondary">Keine Frist sicher erkannt. Bitte prüfen Sie die Originalunterlagen.</Typography>
+              <Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>Keine Frist sicher erkannt. Bitte prüfen Sie die Originalunterlagen.</Typography>
             ) : (
               <Stack spacing={1}>
                 {check.events.map((event) => (
                   <Box key={event.key} sx={{ p: 1.25, border: 1, borderColor: "divider", borderRadius: 2, bgcolor: "background.paper" }}>
-                    <Typography variant="body2" fontWeight={700}>{event.title}</Typography>
-                    <Typography variant="body2" color="text.secondary" sx={{ mt: 0.35 }}>{formatEventDate(event.startsAt, event.datePrecision)}</Typography>
+                    <Typography variant="body2" sx={{
+                      fontWeight: 700
+                    }}>{event.title}</Typography>
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        color: "text.secondary",
+                        mt: 0.35
+                      }}>{formatEventDate(event.startsAt, event.datePrecision)}</Typography>
                     <SourceBlock source={event.source} />
                   </Box>
                 ))}
@@ -296,11 +388,15 @@ export function TenderQuickCheck({ tenderId, initialCheck = null }: TenderQuickC
         </Accordion>
 
         {check.checklist.length > 0 && openItems === 0 ? (
-          <Stack direction="row" spacing={0.75} alignItems="center">
+          <Stack direction="row" spacing={0.75} sx={{
+            alignItems: "center"
+          }}>
             <Box component="span" sx={{ display: "inline-flex", color: "success.main" }}>
               <CheckCircle2 size={16} aria-hidden="true" />
             </Box>
-            <Typography variant="caption" color="success.dark">Alle sichtbaren Punkte als erledigt markiert.</Typography>
+            <Typography variant="caption" sx={{
+              color: "success.dark"
+            }}>Alle sichtbaren Punkte als erledigt markiert.</Typography>
           </Stack>
         ) : null}
       </Stack>

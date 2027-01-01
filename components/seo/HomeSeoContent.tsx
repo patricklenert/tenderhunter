@@ -97,28 +97,60 @@ export async function HomeSeoContent() {
         <Typography
           variant="h3"
           component="h1"
-          fontWeight={800}
-          sx={{ mb: 2, fontSize: { xs: "1.75rem", md: "2.5rem" }, letterSpacing: "-0.02em" }}
-        >
+          sx={{
+            fontWeight: 800,
+            mb: 2,
+            fontSize: { xs: "1.75rem", md: "2.5rem" },
+            letterSpacing: "-0.02em"
+          }}>
           Öffentliche Ausschreibungen in Deutschland finden
         </Typography>
 
-        <Typography variant="body1" color="text.secondary" sx={{ mb: 1.5, maxWidth: "75ch", lineHeight: 1.7 }}>
+        <Typography
+          variant="body1"
+          sx={{
+            color: "text.secondary",
+            mb: 1.5,
+            maxWidth: "75ch",
+            lineHeight: 1.7
+          }}>
           Tenderhunter durchsucht automatisch die wichtigsten deutschen Vergabeportale — DTVP, TED, evergabe und Bauportal Deutschland — und zeigt Ihnen täglich aktuelle öffentliche Ausschreibungen. Die KI analysiert Vergabeunterlagen, extrahiert Anforderungen und bewertet die Passung zu Ihrem Unternehmen mit einem Fit-Score.
         </Typography>
-        <Typography variant="body1" color="text.secondary" sx={{ mb: 1.5, maxWidth: "75ch", lineHeight: 1.7 }}>
+        <Typography
+          variant="body1"
+          sx={{
+            color: "text.secondary",
+            mb: 1.5,
+            maxWidth: "75ch",
+            lineHeight: 1.7
+          }}>
           Ob Bauarbeiten, IT-Dienstleistungen, Facility Management, Gebäudereinigung oder Lieferaufträge — finden Sie als KMU passende öffentliche Aufträge in Ihrer Region. Kostenlos starten, Website scannen und sofort relevante Vergaben entdecken.
         </Typography>
-        <Typography variant="body1" color="text.secondary" sx={{ mb: 4, maxWidth: "75ch", lineHeight: 1.7 }}>
+        <Typography
+          variant="body1"
+          sx={{
+            color: "text.secondary",
+            mb: 4,
+            maxWidth: "75ch",
+            lineHeight: 1.7
+          }}>
           Über 13 Leistungsbereiche, alle 16 Bundesländer und {CITIES.length} Städte — Tenderhunter ist die KI-Ausschreibungssoftware für deutsche Unternehmen, die öffentliche Aufträge effizient finden und erfolgreich vergeben wollen.
         </Typography>
 
         {/* Categories */}
         <Box sx={{ mb: 4 }}>
-          <Typography variant="h5" component="h2" fontWeight={700} sx={{ mb: 2 }}>
+          <Typography
+            variant="h5"
+            component="h2"
+            sx={{
+              fontWeight: 700,
+              mb: 2
+            }}>
             Ausschreibungen nach Kategorie
           </Typography>
-          <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+          <Stack direction="row" spacing={1} useFlexGap sx={{
+            flexWrap: "wrap"
+          }}>
             {Object.entries(CATEGORY_SLUGS).map(([key, slug]) => (
               <Link key={slug} href={`/ausschreibungen/${slug}`} style={{ textDecoration: "none" }}>
                 <Chip clickable label={CATEGORY_LABELS[key] ?? key} variant="outlined" sx={{ fontWeight: 500 }} />
@@ -129,10 +161,18 @@ export async function HomeSeoContent() {
 
         {/* Top Bundesländer */}
         <Box sx={{ mb: 4 }}>
-          <Typography variant="h5" component="h2" fontWeight={700} sx={{ mb: 2 }}>
+          <Typography
+            variant="h5"
+            component="h2"
+            sx={{
+              fontWeight: 700,
+              mb: 2
+            }}>
             Ausschreibungen nach Region
           </Typography>
-          <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+          <Stack direction="row" spacing={1} useFlexGap sx={{
+            flexWrap: "wrap"
+          }}>
             {TOP_BUNDESLAENDER.map((bl) => (
               <Link key={bl} href={`/ausschreibungen/region/${BUNDESLAND_SLUGS[bl]}`} style={{ textDecoration: "none" }}>
                 <Chip clickable label={bl} variant="outlined" sx={{ fontWeight: 500 }} />
@@ -143,10 +183,18 @@ export async function HomeSeoContent() {
 
         {/* Top Cities */}
         <Box sx={{ mb: 4 }}>
-          <Typography variant="h5" component="h2" fontWeight={700} sx={{ mb: 2 }}>
+          <Typography
+            variant="h5"
+            component="h2"
+            sx={{
+              fontWeight: 700,
+              mb: 2
+            }}>
             Ausschreibungen nach Stadt
           </Typography>
-          <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+          <Stack direction="row" spacing={1} useFlexGap sx={{
+            flexWrap: "wrap"
+          }}>
             {TOP_CITIES.map((city) => (
               <Link key={city.slug} href={`/ausschreibungen/stadt/${city.slug}`} style={{ textDecoration: "none" }}>
                 <Chip clickable label={city.label} variant="outlined" sx={{ fontWeight: 500 }} />
@@ -158,7 +206,13 @@ export async function HomeSeoContent() {
         {/* Latest tenders */}
         {latestTenders.length > 0 && (
           <Box>
-            <Typography variant="h5" component="h2" fontWeight={700} sx={{ mb: 2 }}>
+            <Typography
+              variant="h5"
+              component="h2"
+              sx={{
+                fontWeight: 700,
+                mb: 2
+              }}>
               Aktuelle Ausschreibungen
             </Typography>
             <Stack spacing={1.5}>
@@ -180,21 +234,41 @@ export async function HomeSeoContent() {
                       "&:hover": { borderColor: "primary.main" },
                     }}
                   >
-                    <Typography variant="subtitle2" fontWeight={600} sx={{ mb: 0.5 }}>
+                    <Typography
+                      variant="subtitle2"
+                      sx={{
+                        fontWeight: 600,
+                        mb: 0.5
+                      }}>
                       {t.title}
                     </Typography>
-                    <Stack direction="row" spacing={1.5} flexWrap="wrap" useFlexGap alignItems="center">
+                    <Stack
+                      direction="row"
+                      spacing={1.5}
+                      useFlexGap
+                      sx={{
+                        flexWrap: "wrap",
+                        alignItems: "center"
+                      }}>
                       <Chip label={t.categoryLabel} size="small" color="primary" variant="outlined" sx={{ height: 20, fontSize: "0.7rem" }} />
                       {t.location && (
-                        <Stack direction="row" spacing={0.3} alignItems="center">
+                        <Stack direction="row" spacing={0.3} sx={{
+                          alignItems: "center"
+                        }}>
                           <MapPin size={12} color="#667288" />
-                          <Typography variant="caption" color="text.secondary">{t.location}</Typography>
+                          <Typography variant="caption" sx={{
+                            color: "text.secondary"
+                          }}>{t.location}</Typography>
                         </Stack>
                       )}
                       {t.deadline && (
-                        <Stack direction="row" spacing={0.3} alignItems="center">
+                        <Stack direction="row" spacing={0.3} sx={{
+                          alignItems: "center"
+                        }}>
                           <Calendar size={12} color="#667288" />
-                          <Typography variant="caption" color="text.secondary">Frist: {t.deadline}</Typography>
+                          <Typography variant="caption" sx={{
+                            color: "text.secondary"
+                          }}>Frist: {t.deadline}</Typography>
                         </Stack>
                       )}
                     </Stack>

@@ -93,18 +93,44 @@ export default function SchwellenwertRechnerPage() {
 
           {/* Header */}
           <Box sx={{ mb: 4 }}>
-            <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 2 }}>
+            <Stack
+              direction="row"
+              spacing={1}
+              sx={{
+                alignItems: "center",
+                mb: 2
+              }}>
               <Calculator size={18} color="#e9644d" />
               <Link href="/tools" style={{ textDecoration: "none" }}>
-                <Typography fontSize="0.85rem" fontWeight={600} color="primary">
+                <Typography
+                  color="primary"
+                  sx={{
+                    fontSize: "0.85rem",
+                    fontWeight: 600
+                  }}>
                   Kostenlose Vergabe-Tools
                 </Typography>
               </Link>
             </Stack>
-            <Typography variant="h4" component="h1" fontWeight={800} sx={{ mb: 2, fontSize: { xs: "1.5rem", md: "2.25rem" }, letterSpacing: "-0.01em" }}>
+            <Typography
+              variant="h4"
+              component="h1"
+              sx={{
+                fontWeight: 800,
+                mb: 2,
+                fontSize: { xs: "1.5rem", md: "2.25rem" },
+                letterSpacing: "-0.01em"
+              }}>
               Schwellenwert-Rechner
             </Typography>
-            <Typography variant="body1" color="text.secondary" sx={{ maxWidth: "75ch", lineHeight: 1.8, fontSize: "1.1rem" }}>
+            <Typography
+              variant="body1"
+              sx={{
+                color: "text.secondary",
+                maxWidth: "75ch",
+                lineHeight: 1.8,
+                fontSize: "1.1rem"
+              }}>
                Geben Sie den Auftragswert ein und ordnen Sie ihn dem passenden Vergaberegelwerk zu: VgV, VOB/A, UVgO
                oder SektVO. Mit aktuellen EU-Schwellenwerten 2026–2027.
             </Typography>
@@ -114,7 +140,13 @@ export default function SchwellenwertRechnerPage() {
 
           {/* Erläuterung */}
           <Paper elevation={0} sx={{ mt: 5, p: { xs: 3, md: 4 }, border: 1, borderColor: "divider" }}>
-            <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 2 }}>
+            <Typography
+              variant="h6"
+              component="h2"
+              sx={{
+                fontWeight: 700,
+                mb: 2
+              }}>
               Wie funktionieren Schwellenwerte?
             </Typography>
             <Typography variant="body1" component="p" sx={{ mb: 2, lineHeight: 1.8, color: "text.secondary", maxWidth: "75ch" }}>
@@ -128,7 +160,15 @@ export default function SchwellenwertRechnerPage() {
               geltenden Werte (Stand: 2026–2027) beruhen auf den einschlägigen delegierten EU-Verordnungen.
             </Typography>
 
-            <Typography variant="h6" component="h3" fontWeight={700} sx={{ mt: 3, mb: 1.5, fontSize: "1.1rem" }}>
+            <Typography
+              variant="h6"
+              component="h3"
+              sx={{
+                fontWeight: 700,
+                mt: 3,
+                mb: 1.5,
+                fontSize: "1.1rem"
+              }}>
               Die wichtigsten Schwellenwerte im Überblick
             </Typography>
             <Box component="ul" sx={{ m: 0, pl: 2.5, color: "text.secondary" }}>
@@ -146,16 +186,30 @@ export default function SchwellenwertRechnerPage() {
           </Paper>
 
           <Paper elevation={0} sx={{ mt: 3, p: { xs: 3, md: 4 }, border: 1, borderColor: "divider" }}>
-            <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 2 }}>
+            <Typography
+              variant="h6"
+              component="h2"
+              sx={{
+                fontWeight: 700,
+                mb: 2
+              }}>
               Häufige Fragen zu Schwellenwerten
             </Typography>
             <Stack spacing={2.5}>
               {faqItems.map(({ question, answer }) => (
                 <Box key={question}>
-                  <Typography variant="subtitle1" component="h3" fontWeight={700}>
+                  <Typography variant="subtitle1" component="h3" sx={{
+                    fontWeight: 700
+                  }}>
                     {question}
                   </Typography>
-                  <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, lineHeight: 1.7 }}>
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      color: "text.secondary",
+                      mt: 0.5,
+                      lineHeight: 1.7
+                    }}>
                     {answer}
                   </Typography>
                 </Box>

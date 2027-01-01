@@ -134,14 +134,16 @@ export function AuthModal({ open, onClose, defaultTab = "login", onSuccess }: Au
       onClose={handleClose}
       maxWidth="xs"
       fullWidth
-      PaperProps={{
-        sx: {
-          borderRadius: 2,
-          border: "1px solid",
-          borderColor: "divider",
-          boxShadow: "none",
-          overflow: "hidden",
-        },
+      slotProps={{
+        paper: {
+          sx: {
+            borderRadius: 2,
+            border: "1px solid",
+            borderColor: "divider",
+            boxShadow: "none",
+            overflow: "hidden",
+          },
+        }
       }}
     >
       <Box sx={{ position: "relative" }}>
@@ -164,7 +166,13 @@ export function AuthModal({ open, onClose, defaultTab = "login", onSuccess }: Au
 
         {/* Header */}
         <Box sx={{ px: 4, pt: 4, pb: 1, textAlign: "center" }}>
-          <Typography variant="h5" fontWeight={700} sx={{ color: "text.primary", mb: 0.5 }}>
+          <Typography
+            variant="h5"
+            sx={{
+              fontWeight: 700,
+              color: "text.primary",
+              mb: 0.5
+            }}>
             {tab === "login" ? "Willkommen zurück" : "Konto erstellen"}
           </Typography>
           <Typography variant="body2" sx={{ color: "text.secondary" }}>
@@ -231,13 +239,6 @@ export function AuthModal({ open, onClose, defaultTab = "login", onSuccess }: Au
                 fullWidth
                 size="medium"
                 placeholder="Max Mustermann"
-                InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <Mail size={20} color="currentColor" />
-                    </InputAdornment>
-                  ),
-                }}
                 sx={{
                   "& .MuiOutlinedInput-root": {
                     bgcolor: "background.default",
@@ -246,6 +247,15 @@ export function AuthModal({ open, onClose, defaultTab = "login", onSuccess }: Au
                   "& .MuiInputLabel-root": {
                     fontSize: "1.05rem",
                   },
+                }}
+                slotProps={{
+                  input: {
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <Mail size={20} color="currentColor" />
+                      </InputAdornment>
+                    ),
+                  }
                 }}
               />
             )}
@@ -259,13 +269,6 @@ export function AuthModal({ open, onClose, defaultTab = "login", onSuccess }: Au
               fullWidth
               size="medium"
               placeholder="name@firma.de"
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <Mail size={20} color="currentColor" />
-                  </InputAdornment>
-                ),
-              }}
               sx={{
                 "& .MuiOutlinedInput-root": {
                   bgcolor: "background.default",
@@ -274,6 +277,15 @@ export function AuthModal({ open, onClose, defaultTab = "login", onSuccess }: Au
                 "& .MuiInputLabel-root": {
                   fontSize: "1.05rem",
                 },
+              }}
+              slotProps={{
+                input: {
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <Mail size={20} color="currentColor" />
+                    </InputAdornment>
+                  ),
+                }
               }}
             />
 
@@ -286,26 +298,6 @@ export function AuthModal({ open, onClose, defaultTab = "login", onSuccess }: Au
               fullWidth
               size="medium"
               placeholder="••••••••"
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <Lock size={20} color="currentColor" />
-                  </InputAdornment>
-                ),
-                endAdornment: (
-                  <InputAdornment position="end">
-                    <IconButton
-                      onClick={() => setShowPassword((p) => !p)}
-                      edge="end"
-                      size="small"
-                      aria-label={showPassword ? "Passwort verbergen" : "Passwort anzeigen"}
-                      sx={{ color: "text.secondary" }}
-                    >
-                      {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
-                    </IconButton>
-                  </InputAdornment>
-                ),
-              }}
               sx={{
                 "& .MuiOutlinedInput-root": {
                   bgcolor: "background.default",
@@ -314,6 +306,28 @@ export function AuthModal({ open, onClose, defaultTab = "login", onSuccess }: Au
                 "& .MuiInputLabel-root": {
                   fontSize: "1.05rem",
                 },
+              }}
+              slotProps={{
+                input: {
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <Lock size={20} color="currentColor" />
+                    </InputAdornment>
+                  ),
+                  endAdornment: (
+                    <InputAdornment position="end">
+                      <IconButton
+                        onClick={() => setShowPassword((p) => !p)}
+                        edge="end"
+                        size="small"
+                        aria-label={showPassword ? "Passwort verbergen" : "Passwort anzeigen"}
+                        sx={{ color: "text.secondary" }}
+                      >
+                        {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                      </IconButton>
+                    </InputAdornment>
+                  ),
+                }
               }}
             />
 

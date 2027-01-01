@@ -219,7 +219,14 @@ export function SmallVendorDeepDive({ tenderId, initial }: SmallVendorDeepDivePr
         borderColor: "divider",
       }}
     >
-      <Stack direction="row" spacing={1.25} alignItems="center" sx={{ mb: 1.25, flexWrap: "wrap" }}>
+      <Stack
+        direction="row"
+        spacing={1.25}
+        sx={{
+          alignItems: "center",
+          mb: 1.25,
+          flexWrap: "wrap"
+        }}>
         <Typography
           id="deepdive-heading"
           component="h2"
@@ -271,7 +278,9 @@ export function SmallVendorDeepDive({ tenderId, initial }: SmallVendorDeepDivePr
       )}
 
       {isActive && (
-        <Stack direction="row" spacing={1.25} alignItems="center">
+        <Stack direction="row" spacing={1.25} sx={{
+          alignItems: "center"
+        }}>
           <CircularProgress size={18} color="info" />
           <Typography sx={{ color: "text.secondary", lineHeight: 1.55 }}>
             Dokumente werden geladen und von Tenderhunter ausgewertet … Dies kann 1–3 Minuten dauern.
@@ -383,10 +392,13 @@ export function SmallVendorDeepDive({ tenderId, initial }: SmallVendorDeepDivePr
           <Stack
             direction={{ xs: "column", sm: "row" }}
             spacing={1}
-            alignItems={{ sm: "center" }}
-            justifyContent="space-between"
-            sx={{ borderTop: 1, borderColor: "divider", pt: 1.5 }}
-          >
+            sx={{
+              alignItems: { sm: "center" },
+              justifyContent: "space-between",
+              borderTop: 1,
+              borderColor: "divider",
+              pt: 1.5
+            }}>
             <Typography variant="caption" sx={{ color: "text.secondary" }}>
               {[
                 view.model ?? "",

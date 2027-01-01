@@ -41,21 +41,34 @@ export function SiteFooter({ containerMaxWidth = "lg" }: { containerMaxWidth?: s
       <Stack
           direction={{ xs: "column", md: "row" }}
           spacing={{ xs: 3, md: 5 }}
-          flexWrap="wrap"
           useFlexGap
+          sx={{
+            flexWrap: "wrap"
+          }}
         >
           <Box sx={{ minWidth: 200, flex: 1 }}>
             <Link href="/" aria-label="Tenderhunter Startseite" className="public-footer-brand-link">
               <BrandLockup size={32} labelSize={18} gap={8} />
             </Link>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5, maxWidth: "28ch" }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                mt: 1.5,
+                maxWidth: "28ch"
+              }}>
               Öffentliche Aufträge. Früh erkannt. Klar bewertet.
             </Typography>
           </Box>
 
           {/* Categories */}
           <Box sx={{ minWidth: 200, flex: 1 }}>
-            <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1.5 }}>
+            <Typography
+              variant="subtitle2"
+              sx={{
+                fontWeight: 700,
+                mb: 1.5
+              }}>
               Ausschreibungen nach Kategorie
             </Typography>
             <Stack spacing={0.5}>
@@ -69,7 +82,12 @@ export function SiteFooter({ containerMaxWidth = "lg" }: { containerMaxWidth?: s
 
           {/* Regions */}
           <Box sx={{ minWidth: 200, flex: 1 }}>
-            <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1.5 }}>
+            <Typography
+              variant="subtitle2"
+              sx={{
+                fontWeight: 700,
+                mb: 1.5
+              }}>
               Ausschreibungen nach Region
             </Typography>
             <Stack spacing={0.5}>
@@ -83,7 +101,12 @@ export function SiteFooter({ containerMaxWidth = "lg" }: { containerMaxWidth?: s
 
           {/* Portals + Info */}
           <Box sx={{ minWidth: 200, flex: 1 }}>
-            <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1.5 }}>
+            <Typography
+              variant="subtitle2"
+              sx={{
+                fontWeight: 700,
+                mb: 1.5
+              }}>
               Vergabeportale
             </Typography>
             <Stack spacing={0.5}>
@@ -94,7 +117,13 @@ export function SiteFooter({ containerMaxWidth = "lg" }: { containerMaxWidth?: s
               ))}
             </Stack>
 
-            <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1.5, mt: 2.5 }}>
+            <Typography
+              variant="subtitle2"
+              sx={{
+                fontWeight: 700,
+                mb: 1.5,
+                mt: 2.5
+              }}>
               Informationen
             </Typography>
             <Stack spacing={0.5}>
@@ -117,7 +146,13 @@ export function SiteFooter({ containerMaxWidth = "lg" }: { containerMaxWidth?: s
           </Box>
         </Stack>
 
-        <Typography variant="caption" color="text.secondary" sx={{ mt: 4, display: "block" }}>
+        <Typography
+          variant="caption"
+          sx={{
+            color: "text.secondary",
+            mt: 4,
+            display: "block"
+          }}>
           © {new Date().getFullYear()} Tenderhunter – KI-gestützte Ausschreibungssuche für Deutschland
         </Typography>
       </Container>

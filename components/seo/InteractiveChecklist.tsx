@@ -38,14 +38,26 @@ export default function InteractiveChecklist({ title, items }: InteractiveCheckl
 
   return (
     <Box>
-      <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 1.5 }}>
-        <Stack direction="row" alignItems="center" spacing={1}>
+      <Stack
+        direction="row"
+        sx={{
+          alignItems: "center",
+          justifyContent: "space-between",
+          mb: 1.5
+        }}>
+        <Stack direction="row" spacing={1} sx={{
+          alignItems: "center"
+        }}>
           <ListChecks size={20} color="#e9644d" />
-          <Typography variant="h6" component="h2" fontWeight={700}>
+          <Typography variant="h6" component="h2" sx={{
+            fontWeight: 700
+          }}>
             {title}
           </Typography>
         </Stack>
-        <Stack direction="row" spacing={1} alignItems="center">
+        <Stack direction="row" spacing={1} sx={{
+          alignItems: "center"
+        }}>
           <Chip
             size="small"
             label={`${checked.size}/${items.length}`}
@@ -91,17 +103,16 @@ export default function InteractiveChecklist({ title, items }: InteractiveCheckl
               key={i}
               direction="row"
               spacing={1.5}
-              alignItems="flex-start"
               onClick={() => toggle(i)}
               sx={{
+                alignItems: "flex-start",
                 cursor: "pointer",
                 py: 1,
                 px: 1.5,
                 borderRadius: 1,
                 transition: "background 0.15s",
-                "&:hover": { bgcolor: "action.hover" },
-              }}
-            >
+                "&:hover": { bgcolor: "action.hover" }
+              }}>
               {isChecked ? (
                 <CheckCircle2 size={20} color="#2e7d32" style={{ flexShrink: 0, marginTop: 2 }} />
               ) : (
@@ -125,7 +136,12 @@ export default function InteractiveChecklist({ title, items }: InteractiveCheckl
 
       {allDone && (
         <Box sx={{ mt: 2, p: 1.5, bgcolor: "success.50", borderRadius: 1, textAlign: "center" }}>
-          <Typography variant="body2" color="success.main" fontWeight={600}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "success.main",
+              fontWeight: 600
+            }}>
             Alle Punkte erledigt!
           </Typography>
         </Box>

@@ -116,14 +116,34 @@ function SummaryTile({ label, value, detail }: { label: string; value: string | 
         p: 2.5,
       }}
     >
-      <Typography variant="caption" fontWeight={600} textTransform="uppercase" letterSpacing="0.05em" color="text.secondary">
+      <Typography
+        variant="caption"
+        sx={{
+          fontWeight: 600,
+          textTransform: "uppercase",
+          letterSpacing: "0.05em",
+          color: "text.secondary"
+        }}>
         {label}
       </Typography>
-      <Typography variant="h3" component="p" fontWeight={700} sx={{ mt: 1, lineHeight: 1 }} fontFamily="monospace">
+      <Typography
+        variant="h3"
+        component="p"
+        sx={{
+          fontWeight: 700,
+          fontFamily: "monospace",
+          mt: 1,
+          lineHeight: 1
+        }}>
         {value}
       </Typography>
       {detail ? (
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            mt: 1
+          }}>
           {detail}
         </Typography>
       ) : null}
@@ -151,14 +171,26 @@ function TrackedTenderCard({ item, onOpen }: { item: TrackedTenderItem; onOpen: 
       <CardContent sx={{ p: 2.5 }}>
         <Box sx={{ display: "flex", flexDirection: { xs: "column", lg: "row" }, gap: 2.5, alignItems: { lg: "flex-start" }, justifyContent: "space-between" }}>
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Stack direction="row" flexWrap="wrap" gap={1}>
+            <Stack
+              direction="row"
+              sx={{
+                flexWrap: "wrap",
+                gap: 1
+              }}>
               <StatusBadge status={item.status} />
               <Chip label={item.companyName} variant="outlined" size="small" />
               <Chip label={item.source} variant="outlined" size="small" />
               {item.killSwitch ? <Chip label="Stopp-Signal" color="error" variant="filled" size="small" /> : null}
             </Stack>
 
-            <Typography variant="h6" component="p" fontWeight={600} sx={{ mt: 1.5, lineHeight: 1.3 }}>
+            <Typography
+              variant="h6"
+              component="p"
+              sx={{
+                fontWeight: 600,
+                mt: 1.5,
+                lineHeight: 1.3
+              }}>
               {item.title}
             </Typography>
 
@@ -170,10 +202,23 @@ function TrackedTenderCard({ item, onOpen }: { item: TrackedTenderItem; onOpen: 
               </Grid>
               <Grid size={{ xs: 6, xl: 3 }}>
                 <Box sx={{ bgcolor: "action.hover", borderRadius: 2, px: 1.5, py: 1 }}>
-                  <Typography variant="caption" fontWeight={600} textTransform="uppercase" letterSpacing="0.05em" color="text.secondary">
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      fontWeight: 600,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.05em",
+                      color: "text.secondary"
+                    }}>
                     Gewinnchance
                   </Typography>
-                  <Typography variant="body2" fontWeight={600} sx={{ mt: 0.25 }} fontFamily="monospace">
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      fontWeight: 600,
+                      fontFamily: "monospace",
+                      mt: 0.25
+                    }}>
                     {item.winProbability}%
                   </Typography>
                   <LinearProgress
@@ -186,27 +231,57 @@ function TrackedTenderCard({ item, onOpen }: { item: TrackedTenderItem; onOpen: 
               </Grid>
               <Grid size={{ xs: 6, xl: 3 }}>
                 <Box sx={{ bgcolor: "action.hover", borderRadius: 2, px: 1.5, py: 1 }}>
-                  <Typography variant="caption" fontWeight={600} textTransform="uppercase" letterSpacing="0.05em" color="text.secondary">
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      fontWeight: 600,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.05em",
+                      color: "text.secondary"
+                    }}>
                     Verantwortlich
                   </Typography>
-                  <Typography variant="body2" fontWeight={600} sx={{ mt: 0.25 }}>
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      fontWeight: 600,
+                      mt: 0.25
+                    }}>
                     {item.owner || "Noch offen"}
                   </Typography>
                 </Box>
               </Grid>
               <Grid size={{ xs: 6, xl: 3 }}>
                 <Box sx={{ bgcolor: "action.hover", borderRadius: 2, px: 1.5, py: 1 }}>
-                  <Typography variant="caption" fontWeight={600} textTransform="uppercase" letterSpacing="0.05em" color="text.secondary">
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      fontWeight: 600,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.05em",
+                      color: "text.secondary"
+                    }}>
                     Frist
                   </Typography>
-                  <Typography variant="body2" fontWeight={600} sx={{ mt: 0.25 }}>
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      fontWeight: 600,
+                      mt: 0.25
+                    }}>
                     {formatDeadlineDE(item.deadlineAt)}
                   </Typography>
                 </Box>
               </Grid>
             </Grid>
 
-            <Stack direction="row" flexWrap="wrap" gap={2} sx={{ mt: 2 }}>
+            <Stack
+              direction="row"
+              sx={{
+                flexWrap: "wrap",
+                gap: 2,
+                mt: 2
+              }}>
               <Box
                 sx={{
                   display: "inline-flex",
@@ -216,13 +291,17 @@ function TrackedTenderCard({ item, onOpen }: { item: TrackedTenderItem; onOpen: 
                 }}
               >
                 <CalendarClock size={16} />
-                <Typography variant="body2" color="inherit">
+                <Typography variant="body2" sx={{
+                  color: "inherit"
+                }}>
                   {deadlineHint ?? "Noch keine Frist gesetzt"}
                 </Typography>
               </Box>
               <Box sx={{ display: "inline-flex", alignItems: "center", gap: 1, color: "text.secondary" }}>
                 <UserRound size={16} />
-                <Typography variant="body2" color="inherit">
+                <Typography variant="body2" sx={{
+                  color: "inherit"
+                }}>
                   {item.owner || "Verantwortlich definieren"}
                 </Typography>
               </Box>
@@ -230,16 +309,15 @@ function TrackedTenderCard({ item, onOpen }: { item: TrackedTenderItem; onOpen: 
 
             <Typography
               variant="body2"
-              color="text.secondary"
               sx={{
+                color: "text.secondary",
                 mt: 2,
                 lineHeight: 1.6,
                 overflow: "hidden",
                 display: "-webkit-box",
                 WebkitLineClamp: 3,
-                WebkitBoxOrient: "vertical",
-              }}
-            >
+                WebkitBoxOrient: "vertical"
+              }}>
               {item.notes.trim() || item.explanation || "Noch keine internen Notizen. Im Detail können Sie direkt den nächsten Bearbeitungsschritt dokumentieren."}
             </Typography>
           </Box>
@@ -404,13 +482,33 @@ export function TrackedTendersSection() {
         <Stack spacing={1.5}>
           <Box sx={{ display: "flex", alignItems: { xs: "flex-start", lg: "flex-end" }, justifyContent: "space-between", gap: 2, flexDirection: { xs: "column", lg: "row" } }}>
             <Box>
-              <Typography variant="caption" fontWeight={600} textTransform="uppercase" letterSpacing="0.05em" color="text.secondary">
+              <Typography
+                variant="caption"
+                sx={{
+                  fontWeight: 600,
+                  textTransform: "uppercase",
+                  letterSpacing: "0.05em",
+                  color: "text.secondary"
+                }}>
                 Arbeitsansicht
               </Typography>
-              <Typography variant="h4" component="h2" fontWeight={700} sx={{ mt: 1 }}>
+              <Typography
+                variant="h4"
+                component="h2"
+                sx={{
+                  fontWeight: 700,
+                  mt: 1
+                }}>
                 Verfolgte Ausschreibungen
               </Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mt: 1, maxWidth: 800, lineHeight: 1.6 }}>
+              <Typography
+                variant="body2"
+                sx={{
+                  color: "text.secondary",
+                  mt: 1,
+                  maxWidth: 800,
+                  lineHeight: 1.6
+                }}>
                 Diese Ansicht unterstützt die tägliche Bearbeitung: aktive Fälle zuerst, klare Fristen, klare Verantwortung und schnelle nächste Schritte im Detailbereich.
               </Typography>
             </Box>
@@ -528,10 +626,14 @@ export function TrackedTendersSection() {
                 <Stack spacing={1.5}>
                   <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 2 }}>
                     <Box>
-                      <Typography variant="h6" component="p" fontWeight={600}>
+                      <Typography variant="h6" component="p" sx={{
+                        fontWeight: 600
+                      }}>
                         {group.label}
                       </Typography>
-                      <Typography variant="body2" color="text.secondary">
+                      <Typography variant="body2" sx={{
+                        color: "text.secondary"
+                      }}>
                         {group.items.length} Ausschreibungen
                       </Typography>
                     </Box>

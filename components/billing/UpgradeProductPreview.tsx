@@ -25,9 +25,12 @@ export function UpgradeProductPreview() {
         <Typography
           component="h2"
           variant="h5"
-          fontWeight={700}
-          sx={{ mt: 0.6, fontSize: { xs: "1.15rem", sm: "1.35rem" }, letterSpacing: "-0.02em" }}
-        >
+          sx={{
+            fontWeight: 700,
+            mt: 0.6,
+            fontSize: { xs: "1.15rem", sm: "1.35rem" },
+            letterSpacing: "-0.02em"
+          }}>
           Gebäudereinigung für öffentliche Einrichtungen
         </Typography>
       </Box>
@@ -39,7 +42,9 @@ export function UpgradeProductPreview() {
           bgcolor: "background.default",
         }}
       >
-        <Stack direction={{ xs: "column", sm: "row" }} spacing={{ xs: 3, sm: 4 }} alignItems={{ sm: "center" }}>
+        <Stack direction={{ xs: "column", sm: "row" }} spacing={{ xs: 3, sm: 4 }} sx={{
+          alignItems: { sm: "center" }
+        }}>
           <Box
             sx={{
               flexShrink: 0,
@@ -68,7 +73,13 @@ export function UpgradeProductPreview() {
             >
               Fit-Score
             </Typography>
-            <Stack direction="row" alignItems="baseline" spacing={1} sx={{ mt: 0.45 }}>
+            <Stack
+              direction="row"
+              spacing={1}
+              sx={{
+                alignItems: "baseline",
+                mt: 0.45
+              }}>
               <Typography
                 component="div"
                 sx={{
@@ -82,11 +93,23 @@ export function UpgradeProductPreview() {
               >
                 82
               </Typography>
-              <Typography variant="body2" color="text.secondary" fontWeight={700}>
+              <Typography
+                variant="body2"
+                sx={{
+                  color: "text.secondary",
+                  fontWeight: 700
+                }}>
                 / 100
               </Typography>
             </Stack>
-            <Typography variant="body1" fontWeight={700} sx={{ mt: 1, lineHeight: 1.35, color: "success.main" }}>
+            <Typography
+              variant="body1"
+              sx={{
+                fontWeight: 700,
+                mt: 1,
+                lineHeight: 1.35,
+                color: "success.main"
+              }}>
               Stark
             </Typography>
           </Box>
@@ -100,12 +123,21 @@ export function UpgradeProductPreview() {
         </Stack>
 
         <Box sx={{ mt: { xs: 2.5, sm: 3 }, pt: { xs: 2, sm: 2.25 }, borderTop: "1px solid", borderColor: "divider" }}>
-          <Stack direction="row" spacing={1} alignItems="center">
-            <Typography variant="body2" fontWeight={800}>
+          <Stack direction="row" spacing={1} sx={{
+            alignItems: "center"
+          }}>
+            <Typography variant="body2" sx={{
+              fontWeight: 800
+            }}>
               Nächster Schritt
             </Typography>
             <ArrowRight size={16} style={{ color: "var(--mui-palette-primary-main)" }} aria-hidden="true" />
-            <Typography variant="body2" fontWeight={700} sx={{ color: "primary.main" }}>
+            <Typography
+              variant="body2"
+              sx={{
+                fontWeight: 700,
+                color: "primary.main"
+              }}>
               Zertifizierung klären
             </Typography>
           </Stack>
@@ -129,7 +161,14 @@ function Insight({
   const isSuccess = tone === "success";
 
   return (
-    <Stack direction="row" spacing={1.25} alignItems="flex-start" sx={{ flex: 1, minWidth: 0 }}>
+    <Stack
+      direction="row"
+      spacing={1.25}
+      sx={{
+        alignItems: "flex-start",
+        flex: 1,
+        minWidth: 0
+      }}>
       <Box
         sx={{
           width: 32,
@@ -145,10 +184,22 @@ function Insight({
         {icon}
       </Box>
       <Box sx={{ minWidth: 0 }}>
-        <Typography variant="body2" fontWeight={700} sx={{ lineHeight: 1.35 }}>
+        <Typography
+          variant="body2"
+          sx={{
+            fontWeight: 700,
+            lineHeight: 1.35
+          }}>
           {title}
         </Typography>
-        <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.25, lineHeight: 1.4 }}>
+        <Typography
+          variant="caption"
+          sx={{
+            color: "text.secondary",
+            display: "block",
+            mt: 0.25,
+            lineHeight: 1.4
+          }}>
           {detail}
         </Typography>
       </Box>

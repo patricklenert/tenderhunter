@@ -850,7 +850,14 @@ export default async function TenderDetailPage({ params }: PageProps) {
             }}
           >
             <Box sx={{ minWidth: 0 }}>
-              <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mb: 2 }}>
+              <Stack
+                direction="row"
+                spacing={1}
+                useFlexGap
+                sx={{
+                  flexWrap: "wrap",
+                  mb: 2
+                }}>
                 <Chip
                   label={categoryLabel}
                   size="small"
@@ -898,25 +905,65 @@ export default async function TenderDetailPage({ params }: PageProps) {
                 {title}
               </Typography>
 
-              <Stack direction="row" spacing={{ xs: 1.25, sm: 2 }} flexWrap="wrap" useFlexGap sx={{ mt: 2.25 }}>
+              <Stack
+                direction="row"
+                spacing={{ xs: 1.25, sm: 2 }}
+                useFlexGap
+                sx={{
+                  flexWrap: "wrap",
+                  mt: 2.25
+                }}>
                 {client && (
-                  <Stack direction="row" spacing={0.65} alignItems="center" sx={{ minWidth: 0 }}>
+                  <Stack
+                    direction="row"
+                    spacing={0.65}
+                    sx={{
+                      alignItems: "center",
+                      minWidth: 0
+                    }}>
                     <Building2 size={16} color="var(--color-text-secondary)" aria-hidden="true" />
-                    <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 600, overflowWrap: "anywhere" }}>
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        color: "text.secondary",
+                        fontWeight: 600,
+                        overflowWrap: "anywhere"
+                      }}>
                       {client}
                     </Typography>
                   </Stack>
                 )}
-                <Stack direction="row" spacing={0.65} alignItems="center" sx={{ minWidth: 0 }}>
+                <Stack
+                  direction="row"
+                  spacing={0.65}
+                  sx={{
+                    alignItems: "center",
+                    minWidth: 0
+                  }}>
                   <MapPin size={16} color="var(--color-text-secondary)" aria-hidden="true" />
-                  <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 600, overflowWrap: "anywhere" }}>
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      color: "text.secondary",
+                      fontWeight: 600,
+                      overflowWrap: "anywhere"
+                    }}>
                     {displayLocation}
                   </Typography>
                 </Stack>
                 {deadline && (
-                  <Stack direction="row" spacing={0.65} alignItems="center">
+                  <Stack direction="row" spacing={0.65} sx={{
+                    alignItems: "center"
+                  }}>
                     <Calendar size={16} color="var(--color-status-warning)" aria-hidden="true" />
-                    <Typography component="time" dateTime={deadlineISO ?? undefined} variant="body2" color="warning.dark" sx={{ fontWeight: 700 }}>
+                    <Typography
+                      component="time"
+                      dateTime={deadlineISO ?? undefined}
+                      variant="body2"
+                      sx={{
+                        color: "warning.dark",
+                        fontWeight: 700
+                      }}>
                       Frist: {deadline}
                     </Typography>
                   </Stack>
@@ -965,10 +1012,24 @@ export default async function TenderDetailPage({ params }: PageProps) {
               >
                 <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1.1fr 1fr 1.25fr" }, gap: { xs: 1.5, sm: 2 } }}>
                   <Box>
-                     <Typography id="analyse-status-heading" variant="caption" color="text.secondary" sx={{ fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em" }}>
+                     <Typography
+                       id="analyse-status-heading"
+                       variant="caption"
+                       sx={{
+                         color: "text.secondary",
+                         fontWeight: 700,
+                         textTransform: "uppercase",
+                         letterSpacing: "0.06em"
+                       }}>
                       Analyse
                     </Typography>
-                    <Stack direction="row" spacing={0.75} alignItems="center" sx={{ mt: 0.35 }}>
+                    <Stack
+                      direction="row"
+                      spacing={0.75}
+                      sx={{
+                        alignItems: "center",
+                        mt: 0.35
+                      }}>
                        <Box component="span" sx={{ display: "inline-flex", color: readinessTone.text }}>
                          {readinessStatus === "ready" ? <CheckCircle2 size={17} aria-hidden="true" /> : <AlertCircle size={17} aria-hidden="true" />}
                        </Box>
@@ -978,18 +1039,34 @@ export default async function TenderDetailPage({ params }: PageProps) {
                     </Stack>
                   </Box>
                   <Box>
-                     <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em" }}>
+                     <Typography
+                       variant="caption"
+                       sx={{
+                         color: "text.secondary",
+                         fontWeight: 700,
+                         textTransform: "uppercase",
+                         letterSpacing: "0.06em"
+                       }}>
                       Dokumente
                     </Typography>
                      <Typography sx={{ mt: 0.35, color: "text.primary", fontSize: "0.9375rem", fontWeight: 700 }}>
                       {documentAnalysis.coverage.parsed}/{documentAnalysis.coverage.discovered} analysiert
                     </Typography>
-                     <Typography variant="caption" color="text.secondary">
+                     <Typography variant="caption" sx={{
+                       color: "text.secondary"
+                     }}>
                       {downloadedResources}/{downloadableResources.length} geladen, {coverageStatusLabel[resourceCoverageStatus] ?? "unbekannt"}
                     </Typography>
                   </Box>
                   <Box>
-                     <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em" }}>
+                     <Typography
+                       variant="caption"
+                       sx={{
+                         color: "text.secondary",
+                         fontWeight: 700,
+                         textTransform: "uppercase",
+                         letterSpacing: "0.06em"
+                       }}>
                       Fehlende Unterlagen
                     </Typography>
                      <Typography sx={{ mt: 0.35, color: "text.primary", fontSize: "0.9375rem", fontWeight: 700, lineHeight: 1.4 }}>
@@ -1007,7 +1084,13 @@ export default async function TenderDetailPage({ params }: PageProps) {
                     {documentAnalysis.evidence.length > 0 && (
                       <Stack spacing={0.5} sx={{ mt: tender.readinessReason && readinessStatus !== "ready" ? 1 : 0 }}>
                         {documentAnalysis.evidence.slice(0, 4).map((evidence) => (
-                           <Typography key={`${evidence.field}-${evidence.documentId}`} variant="caption" color="text.secondary" sx={{ lineHeight: 1.5 }}>
+                           <Typography
+                             key={`${evidence.field}-${evidence.documentId}`}
+                             variant="caption"
+                             sx={{
+                               color: "text.secondary",
+                               lineHeight: 1.5
+                             }}>
                             Beleg {documentAnalysisFieldLabel(evidence.field)}: „{evidence.quote}&quot;{evidence.page ? ` (Seite ${evidence.page})` : ""}
                           </Typography>
                         ))}
@@ -1036,21 +1119,62 @@ export default async function TenderDetailPage({ params }: PageProps) {
                 bgcolor: "background.paper",
               }}
             >
-               <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 700, letterSpacing: "0.08em" }}>
+               <Typography
+                 variant="overline"
+                 sx={{
+                   color: "text.secondary",
+                   fontWeight: 700,
+                   letterSpacing: "0.08em"
+                 }}>
                 Entscheidungsübersicht
               </Typography>
-              <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 1, mb: 1 }}>
+              <Stack
+                direction="row"
+                spacing={1}
+                sx={{
+                  alignItems: "center",
+                  mt: 1,
+                  mb: 1
+                }}>
                  <Briefcase size={14} color="var(--color-text-secondary)" aria-hidden="true" />
-                 <Typography id="vergabedetails-heading" component="span" variant="caption" color="text.secondary" sx={{ fontWeight: 500, fontSize: "0.75rem", lineHeight: 1.4 }}>
+                 <Typography
+                   id="vergabedetails-heading"
+                   component="span"
+                   variant="caption"
+                   sx={{
+                     color: "text.secondary",
+                     fontWeight: 500,
+                     fontSize: "0.75rem",
+                     lineHeight: 1.4
+                   }}>
                   Quelle:
                 </Typography>
-                 <Typography component="span" variant="caption" color="text.secondary" sx={{ fontWeight: 500, fontSize: "0.75rem", lineHeight: 1.4 }}>
+                 <Typography
+                   component="span"
+                   variant="caption"
+                   sx={{
+                     color: "text.secondary",
+                     fontWeight: 500,
+                     fontSize: "0.75rem",
+                     lineHeight: 1.4
+                   }}>
                   {tender.source}
                 </Typography>
               </Stack>
 
                <Box sx={{ px: 1.5, py: 1, borderRadius: 1, bgcolor: deadline ? "warning.light" : "info.light" }}>
-                 <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 1, fontWeight: 700, fontSize: "0.6875rem", lineHeight: 1.2, textTransform: "uppercase", letterSpacing: "0.06em" }}>
+                 <Typography
+                   variant="caption"
+                   sx={{
+                     color: "text.secondary",
+                     display: "block",
+                     mb: 1,
+                     fontWeight: 700,
+                     fontSize: "0.6875rem",
+                     lineHeight: 1.2,
+                     textTransform: "uppercase",
+                     letterSpacing: "0.06em"
+                   }}>
                   Angebotsfrist
                 </Typography>
                 <Typography
@@ -1063,19 +1187,45 @@ export default async function TenderDetailPage({ params }: PageProps) {
               </Box>
 
                <Stack divider={<Divider flexItem sx={{ borderColor: "divider" }} />} sx={{ mt: 1.5 }}>
-                <Stack direction="row" spacing={1} alignItems="flex-start" sx={{ py: 1 }}>
+                <Stack
+                  direction="row"
+                  spacing={1}
+                  sx={{
+                    alignItems: "flex-start",
+                    py: 1
+                  }}>
                    <FileText size={17} color="var(--color-text-secondary)" aria-hidden="true" />
                   <Box sx={{ minWidth: 0 }}>
-                   <Typography variant="caption" color="text.secondary" sx={{ display: "block", fontSize: "0.6875rem", lineHeight: 1.3 }}>Vergabeart</Typography>
+                   <Typography
+                     variant="caption"
+                     sx={{
+                       color: "text.secondary",
+                       display: "block",
+                       fontSize: "0.6875rem",
+                       lineHeight: 1.3
+                     }}>Vergabeart</Typography>
                    <Typography variant="body2" sx={{ display: "block", mt: 1, color: "text.primary", fontWeight: 700, lineHeight: 1.4, overflowWrap: "anywhere" }}>
                       {procedure || "Nicht angegeben"}
                     </Typography>
                   </Box>
                 </Stack>
-                <Stack direction="row" spacing={1} alignItems="flex-start" sx={{ py: 1 }}>
+                <Stack
+                  direction="row"
+                  spacing={1}
+                  sx={{
+                    alignItems: "flex-start",
+                    py: 1
+                  }}>
                    <Calendar size={17} color="var(--color-text-secondary)" aria-hidden="true" />
                   <Box sx={{ minWidth: 0 }}>
-                   <Typography variant="caption" color="text.secondary" sx={{ display: "block", fontSize: "0.6875rem", lineHeight: 1.3 }}>Veröffentlicht</Typography>
+                   <Typography
+                     variant="caption"
+                     sx={{
+                       color: "text.secondary",
+                       display: "block",
+                       fontSize: "0.6875rem",
+                       lineHeight: 1.3
+                     }}>Veröffentlicht</Typography>
                    <Typography component={publishedAt ? "time" : "span"} dateTime={publishedAtISO ?? undefined} variant="body2" sx={{ display: "block", mt: 1, color: "text.primary", fontWeight: 700, lineHeight: 1.4, overflowWrap: "anywhere" }}>
                       {publishedAt ?? "Nicht angegeben"}
                     </Typography>
@@ -1117,7 +1267,13 @@ export default async function TenderDetailPage({ params }: PageProps) {
                     Nächster Schritt: {commercialBrief.nextAction}
                   </Typography>
                   {commercialBrief.unknowns.length > 0 && (
-                     <Typography variant="body2" color="text.secondary" sx={{ mt: 1, lineHeight: 1.5 }}>
+                     <Typography
+                       variant="body2"
+                       sx={{
+                         color: "text.secondary",
+                         mt: 1,
+                         lineHeight: 1.5
+                       }}>
                       Offen: {commercialBrief.unknowns.join(" ")}
                     </Typography>
                   )}
@@ -1166,10 +1322,22 @@ export default async function TenderDetailPage({ params }: PageProps) {
                     }}
                   >
                     {keyFacts.map(({ label, value, Icon }) => (
-                      <Stack key={label} direction="row" spacing={1} alignItems="flex-start" sx={{ minWidth: 0 }}>
+                      <Stack
+                        key={label}
+                        direction="row"
+                        spacing={1}
+                        sx={{
+                          alignItems: "flex-start",
+                          minWidth: 0
+                        }}>
                          <Icon size={17} color="var(--color-text-secondary)" aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
                         <Box sx={{ minWidth: 0 }}>
-                           <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>{label}</Typography>
+                           <Typography
+                             variant="caption"
+                             sx={{
+                               color: "text.secondary",
+                               display: "block"
+                             }}>{label}</Typography>
                            <Typography sx={{ color: "text.primary", fontSize: "0.9375rem", fontWeight: 700, lineHeight: 1.45, overflowWrap: "anywhere" }}>
                             {value}
                           </Typography>
@@ -1219,7 +1387,13 @@ export default async function TenderDetailPage({ params }: PageProps) {
                          <Typography component="h3" sx={{ color: "text.primary", fontSize: "1rem", fontWeight: 700, mb: 1 }}>
                           Kontakt / Vergabestelle
                         </Typography>
-                         <Typography color="text.secondary" sx={{ fontSize: "0.9375rem", lineHeight: 1.6, whiteSpace: "pre-line" }}>
+                         <Typography
+                           sx={{
+                             color: "text.secondary",
+                             fontSize: "0.9375rem",
+                             lineHeight: 1.6,
+                             whiteSpace: "pre-line"
+                           }}>
                           {contactInfo}
                         </Typography>
                       </Box>
@@ -1265,7 +1439,9 @@ export default async function TenderDetailPage({ params }: PageProps) {
                           <Typography variant="body2" sx={{ fontWeight: 700 }}>
                             {resource.label || resource.filename || resource.url}
                           </Typography>
-                          <Typography variant="caption" color="text.secondary">
+                          <Typography variant="caption" sx={{
+                            color: "text.secondary"
+                          }}>
                             {[...resource.roles.map((role) => ROLE_LABELS_DE[role] ?? role), resourceStatusLabel[resource.status] ?? resource.status].filter(Boolean).join(" · ")}
                           </Typography>
                         </Box>
@@ -1284,27 +1460,54 @@ export default async function TenderDetailPage({ params }: PageProps) {
                     {similarTenders.map((similarTender) => (
                       <Link key={similarTender.id} href={`/ausschreibung/${similarTender.id}/${similarTender.slug}`} style={{ color: "inherit", textDecoration: "none" }}>
                          <Box sx={{ height: "100%", p: { xs: 1.5, sm: 2 }, borderRadius: 2, bgcolor: "background.paper", border: 1, borderColor: "divider", transition: "background-color 180ms ease-out", "&:hover": { bgcolor: "var(--color-surface-strong)" } }}>
-                           <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>{similarTender.category}</Typography>
+                           <Typography
+                             variant="caption"
+                             sx={{
+                               color: "text.secondary",
+                               fontWeight: 700
+                             }}>{similarTender.category}</Typography>
                            <Typography component="h3" sx={{ mt: 0.4, color: "text.primary", fontSize: "0.9375rem", fontWeight: 700, lineHeight: 1.4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
                             {similarTender.title}
                           </Typography>
-                          <Stack direction="row" spacing={1.25} flexWrap="wrap" useFlexGap sx={{ mt: 1.25 }}>
+                          <Stack
+                            direction="row"
+                            spacing={1.25}
+                            useFlexGap
+                            sx={{
+                              flexWrap: "wrap",
+                              mt: 1.25
+                            }}>
                             {similarTender.client && (
-                              <Stack direction="row" spacing={0.35} alignItems="center">
+                              <Stack direction="row" spacing={0.35} sx={{
+                                alignItems: "center"
+                              }}>
                                  <Building2 size={13} color="var(--color-text-secondary)" aria-hidden="true" />
-                                 <Typography variant="caption" color="text.secondary">{similarTender.client.slice(0, 50)}</Typography>
+                                 <Typography variant="caption" sx={{
+                                   color: "text.secondary"
+                                 }}>{similarTender.client.slice(0, 50)}</Typography>
                               </Stack>
                             )}
                             {similarTender.location && (
-                              <Stack direction="row" spacing={0.35} alignItems="center">
+                              <Stack direction="row" spacing={0.35} sx={{
+                                alignItems: "center"
+                              }}>
                                  <MapPin size={13} color="var(--color-text-secondary)" aria-hidden="true" />
-                                 <Typography variant="caption" color="text.secondary">{similarTender.location}</Typography>
+                                 <Typography variant="caption" sx={{
+                                   color: "text.secondary"
+                                 }}>{similarTender.location}</Typography>
                               </Stack>
                             )}
                             {similarTender.deadline && (
-                              <Stack direction="row" spacing={0.35} alignItems="center">
+                              <Stack direction="row" spacing={0.35} sx={{
+                                alignItems: "center"
+                              }}>
                                  <Calendar size={13} color="var(--color-status-warning)" aria-hidden="true" />
-                                 <Typography variant="caption" color="warning.dark" sx={{ fontWeight: 700 }}>{similarTender.deadline}</Typography>
+                                 <Typography
+                                   variant="caption"
+                                   sx={{
+                                     color: "warning.dark",
+                                     fontWeight: 700
+                                   }}>{similarTender.deadline}</Typography>
                               </Stack>
                             )}
                           </Stack>
@@ -1316,10 +1519,20 @@ export default async function TenderDetailPage({ params }: PageProps) {
               )}
 
                <Box component="aside" aria-labelledby="weitere-ausschreibungen-heading" sx={{ mt: { xs: 5, md: 6 }, pt: { xs: 3, md: 4 }, borderTop: 1, borderColor: "divider" }}>
-                 <Typography id="weitere-ausschreibungen-heading" component="h2" color="text.secondary" sx={{ fontSize: "0.9375rem", fontWeight: 700, mb: 1.25 }}>
+                 <Typography
+                   id="weitere-ausschreibungen-heading"
+                   component="h2"
+                   sx={{
+                     color: "text.secondary",
+                     fontSize: "0.9375rem",
+                     fontWeight: 700,
+                     mb: 1.25
+                   }}>
                   Weitere Ausschreibungen entdecken
                 </Typography>
-                <Stack direction="row" spacing={1.25} flexWrap="wrap" useFlexGap>
+                <Stack direction="row" spacing={1.25} useFlexGap sx={{
+                  flexWrap: "wrap"
+                }}>
                    <Link href={`/ausschreibungen/${categorySlug}`} style={{ color: "var(--color-text-secondary)", textDecoration: "none", fontSize: "0.8125rem" }}>
                     Alle {categoryLabel}-Ausschreibungen
                   </Link>
@@ -1355,10 +1568,19 @@ export default async function TenderDetailPage({ params }: PageProps) {
 
                 {scoredCompanies.length > 0 && (
                   <Box sx={{ mt: 2.5 }}>
-                     <Typography component="h3" color="text.secondary" sx={{ fontSize: "0.875rem", fontWeight: 700, mb: 1 }}>
+                     <Typography
+                       component="h3"
+                       sx={{
+                         color: "text.secondary",
+                         fontSize: "0.875rem",
+                         fontWeight: 700,
+                         mb: 1
+                       }}>
                       Passende Auftraggeber
                     </Typography>
-                    <Stack direction="row" spacing={1.25} flexWrap="wrap" useFlexGap>
+                    <Stack direction="row" spacing={1.25} useFlexGap sx={{
+                      flexWrap: "wrap"
+                    }}>
                       {scoredCompanies.map((company) => (
                          <Link key={company.slug} href={`/p/${company.slug}`} style={{ color: "var(--color-text-secondary)", textDecoration: "none", fontSize: "0.8125rem" }}>
                           {company.name}{company.industry ? ` · ${company.industry}` : ""}

@@ -53,18 +53,32 @@ export default function WissenPage() {
           ]} />
 
           <Box sx={{ mb: 5 }}>
-            <Stack direction="row" alignItems="center" spacing={1.5} sx={{ mb: 2 }}>
+            <Stack
+              direction="row"
+              spacing={1.5}
+              sx={{
+                alignItems: "center",
+                mb: 2
+              }}>
               <BookOpen size={28} color="#e9644d" />
               <Typography
                 variant="h4"
                 component="h1"
-                fontWeight={800}
-                sx={{ fontSize: { xs: "1.5rem", md: "2.25rem" }, letterSpacing: "-0.01em" }}
-              >
+                sx={{
+                  fontWeight: 800,
+                  fontSize: { xs: "1.5rem", md: "2.25rem" },
+                  letterSpacing: "-0.01em"
+                }}>
                 Wissen rund um Ausschreibungen
               </Typography>
             </Stack>
-            <Typography variant="body1" color="text.secondary" sx={{ maxWidth: "75ch", lineHeight: 1.8 }}>
+            <Typography
+              variant="body1"
+              sx={{
+                color: "text.secondary",
+                maxWidth: "75ch",
+                lineHeight: 1.8
+              }}>
               Praxiswissen für Unternehmen zu öffentlichen Ausschreibungen, Vergaberecht und Bieter-Strategien.
               Ob Vergabeverfahren, VOB/A oder Tipps für KMU – hier finden Sie kompakte Informationen für den Einstieg.
             </Typography>
@@ -88,15 +102,26 @@ export default function WissenPage() {
                   <Typography
                     variant="h5"
                     component="h2"
-                    fontWeight={700}
-                    sx={{ mb: 1, fontSize: { xs: "1.15rem", md: "1.35rem" }, "&:hover": { color: "primary.main" } }}
-                  >
+                    sx={{
+                      fontWeight: 700,
+                      mb: 1,
+                      fontSize: { xs: "1.15rem", md: "1.35rem" },
+                      "&:hover": { color: "primary.main" }
+                    }}>
                     {article.title}
                   </Typography>
-                  <Typography variant="body2" color="text.secondary" sx={{ mb: 2, lineHeight: 1.7 }}>
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      color: "text.secondary",
+                      mb: 2,
+                      lineHeight: 1.7
+                    }}>
                     {article.description}
                   </Typography>
-                  <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+                  <Stack direction="row" spacing={1} useFlexGap sx={{
+                    flexWrap: "wrap"
+                  }}>
                     {article.relatedCategories.map((cat) => (
                       <Chip key={cat} label={CATEGORY_LABELS[cat] ?? cat} size="small" variant="outlined" sx={{ height: 24, fontSize: "0.75rem" }} />
                     ))}
@@ -108,10 +133,18 @@ export default function WissenPage() {
 
           {/* Link to categories */}
           <Box sx={{ mt: 6 }}>
-            <Typography variant="h5" component="h2" fontWeight={700} sx={{ mb: 2 }}>
+            <Typography
+              variant="h5"
+              component="h2"
+              sx={{
+                fontWeight: 700,
+                mb: 2
+              }}>
               Ausschreibungen nach Kategorie
             </Typography>
-            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+            <Stack direction="row" spacing={1} useFlexGap sx={{
+              flexWrap: "wrap"
+            }}>
               {Object.entries(CATEGORY_SLUGS).map(([key, slug]) => (
                 <Link key={slug} href={`/ausschreibungen/${slug}`} style={{ textDecoration: "none" }}>
                   <Chip clickable label={CATEGORY_LABELS[key] ?? key} variant="outlined" sx={{ fontWeight: 500 }} />

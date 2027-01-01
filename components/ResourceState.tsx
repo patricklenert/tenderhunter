@@ -67,9 +67,10 @@ export function ResourceState({
       <Stack
         direction={compact ? "row" : "column"}
         spacing={compact ? 1.25 : 1.5}
-        alignItems="center"
-        justifyContent="center"
-      >
+        sx={{
+          alignItems: "center",
+          justifyContent: "center"
+        }}>
         <Box
           aria-hidden={true}
           sx={{
@@ -87,11 +88,19 @@ export function ResourceState({
         </Box>
 
         <Box sx={{ minWidth: 0, flex: compact ? 1 : undefined }}>
-          <Typography variant={compact ? "body2" : "h6"} component="p" fontWeight={700}>
+          <Typography variant={compact ? "body2" : "h6"} component="p" sx={{
+            fontWeight: 700
+          }}>
             {title}
           </Typography>
           {description ? (
-            <Typography variant="body2" color="text.secondary" sx={{ mt: compact ? 0.25 : 0.75, lineHeight: 1.6 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                mt: compact ? 0.25 : 0.75,
+                lineHeight: 1.6
+              }}>
               {description}
             </Typography>
           ) : null}
@@ -110,10 +119,11 @@ export function ResourceState({
         <Stack
           direction={{ xs: "column", sm: "row" }}
           spacing={1}
-          justifyContent="center"
-          alignItems="stretch"
-          sx={{ mt: compact ? 1.25 : 2.5 }}
-        >
+          sx={{
+            justifyContent: "center",
+            alignItems: "stretch",
+            mt: compact ? 1.25 : 2.5
+          }}>
           {action}
           {secondaryAction}
         </Stack>

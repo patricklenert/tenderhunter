@@ -490,7 +490,13 @@ export function AusschreibungenSection({ onNavigate }: { onNavigate?: (view: Vie
           }}
         >
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography variant="h6" component="p" fontWeight={700} sx={{ fontSize: { xs: "1rem", sm: "1.25rem" } }}>
+            <Typography
+              variant="h6"
+              component="p"
+              sx={{
+                fontWeight: 700,
+                fontSize: { xs: "1rem", sm: "1.25rem" }
+              }}>
               Langfristige Verträge mit Behörden und Landesbaubetrieben
             </Typography>
           </Box>
@@ -525,19 +531,33 @@ export function AusschreibungenSection({ onNavigate }: { onNavigate?: (view: Vie
 
       {/* Search and Filter Section */}
       <Box sx={{ mb: 3 }}>
-        <Typography variant="h5" component="h2" fontWeight={600} sx={{ mb: 1, fontSize: { xs: "1.25rem", md: "1.375rem" } }}>
+        <Typography
+          variant="h5"
+          component="h2"
+          sx={{
+            fontWeight: 600,
+            mb: 1,
+            fontSize: { xs: "1.25rem", md: "1.375rem" }
+          }}>
           Ausschreibungen durchsuchen
         </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 3, fontSize: "0.9375rem" }}>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            mb: 3,
+            fontSize: "0.9375rem"
+          }}>
           Semantische Suche über alle deutschen Ausschreibungsportale
         </Typography>
 
         <Stack
           direction={{ xs: "column", sm: "row" }}
           spacing={2}
-          sx={{ mb: 2 }}
-          alignItems={{ xs: "stretch", sm: "center" }}
-        >
+          sx={{
+            alignItems: { xs: "stretch", sm: "center" },
+            mb: 2
+          }}>
           <TextField
             placeholder="Suche nach Titel, Auftraggeber, Leistung..."
             aria-label="Ausschreibungen durchsuchen"
@@ -623,9 +643,10 @@ export function AusschreibungenSection({ onNavigate }: { onNavigate?: (view: Vie
         <Stack
           direction={{ xs: "column", sm: "row" }}
           spacing={1.5}
-          sx={{ mb: 2 }}
-          alignItems={{ xs: "stretch", sm: "center" }}
-        >
+          sx={{
+            alignItems: { xs: "stretch", sm: "center" },
+            mb: 2
+          }}>
           <Select
             value={deadlineFilter}
             onChange={(event) => {
@@ -654,8 +675,10 @@ export function AusschreibungenSection({ onNavigate }: { onNavigate?: (view: Vie
                 value={deadlineFrom}
                 onChange={(event) => setDeadlineFrom(event.target.value)}
                 size="medium"
-                InputLabelProps={{ shrink: true }}
                 sx={{ minWidth: { xs: "100%", sm: 165 } }}
+                slotProps={{
+                  inputLabel: { shrink: true }
+                }}
               />
               <TextField
                 label="Frist bis"
@@ -663,8 +686,10 @@ export function AusschreibungenSection({ onNavigate }: { onNavigate?: (view: Vie
                 value={deadlineTo}
                 onChange={(event) => setDeadlineTo(event.target.value)}
                 size="medium"
-                InputLabelProps={{ shrink: true }}
                 sx={{ minWidth: { xs: "100%", sm: 165 } }}
+                slotProps={{
+                  inputLabel: { shrink: true }
+                }}
               />
             </>
           )}
@@ -699,7 +724,12 @@ export function AusschreibungenSection({ onNavigate }: { onNavigate?: (view: Vie
         </Stack>
 
         <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
-          <Typography variant="body2" color="text.secondary" sx={{ fontSize: "0.8125rem" }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: "text.secondary",
+              fontSize: "0.8125rem"
+            }}>
             {loading
               ? "Ergebnisse werden aktualisiert..."
               : userLocation
@@ -935,7 +965,13 @@ export function AusschreibungenSection({ onNavigate }: { onNavigate?: (view: Vie
                       sx={highSmallVendorFit ? { bgcolor: "success.light" } : undefined}
                     >
                       <TableCell>
-                        <Typography variant="body2" fontWeight={600} sx={{ color: "text.primary", fontSize: "0.9375rem" }}>
+                        <Typography
+                          variant="body2"
+                          sx={{
+                            fontWeight: 600,
+                            color: "text.primary",
+                            fontSize: "0.9375rem"
+                          }}>
                           {title}
                         </Typography>
                         {highSmallVendorFit && (
@@ -953,12 +989,26 @@ export function AusschreibungenSection({ onNavigate }: { onNavigate?: (view: Vie
                             }}
                           />
                         )}
-                        <Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.75rem", display: "-webkit-box", WebkitLineClamp: 1, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+                        <Typography
+                          variant="caption"
+                          sx={{
+                            color: "text.secondary",
+                            fontSize: "0.75rem",
+                            display: "-webkit-box",
+                            WebkitLineClamp: 1,
+                            WebkitBoxOrient: "vertical",
+                            overflow: "hidden"
+                          }}>
                           {description}
                         </Typography>
                       </TableCell>
                       <TableCell>
-                        <Typography variant="body2" color="text.secondary" sx={{ fontSize: "0.8125rem" }}>{client}</Typography>
+                        <Typography
+                          variant="body2"
+                          sx={{
+                            color: "text.secondary",
+                            fontSize: "0.8125rem"
+                          }}>{client}</Typography>
                       </TableCell>
                       <TableCell>
                         <Chip label={tender.category} size="small" variant="outlined" sx={{ height: 22, borderRadius: 1, fontSize: "0.6875rem" }} />
@@ -966,12 +1016,22 @@ export function AusschreibungenSection({ onNavigate }: { onNavigate?: (view: Vie
                       <TableCell>
                         <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
                           <MapPin size={15} style={{ opacity: 0.55 }} />
-                          <Typography variant="body2" color="text.secondary" sx={{ fontSize: "0.8125rem" }}>{location}</Typography>
+                          <Typography
+                            variant="body2"
+                            sx={{
+                              color: "text.secondary",
+                              fontSize: "0.8125rem"
+                            }}>{location}</Typography>
                         </Box>
                       </TableCell>
                       {userLocation && (
                         <TableCell>
-                          <Typography variant="body2" color="text.secondary" sx={{ fontSize: "0.8125rem" }}>
+                          <Typography
+                            variant="body2"
+                            sx={{
+                              color: "text.secondary",
+                              fontSize: "0.8125rem"
+                            }}>
                             {tenderDistances[tender.id] !== undefined
                               ? `${Math.round(tenderDistances[tender.id])}km`
                               : "–"}
@@ -982,7 +1042,12 @@ export function AusschreibungenSection({ onNavigate }: { onNavigate?: (view: Vie
                         <DeadlineDisplay value={tender.deadlineISO ?? tender.deadline} compact />
                       </TableCell>
                       <TableCell>
-                        <Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.75rem" }}>{tender.source}</Typography>
+                        <Typography
+                          variant="caption"
+                          sx={{
+                            color: "text.secondary",
+                            fontSize: "0.75rem"
+                          }}>{tender.source}</Typography>
                       </TableCell>
                       <TableCell align="right">
                         <Button
@@ -1046,7 +1111,14 @@ export function AusschreibungenSection({ onNavigate }: { onNavigate?: (view: Vie
       >
         <DialogTitle sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, pb: 1 }}>
           <Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0, flexWrap: "wrap" }}>
-            <Typography variant="h6" component="p" fontWeight={600} sx={{ color: "text.primary", fontSize: "1.25rem" }}>
+            <Typography
+              variant="h6"
+              component="p"
+              sx={{
+                fontWeight: 600,
+                color: "text.primary",
+                fontSize: "1.25rem"
+              }}>
               Ausschreibung
             </Typography>
           </Box>
@@ -1197,7 +1269,15 @@ export function AusschreibungenSection({ onNavigate }: { onNavigate?: (view: Vie
 
             return (
               <Stack spacing={3}>
-                <Typography variant="h5" component="p" fontWeight={600} sx={{ lineHeight: 1.3, color: "text.primary", fontSize: { xs: "1.5rem", md: "1.75rem" } }}>
+                <Typography
+                  variant="h5"
+                  component="p"
+                  sx={{
+                    fontWeight: 600,
+                    lineHeight: 1.3,
+                    color: "text.primary",
+                    fontSize: { xs: "1.5rem", md: "1.75rem" }
+                  }}>
                   {title || "–"}
                 </Typography>
 
@@ -1208,7 +1288,14 @@ export function AusschreibungenSection({ onNavigate }: { onNavigate?: (view: Vie
                       <Typography variant="overline" sx={{ fontWeight: 600, letterSpacing: 0.8, display: "block", mb: 0.5, lineHeight: 1.2, color: "text.secondary", fontSize: "0.75rem" }}>
                         Auftraggeber
                       </Typography>
-                      <Typography variant="h6" fontWeight={600} sx={{ fontSize: "1rem", lineHeight: 1.3, color: "text.primary" }}>
+                      <Typography
+                        variant="h6"
+                        sx={{
+                          fontWeight: 600,
+                          fontSize: "1rem",
+                          lineHeight: 1.3,
+                          color: "text.primary"
+                        }}>
                         {client}
                       </Typography>
                     </Box>
@@ -1218,7 +1305,14 @@ export function AusschreibungenSection({ onNavigate }: { onNavigate?: (view: Vie
                       <Typography variant="overline" sx={{ fontWeight: 600, letterSpacing: 0.8, display: "block", mb: 0.5, lineHeight: 1.2, color: "text.secondary", fontSize: "0.75rem" }}>
                         Geschätzter Auftragswert
                       </Typography>
-                      <Typography variant="h6" fontWeight={600} sx={{ fontSize: "1rem", lineHeight: 1.3, color: "text.primary" }}>
+                      <Typography
+                        variant="h6"
+                        sx={{
+                          fontWeight: 600,
+                          fontSize: "1rem",
+                          lineHeight: 1.3,
+                          color: "text.primary"
+                        }}>
                         {estimatedValue}
                       </Typography>
                     </Box>
@@ -1228,7 +1322,14 @@ export function AusschreibungenSection({ onNavigate }: { onNavigate?: (view: Vie
                       <Typography variant="overline" sx={{ fontWeight: 600, letterSpacing: 0.8, display: "block", mb: 0.5, lineHeight: 1.2, color: "text.secondary", fontSize: "0.75rem" }}>
                         Frist
                       </Typography>
-                      <Typography variant="h6" fontWeight={600} sx={{ fontSize: "1rem", lineHeight: 1.3, color: deadlineColor(deadlineISO ?? deadline) }}>
+                      <Typography
+                        variant="h6"
+                        sx={{
+                          fontWeight: 600,
+                          fontSize: "1rem",
+                          lineHeight: 1.3,
+                          color: deadlineColor(deadlineISO ?? deadline)
+                        }}>
                         {deadline}{deadlineLabel(deadlineISO ?? deadline) ? ` (${deadlineLabel(deadlineISO ?? deadline)})` : ""}
                       </Typography>
                     </Box>
@@ -1237,7 +1338,14 @@ export function AusschreibungenSection({ onNavigate }: { onNavigate?: (view: Vie
                     <Typography variant="overline" sx={{ fontWeight: 600, letterSpacing: 0.8, display: "block", mb: 0.5, lineHeight: 1.2, color: "text.secondary", fontSize: "0.75rem" }}>
                       Standort
                     </Typography>
-                    <Typography variant="h6" fontWeight={600} sx={{ fontSize: "1rem", lineHeight: 1.3, color: "text.primary" }}>
+                    <Typography
+                      variant="h6"
+                      sx={{
+                        fontWeight: 600,
+                        fontSize: "1rem",
+                        lineHeight: 1.3,
+                        color: "text.primary"
+                      }}>
                       {location}
                     </Typography>
                   </Box>}
@@ -1246,7 +1354,14 @@ export function AusschreibungenSection({ onNavigate }: { onNavigate?: (view: Vie
                       <Typography variant="overline" sx={{ fontWeight: 600, letterSpacing: 0.8, display: "block", mb: 0.5, lineHeight: 1.2, color: "text.secondary", fontSize: "0.75rem" }}>
                         Verfahren
                       </Typography>
-                      <Typography variant="body1" fontWeight={500} sx={{ fontSize: "0.9375rem", lineHeight: 1.5, color: "text.primary" }}>
+                      <Typography
+                        variant="body1"
+                        sx={{
+                          fontWeight: 500,
+                          fontSize: "0.9375rem",
+                          lineHeight: 1.5,
+                          color: "text.primary"
+                        }}>
                         {procedure}
                       </Typography>
                     </Box>
@@ -1256,7 +1371,14 @@ export function AusschreibungenSection({ onNavigate }: { onNavigate?: (view: Vie
                       <Typography variant="overline" sx={{ fontWeight: 600, letterSpacing: 0.8, display: "block", mb: 0.5, lineHeight: 1.2, color: "text.secondary", fontSize: "0.75rem" }}>
                         Laufzeit
                       </Typography>
-                      <Typography variant="body1" fontWeight={500} sx={{ fontSize: "0.9375rem", lineHeight: 1.5, color: "text.primary" }}>
+                      <Typography
+                        variant="body1"
+                        sx={{
+                          fontWeight: 500,
+                          fontSize: "0.9375rem",
+                          lineHeight: 1.5,
+                          color: "text.primary"
+                        }}>
                         {duration}
                       </Typography>
                     </Box>
@@ -1266,7 +1388,14 @@ export function AusschreibungenSection({ onNavigate }: { onNavigate?: (view: Vie
                       <Typography variant="overline" sx={{ fontWeight: 600, letterSpacing: 0.8, display: "block", mb: 0.5, lineHeight: 1.2, color: "text.secondary", fontSize: "0.75rem" }}>
                         Kategorie
                       </Typography>
-                      <Typography variant="h6" fontWeight={600} sx={{ fontSize: "1rem", lineHeight: 1.3, color: "text.primary" }}>
+                      <Typography
+                        variant="h6"
+                        sx={{
+                          fontWeight: 600,
+                          fontSize: "1rem",
+                          lineHeight: 1.3,
+                          color: "text.primary"
+                        }}>
                         {t.category}
                       </Typography>
                     </Box>
@@ -1287,7 +1416,13 @@ export function AusschreibungenSection({ onNavigate }: { onNavigate?: (view: Vie
                       <Typography variant="overline" sx={{ fontWeight: 700, letterSpacing: 0.8, lineHeight: 1.2, color: "text.secondary", fontSize: "0.75rem" }}>
                         Passung für kleine Softwareunternehmen
                       </Typography>
-                      <Typography variant="body2" fontWeight={700} sx={{ color: smallVendorFitValue >= SMALL_VENDOR_HIGHLIGHT_THRESHOLD ? "success.dark" : "text.secondary", fontVariantNumeric: "tabular-nums" }}>
+                      <Typography
+                        variant="body2"
+                        sx={{
+                          fontWeight: 700,
+                          color: smallVendorFitValue >= SMALL_VENDOR_HIGHLIGHT_THRESHOLD ? "success.dark" : "text.secondary",
+                          fontVariantNumeric: "tabular-nums"
+                        }}>
                         {smallVendorFitValue} / 100
                       </Typography>
                       {smallVendorBadges.map((badge) => (
@@ -1296,7 +1431,13 @@ export function AusschreibungenSection({ onNavigate }: { onNavigate?: (view: Vie
                     </Box>
                     {smallVendorWhy.length > 0 && (
                       <Box sx={{ mb: smallVendorRisks.length > 0 ? 1.5 : 0 }}>
-                        <Typography variant="body2" fontWeight={700} sx={{ mb: 0.5, color: "text.primary" }}>
+                        <Typography
+                          variant="body2"
+                          sx={{
+                            fontWeight: 700,
+                            mb: 0.5,
+                            color: "text.primary"
+                          }}>
                           Warum passt diese Ausschreibung zu einem kleinen Softwareunternehmen?
                         </Typography>
                         <ul style={{ margin: 0, paddingLeft: 18 }}>
@@ -1312,7 +1453,13 @@ export function AusschreibungenSection({ onNavigate }: { onNavigate?: (view: Vie
                     )}
                     {smallVendorRisks.length > 0 && (
                       <Box>
-                        <Typography variant="body2" fontWeight={700} sx={{ mb: 0.5, color: "text.primary" }}>
+                        <Typography
+                          variant="body2"
+                          sx={{
+                            fontWeight: 700,
+                            mb: 0.5,
+                            color: "text.primary"
+                          }}>
                           Was könnte zum Ausschluss führen?
                         </Typography>
                         <ul style={{ margin: 0, paddingLeft: 18 }}>
@@ -1567,7 +1714,14 @@ function TenderCard({ tender, onDetailClick, distance }: { tender: ApiTender; on
                 ))}
               </Box>
             )}
-            <Typography variant="subtitle1" fontWeight={600} sx={{ mb: 0.5, fontSize: "0.9375rem", color: "text.primary" }}>
+            <Typography
+              variant="subtitle1"
+              sx={{
+                fontWeight: 600,
+                mb: 0.5,
+                fontSize: "0.9375rem",
+                color: "text.primary"
+              }}>
               {title}
             </Typography>
             <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
@@ -1615,18 +1769,23 @@ function TenderCard({ tender, onDetailClick, distance }: { tender: ApiTender; on
         <Stack
           direction="row"
           spacing={{ xs: 0.5, sm: 2 }}
-          flexWrap="wrap"
           useFlexGap
           sx={{
+            flexWrap: "wrap",
             pt: 1.5,
             borderTop: 1,
             borderColor: "divider",
-            mb: 1.5,
-          }}
-        >
+            mb: 1.5
+          }}>
           {tender.contractValueMax && tender.contractValueMax > 0 && (
             <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-              <Typography variant="body2" fontWeight={600} color="success.main" sx={{ fontSize: "0.8125rem" }}>
+              <Typography
+                variant="body2"
+                sx={{
+                  fontWeight: 600,
+                  color: "success.main",
+                  fontSize: "0.8125rem"
+                }}>
                 {new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(tender.contractValueMax)}
               </Typography>
             </Box>
@@ -1661,12 +1820,22 @@ function TenderCard({ tender, onDetailClick, distance }: { tender: ApiTender; on
             borderColor: "divider",
           }}
         >
-          <Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.75rem" }}>
+          <Typography
+            variant="caption"
+            sx={{
+              color: "text.secondary",
+              fontSize: "0.75rem"
+            }}>
             Quelle: {tender.source}
           </Typography>
           <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, color: "primary.main" }}>
             <Eye size={18} />
-            <Typography variant="caption" fontWeight={500} sx={{ fontSize: "0.75rem" }}>
+            <Typography
+              variant="caption"
+              sx={{
+                fontWeight: 500,
+                fontSize: "0.75rem"
+              }}>
               Ausschreibung prüfen
             </Typography>
           </Box>

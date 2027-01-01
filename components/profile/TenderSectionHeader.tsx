@@ -45,7 +45,13 @@ export function TenderSectionHeader({ count, summary }: TenderSectionHeaderProps
 
   return (
     <Box component="header" sx={{ mb: 1.75 }}>
-      <Stack direction={{ xs: "column", sm: "row" }} alignItems={{ xs: "flex-start", sm: "center" }} justifyContent="space-between" gap={1.25}>
+      <Stack
+        direction={{ xs: "column", sm: "row" }}
+        sx={{
+          alignItems: { xs: "flex-start", sm: "center" },
+          justifyContent: "space-between",
+          gap: 1.25
+        }}>
         <Box>
           <Typography
             id="profile-matches-heading"
@@ -107,7 +113,14 @@ export function TenderSectionHeader({ count, summary }: TenderSectionHeaderProps
               <Box key={segment.key} sx={{ width: total > 0 ? `${(segment.count / total) * 100}%` : 0, bgcolor: segment.color, transition: "width 250ms ease-in-out" }} />
             ))}
           </Box>
-          <Stack direction="row" spacing={1.25} flexWrap="wrap" useFlexGap sx={{ mt: 0.85 }}>
+          <Stack
+            direction="row"
+            spacing={1.25}
+            useFlexGap
+            sx={{
+              flexWrap: "wrap",
+              mt: 0.85
+            }}>
             {fitSegments.map((segment) => (
               <Typography key={segment.key} sx={{ color: segment.color, fontSize: "0.68rem", fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
                 {segment.label} {segment.count}
@@ -121,7 +134,14 @@ export function TenderSectionHeader({ count, summary }: TenderSectionHeaderProps
             <MapPin size={13} aria-hidden="true" />
             Regionen
           </Typography>
-          <Stack direction="row" spacing={0.6} flexWrap="wrap" useFlexGap sx={{ mt: 1 }}>
+          <Stack
+            direction="row"
+            spacing={0.6}
+            useFlexGap
+            sx={{
+              flexWrap: "wrap",
+              mt: 1
+            }}>
             {summary.resultRegions.length > 0 ? summary.resultRegions.map((region) => (
               <Chip
                 key={region.label}
@@ -140,7 +160,14 @@ export function TenderSectionHeader({ count, summary }: TenderSectionHeaderProps
             <BriefcaseBusiness size={13} aria-hidden="true" />
             Relevante Leistungsbereiche
           </Typography>
-          <Stack direction="row" spacing={0.6} flexWrap="wrap" useFlexGap sx={{ mt: 1 }}>
+          <Stack
+            direction="row"
+            spacing={0.6}
+            useFlexGap
+            sx={{
+              flexWrap: "wrap",
+              mt: 1
+            }}>
             {summary.relevantCapabilities.length > 0 ? summary.relevantCapabilities.map((capability) => (
               <Chip key={capability} label={capability} size="small" sx={summaryChipSx} />
             )) : (

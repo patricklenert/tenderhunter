@@ -97,28 +97,67 @@ export default function LexikonHubPage() {
           ]} />
 
           <Box sx={{ mb: 5 }}>
-            <Stack direction="row" alignItems="center" spacing={1.5} sx={{ mb: 2 }}>
+            <Stack
+              direction="row"
+              spacing={1.5}
+              sx={{
+                alignItems: "center",
+                mb: 2
+              }}>
               <BookOpen size={28} color="#e9644d" />
-              <Typography variant="h4" component="h1" fontWeight={800} sx={{ fontSize: { xs: "1.5rem", md: "2.25rem" }, letterSpacing: "-0.01em" }}>
+              <Typography
+                variant="h4"
+                component="h1"
+                sx={{
+                  fontWeight: 800,
+                  fontSize: { xs: "1.5rem", md: "2.25rem" },
+                  letterSpacing: "-0.01em"
+                }}>
                 Vergabelexikon
               </Typography>
             </Stack>
-            <Typography variant="body1" color="text.secondary" sx={{ maxWidth: "75ch", lineHeight: 1.8 }}>
+            <Typography
+              variant="body1"
+              sx={{
+                color: "text.secondary",
+                maxWidth: "75ch",
+                lineHeight: 1.8
+              }}>
               Alle wichtigen Begriffe aus dem Vergaberecht, von Gesetzen wie GWB und VgV über Vergabeverfahren bis hin zu praktischen Konzepten wie Bindefrist und Zuschlag. Verständlich erklärt für Bieter, Auftraggeber und alle, die sich für öffentliche Ausschreibungen interessieren.
             </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                mt: 1
+              }}>
               {GLOSSARY.length} Begriffe · nach Themenbereichen geordnet
             </Typography>
           </Box>
 
           <Paper elevation={0} sx={{ mb: 5, p: { xs: 2.5, md: 3 }, border: 1, borderColor: "divider", bgcolor: "grey.50" }}>
-            <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 0.75 }}>
+            <Typography
+              variant="h6"
+              component="h2"
+              sx={{
+                fontWeight: 700,
+                mb: 0.75
+              }}>
               VOB im Vergaberecht: die wichtigsten Zusammenhänge
             </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2, maxWidth: "75ch", lineHeight: 1.7 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                mb: 2,
+                maxWidth: "75ch",
+                lineHeight: 1.7
+              }}>
               VOB/A betrifft das Vergabeverfahren, VOB/B die Vertragsbedingungen und VOB/C die technischen Vertragsbedingungen. Die folgenden Begriffe helfen bei der Einordnung von Bauaufträgen und ihrem Auftragswert.
             </Typography>
-            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+            <Stack direction="row" spacing={1} useFlexGap sx={{
+              flexWrap: "wrap"
+            }}>
               {VOB_CLUSTER.map((item) => (
                 <Link key={item.slug} href={`/lexikon/${item.slug}`} style={{ textDecoration: "none" }}>
                   <Chip clickable label={item.label} variant="outlined" sx={{ fontWeight: 500 }} />
@@ -131,13 +170,28 @@ export default function LexikonHubPage() {
           </Paper>
 
           <Paper elevation={0} sx={{ mb: 5, p: { xs: 2.5, md: 3 }, border: 1, borderColor: "divider" }}>
-            <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 0.75 }}>
+            <Typography
+              variant="h6"
+              component="h2"
+              sx={{
+                fontWeight: 700,
+                mb: 0.75
+              }}>
               Vergabeprozess und E-Vergabe
             </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2, maxWidth: "75ch", lineHeight: 1.7 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                mb: 2,
+                maxWidth: "75ch",
+                lineHeight: 1.7
+              }}>
               Von den Vergabeunterlagen und der Angebotsabgabe bis zur Entscheidung über Zuschlag oder Aufhebung: Diese Begriffe ordnen wichtige Schritte und mögliche Verfahrensausgänge für Auftraggeber und Bieter ein.
             </Typography>
-            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+            <Stack direction="row" spacing={1} useFlexGap sx={{
+              flexWrap: "wrap"
+            }}>
               {PROCESS_CLUSTER.map((item) => (
                 <Link key={item.slug} href={`/lexikon/${item.slug}`} style={{ textDecoration: "none" }}>
                   <Chip clickable label={item.label} variant="outlined" sx={{ fontWeight: 500 }} />
@@ -147,13 +201,28 @@ export default function LexikonHubPage() {
           </Paper>
 
           <Paper elevation={0} sx={{ mb: 5, p: { xs: 2.5, md: 3 }, border: 1, borderColor: "divider" }}>
-            <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 0.75 }}>
+            <Typography
+              variant="h6"
+              component="h2"
+              sx={{
+                fontWeight: 700,
+                mb: 0.75
+              }}>
               Zuschlag und Rechtsschutz für Bieter
             </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2, maxWidth: "75ch", lineHeight: 1.7 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                mb: 2,
+                maxWidth: "75ch",
+                lineHeight: 1.7
+              }}>
               Von der Information vor Vertragsschluss nach § 134 GWB bis zur Rüge und Nachprüfung: Diese Begriffe erklären wichtige Schritte und Fristen für Bieter.
             </Typography>
-            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+            <Stack direction="row" spacing={1} useFlexGap sx={{
+              flexWrap: "wrap"
+            }}>
               {RIGHTS_CLUSTER.map((item) => (
                 <Link key={item.slug} href={`/lexikon/${item.slug}`} style={{ textDecoration: "none" }}>
                   <Chip clickable label={item.label} variant="outlined" sx={{ fontWeight: 500 }} />
@@ -167,10 +236,21 @@ export default function LexikonHubPage() {
             if (!entries || entries.length === 0) return null;
             return (
               <Box key={category} sx={{ mb: 5 }}>
-                <Typography variant="h5" component="h2" fontWeight={700} sx={{ mb: 0.5 }}>
+                <Typography
+                  variant="h5"
+                  component="h2"
+                  sx={{
+                    fontWeight: 700,
+                    mb: 0.5
+                  }}>
                   {category}
                 </Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                <Typography
+                  variant="body2"
+                  sx={{
+                    color: "text.secondary",
+                    mb: 2
+                  }}>
                   {CATEGORY_DESCRIPTIONS[category]}
                 </Typography>
                 <Stack spacing={1.5}>
@@ -188,10 +268,22 @@ export default function LexikonHubPage() {
                           "&:hover": { borderColor: "primary.main" },
                         }}
                       >
-                        <Typography variant="subtitle1" component="h3" fontWeight={700} sx={{ mb: 0.5, "&:hover": { color: "primary.main" } }}>
+                        <Typography
+                          variant="subtitle1"
+                          component="h3"
+                          sx={{
+                            fontWeight: 700,
+                            mb: 0.5,
+                            "&:hover": { color: "primary.main" }
+                          }}>
                           {entry.term}
                         </Typography>
-                        <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.6 }}>
+                        <Typography
+                          variant="body2"
+                          sx={{
+                            color: "text.secondary",
+                            lineHeight: 1.6
+                          }}>
                           {entry.shortDefinition}
                         </Typography>
                       </Paper>
@@ -204,10 +296,18 @@ export default function LexikonHubPage() {
 
           {/* SEO: Cross-link to related categories */}
           <Box sx={{ mb: 5 }}>
-            <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 2 }}>
+            <Typography
+              variant="h6"
+              component="h2"
+              sx={{
+                fontWeight: 700,
+                mb: 2
+              }}>
               Weiterführende Informationen
             </Typography>
-            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+            <Stack direction="row" spacing={1} useFlexGap sx={{
+              flexWrap: "wrap"
+            }}>
               <Link href="/wissen" style={{ textDecoration: "none" }}>
                 <Chip clickable label="Wissen & Ratgeber" variant="outlined" sx={{ fontWeight: 500 }} />
               </Link>
@@ -221,10 +321,21 @@ export default function LexikonHubPage() {
           </Box>
 
           <Box sx={{ p: { xs: 3, md: 4 }, textAlign: "center", bgcolor: "primary.light", borderRadius: 2 }}>
-            <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 1 }}>
+            <Typography
+              variant="h6"
+              component="h2"
+              sx={{
+                fontWeight: 700,
+                mb: 1
+              }}>
               passende Ausschreibungen für Ihr Unternehmen?
             </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                mb: 2
+              }}>
               Tenderhunter findet automatisch passende öffentliche Aufträge für Ihre Leistungen.
             </Typography>
             <Box

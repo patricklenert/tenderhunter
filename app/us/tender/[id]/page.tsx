@@ -48,7 +48,9 @@ export default async function UsTenderPage({ params }: Props) {
                 {item.naicsCodes.map((code) => <Chip key={code} label={`NAICS ${code}`} size="small" variant="outlined" />)}
               </Stack>
               <Typography component="h1" sx={{ color: "text.primary", fontSize: { xs: "2rem", md: "3.2rem" }, fontWeight: 850, lineHeight: 1.05, letterSpacing: "-0.04em" }}>{item.title}</Typography>
-              <Stack direction={{ xs: "column", md: "row" }} spacing={{ xs: 1, md: 2.5 }} color="text.secondary">
+              <Stack direction={{ xs: "column", md: "row" }} spacing={{ xs: 1, md: 2.5 }} sx={{
+                color: "text.secondary"
+              }}>
                 {item.buyer && <Typography sx={{ display: "flex", alignItems: "center", gap: 0.6 }}><Building2 size={17} />{item.buyer}</Typography>}
                 {item.location && <Typography sx={{ display: "flex", alignItems: "center", gap: 0.6 }}><MapPin size={17} />{item.location}</Typography>}
                 {item.deadline && <Typography sx={{ display: "flex", alignItems: "center", gap: 0.6, color: "warning.dark", fontWeight: 750 }}><CalendarClock size={17} />Frist: {item.deadline}</Typography>}
@@ -58,7 +60,9 @@ export default async function UsTenderPage({ params }: Props) {
                 {item.solicitationNumber && <Chip label={`Vergabenummer ${item.solicitationNumber}`} variant="outlined" sx={{ alignSelf: { sm: "center" } }} />}
               </Stack>
               <Divider />
-              <Typography variant="h6" fontWeight={800}>Beschreibung aus der Originalausschreibung</Typography>
+              <Typography variant="h6" sx={{
+                fontWeight: 800
+              }}>Beschreibung aus der Originalausschreibung</Typography>
               <Typography sx={{ whiteSpace: "pre-wrap", color: "text.secondary", lineHeight: 1.75 }}>{item.description || "Die offizielle Quelle stellt keine öffentliche Beschreibung bereit. Öffnen Sie die Originalausschreibung, um die Anforderungen zu prüfen."}</Typography>
             </Stack>
           </Box>

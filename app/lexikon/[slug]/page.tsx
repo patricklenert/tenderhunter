@@ -106,20 +106,47 @@ export default async function GlossaryEntryPage({ params }: { params: Promise<{ 
 
           {/* Header */}
           <Box sx={{ mb: 4 }}>
-            <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 2 }}>
+            <Stack
+              direction="row"
+              spacing={1}
+              sx={{
+                alignItems: "center",
+                mb: 2
+              }}>
               <BookOpen size={18} color="#e9644d" />
               <Link href="/lexikon" style={{ textDecoration: "none" }}>
                 <Chip clickable label={entry.category} size="small" color="primary" variant="outlined" />
               </Link>
             </Stack>
-            <Typography variant="h4" component="h1" fontWeight={800} sx={{ mb: 2, fontSize: { xs: "1.5rem", md: "2.25rem" }, letterSpacing: "-0.01em" }}>
+            <Typography
+              variant="h4"
+              component="h1"
+              sx={{
+                fontWeight: 800,
+                mb: 2,
+                fontSize: { xs: "1.5rem", md: "2.25rem" },
+                letterSpacing: "-0.01em"
+              }}>
               {entry.term}
             </Typography>
-            <Typography variant="body1" color="text.secondary" sx={{ maxWidth: "75ch", lineHeight: 1.8, fontSize: "1.1rem" }}>
+            <Typography
+              variant="body1"
+              sx={{
+                color: "text.secondary",
+                maxWidth: "75ch",
+                lineHeight: 1.8,
+                fontSize: "1.1rem"
+              }}>
               {entry.shortDefinition}
             </Typography>
             {entry.lastReviewed && (
-              <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 1 }}>
+              <Typography
+                variant="caption"
+                sx={{
+                  color: "text.secondary",
+                  display: "block",
+                  mt: 1
+                }}>
                 Zuletzt fachlich geprüft: {new Intl.DateTimeFormat("de-DE").format(new Date(entry.lastReviewed))}
               </Typography>
             )}
@@ -136,12 +163,20 @@ export default async function GlossaryEntryPage({ params }: { params: Promise<{ 
 
           {/* Key Points */}
           <Box sx={{ mb: 4 }}>
-            <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 2 }}>
+            <Typography
+              variant="h6"
+              component="h2"
+              sx={{
+                fontWeight: 700,
+                mb: 2
+              }}>
               Wichtigste Punkte
             </Typography>
             <Stack spacing={1.5}>
               {entry.keyPoints.map((point, i) => (
-                <Stack key={i} direction="row" spacing={1.5} alignItems="flex-start">
+                <Stack key={i} direction="row" spacing={1.5} sx={{
+                  alignItems: "flex-start"
+                }}>
                   <CheckCircle2 size={18} color="#e9644d" style={{ flexShrink: 0, marginTop: 2 }} />
                   <Typography variant="body1" sx={{ lineHeight: 1.7, color: "text.secondary" }}>
                     {point}
@@ -153,7 +188,13 @@ export default async function GlossaryEntryPage({ params }: { params: Promise<{ 
 
           {/* FAQ */}
           <Box sx={{ mb: 4 }}>
-            <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 2 }}>
+            <Typography
+              variant="h6"
+              component="h2"
+              sx={{
+                fontWeight: 700,
+                mb: 2
+              }}>
               Häufige Fragen
             </Typography>
             <Stack spacing={2}>
@@ -162,7 +203,13 @@ export default async function GlossaryEntryPage({ params }: { params: Promise<{ 
                   <Box component="summary" sx={{ fontWeight: 600, cursor: "pointer", fontSize: "1rem", mb: 1 }}>
                     {item.question}
                   </Box>
-                  <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.7, mt: 1 }}>
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      color: "text.secondary",
+                      lineHeight: 1.7,
+                      mt: 1
+                    }}>
                     {item.answer}
                   </Typography>
                 </Box>
@@ -173,10 +220,18 @@ export default async function GlossaryEntryPage({ params }: { params: Promise<{ 
           {/* Related Terms */}
           {relatedEntries.length > 0 && (
             <Box sx={{ mb: 4 }}>
-              <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 2 }}>
+              <Typography
+                variant="h6"
+                component="h2"
+                sx={{
+                  fontWeight: 700,
+                  mb: 2
+                }}>
                 Verwandte Begriffe
               </Typography>
-              <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+              <Stack direction="row" spacing={1} useFlexGap sx={{
+                flexWrap: "wrap"
+              }}>
                 {relatedEntries.map((re) => (
                   <Link key={re.slug} href={`/lexikon/${re.slug}`} style={{ textDecoration: "none" }}>
                     <Chip clickable label={re.term} variant="outlined" sx={{ fontWeight: 500 }} />
@@ -189,10 +244,18 @@ export default async function GlossaryEntryPage({ params }: { params: Promise<{ 
           {/* Same Category Cross-links */}
           {sameCategoryEntries.length > 0 && (
             <Box sx={{ mb: 4 }}>
-              <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 2 }}>
+              <Typography
+                variant="h6"
+                component="h2"
+                sx={{
+                  fontWeight: 700,
+                  mb: 2
+                }}>
                 Weitere Begriffe aus &quot;{entry.category}&quot;
               </Typography>
-              <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+              <Stack direction="row" spacing={1} useFlexGap sx={{
+                flexWrap: "wrap"
+              }}>
                 {sameCategoryEntries.map((re) => (
                   <Link key={re.slug} href={`/lexikon/${re.slug}`} style={{ textDecoration: "none" }}>
                     <Chip clickable label={re.term} variant="outlined" sx={{ fontWeight: 500 }} />
@@ -205,10 +268,18 @@ export default async function GlossaryEntryPage({ params }: { params: Promise<{ 
           {/* Related Tender Categories */}
           {entry.relatedCategories && entry.relatedCategories.length > 0 && (
             <Box sx={{ mb: 4 }}>
-              <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 2 }}>
+              <Typography
+                variant="h6"
+                component="h2"
+                sx={{
+                  fontWeight: 700,
+                  mb: 2
+                }}>
                 Aktuelle Ausschreibungen
               </Typography>
-              <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+              <Stack direction="row" spacing={1} useFlexGap sx={{
+                flexWrap: "wrap"
+              }}>
                 {entry.relatedCategories.map((catKey) => {
                   const catSlug = CATEGORY_SLUGS[catKey];
                   const catLabel = CATEGORY_LABELS[catKey];
@@ -225,10 +296,18 @@ export default async function GlossaryEntryPage({ params }: { params: Promise<{ 
 
           {entry.relatedArticles && entry.relatedArticles.some((slug) => ARTICLES[slug]) && (
             <Box sx={{ mb: 4 }}>
-              <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 2 }}>
+              <Typography
+                variant="h6"
+                component="h2"
+                sx={{
+                  fontWeight: 700,
+                  mb: 2
+                }}>
                 Weiterführende Artikel
               </Typography>
-              <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+              <Stack direction="row" spacing={1} useFlexGap sx={{
+                flexWrap: "wrap"
+              }}>
                 {entry.relatedArticles.filter((slug) => ARTICLES[slug]).map((articleSlug) => (
                   <Link key={articleSlug} href={`/wissen/${articleSlug}`} style={{ textDecoration: "none" }}>
                     <Chip clickable label={ARTICLES[articleSlug]?.title ?? articleSlug} variant="outlined" sx={{ fontWeight: 500 }} />
@@ -240,7 +319,13 @@ export default async function GlossaryEntryPage({ params }: { params: Promise<{ 
 
           {entry.sources && entry.sources.length > 0 && (
             <Box sx={{ mb: 4 }}>
-              <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 1 }}>
+              <Typography
+                variant="h6"
+                component="h2"
+                sx={{
+                  fontWeight: 700,
+                  mb: 1
+                }}>
                 Quellen und Rechtsgrundlagen
               </Typography>
               <Stack component="ul" spacing={0.5} sx={{ pl: 2.5, m: 0 }}>
@@ -257,10 +342,21 @@ export default async function GlossaryEntryPage({ params }: { params: Promise<{ 
 
           {/* CTA */}
           <Box sx={{ p: { xs: 3, md: 4 }, textAlign: "center", bgcolor: "primary.light", borderRadius: 2 }}>
-            <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 1 }}>
+            <Typography
+              variant="h6"
+              component="h2"
+              sx={{
+                fontWeight: 700,
+                mb: 1
+              }}>
               Passende Ausschreibungen für Ihr Unternehmen?
             </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                mb: 2
+              }}>
               Tenderhunter findet automatisch passende Vergaben für Ihre Leistungen — aus {entry.term} und allen anderen Quellen.
             </Typography>
             <Box

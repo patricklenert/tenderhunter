@@ -26,7 +26,13 @@ export default function ImpressumPage() {
             { label: "Impressum" },
           ]} />
 
-          <Typography variant="h4" component="h1" fontWeight={800} sx={{ mb: 3 }}>
+          <Typography
+            variant="h4"
+            component="h1"
+            sx={{
+              fontWeight: 800,
+              mb: 3
+            }}>
             Impressum
           </Typography>
 

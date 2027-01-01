@@ -244,13 +244,32 @@ export default async function CpvPage({ params, searchParams }: PageProps) {
           ]} />
 
           <Box sx={{ mb: 4 }}>
-            <Typography variant="h4" component="h1" fontWeight={800} sx={{ mb: 1, fontSize: { xs: "1.5rem", md: "2.25rem" }, letterSpacing: "-0.01em" }}>
+            <Typography
+              variant="h4"
+              component="h1"
+              sx={{
+                fontWeight: 800,
+                mb: 1,
+                fontSize: { xs: "1.5rem", md: "2.25rem" },
+                letterSpacing: "-0.01em"
+              }}>
               CPV {code} – {cpvEntry.label}{currentPage > 1 ? `, Seite ${currentPage}` : ""}
             </Typography>
-            <Typography variant="body1" color="text.secondary" sx={{ mb: 2 }}>
+            <Typography
+              variant="body1"
+              sx={{
+                color: "text.secondary",
+                mb: 2
+              }}>
               {totalCount} aktuelle Ausschreibungen mit CPV-Code {code}
             </Typography>
-            <Typography variant="body1" color="text.secondary" sx={{ maxWidth: "70ch", lineHeight: 1.7 }}>
+            <Typography
+              variant="body1"
+              sx={{
+                color: "text.secondary",
+                maxWidth: "70ch",
+                lineHeight: 1.7
+              }}>
               {cpvEntry.intro}
             </Typography>
           </Box>
@@ -260,26 +279,48 @@ export default async function CpvPage({ params, searchParams }: PageProps) {
               {cpvTenders.map((tender) => (
                 <Link key={tender.id} href={`/ausschreibung/${tender.id}/${tender.slug}`} style={{ textDecoration: "none", color: "inherit" }}>
                   <Paper elevation={0} sx={{ p: { xs: 2, md: 2.5 }, border: 1, borderColor: "divider", borderLeft: 4, borderLeftColor: "primary.main", transition: "border-color 0.15s", "&:hover": { borderColor: "primary.main" } }}>
-                    <Typography variant="subtitle1" component="h3" fontWeight={600} sx={{ mb: 1, fontSize: { xs: "0.95rem", md: "1.05rem" }, "&:hover": { color: "primary.main" } }}>
+                    <Typography
+                      variant="subtitle1"
+                      component="h3"
+                      sx={{
+                        fontWeight: 600,
+                        mb: 1,
+                        fontSize: { xs: "0.95rem", md: "1.05rem" },
+                        "&:hover": { color: "primary.main" }
+                      }}>
                       {tender.title}
                     </Typography>
-                    <Stack direction="row" spacing={2} flexWrap="wrap" useFlexGap>
+                    <Stack direction="row" spacing={2} useFlexGap sx={{
+                      flexWrap: "wrap"
+                    }}>
                       {tender.client && (
-                        <Stack direction="row" spacing={0.5} alignItems="center">
+                        <Stack direction="row" spacing={0.5} sx={{
+                          alignItems: "center"
+                        }}>
                           <Building2 size={14} color="#667288" />
-                          <Typography variant="caption" color="text.secondary">{tender.client}</Typography>
+                          <Typography variant="caption" sx={{
+                            color: "text.secondary"
+                          }}>{tender.client}</Typography>
                         </Stack>
                       )}
                       {tender.location && (
-                        <Stack direction="row" spacing={0.5} alignItems="center">
+                        <Stack direction="row" spacing={0.5} sx={{
+                          alignItems: "center"
+                        }}>
                           <MapPin size={14} color="#667288" />
-                          <Typography variant="caption" color="text.secondary">{tender.location}</Typography>
+                          <Typography variant="caption" sx={{
+                            color: "text.secondary"
+                          }}>{tender.location}</Typography>
                         </Stack>
                       )}
                       {tender.deadline && (
-                        <Stack direction="row" spacing={0.5} alignItems="center">
+                        <Stack direction="row" spacing={0.5} sx={{
+                          alignItems: "center"
+                        }}>
                           <Calendar size={14} color="#667288" />
-                          <Typography variant="caption" color="text.secondary" component="span">Frist: <time>{tender.deadline}</time></Typography>
+                          <Typography variant="caption" component="span" sx={{
+                            color: "text.secondary"
+                          }}>Frist: <time>{tender.deadline}</time></Typography>
                         </Stack>
                       )}
                       <Chip label={tender.source} size="small" sx={{ opacity: 0.7, height: 20 }} />
@@ -290,10 +331,17 @@ export default async function CpvPage({ params, searchParams }: PageProps) {
             </Stack>
           ) : (
             <Paper elevation={0} sx={{ p: { xs: 3, md: 4 }, mb: 5, border: 1, borderColor: "divider", textAlign: "center" }}>
-              <Typography variant="body1" color="text.secondary" sx={{ mb: 1 }}>
+              <Typography
+                variant="body1"
+                sx={{
+                  color: "text.secondary",
+                  mb: 1
+                }}>
                 Aktuell gibt es keine offenen Ausschreibungen mit CPV-Code {code}.
               </Typography>
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>
                 Abonnieren Sie unseren{" "}
                 <Link href="/feeds/tender.xml" style={{ color: "inherit", fontWeight: 600 }}>RSS-Feed</Link>
                 , um benachrichtigt zu werden.
@@ -302,7 +350,16 @@ export default async function CpvPage({ params, searchParams }: PageProps) {
           )}
 
           {totalPages > 1 && (
-            <Stack direction="row" spacing={1} justifyContent="center" alignItems="center" sx={{ mb: 5 }} component="nav" aria-label="Seitennavigation">
+            <Stack
+              direction="row"
+              spacing={1}
+              component="nav"
+              aria-label="Seitennavigation"
+              sx={{
+                justifyContent: "center",
+                alignItems: "center",
+                mb: 5
+              }}>
               {currentPage > 1 && (
                 <Link href={getPaginationHref(`/ausschreibungen/cpv/${code}`, currentPage - 1)} style={{ textDecoration: "none", color: "#e9644d", fontWeight: 600, padding: "8px 12px" }}>
                   ← Zurück
@@ -333,17 +390,34 @@ export default async function CpvPage({ params, searchParams }: PageProps) {
           )}
 
           <Box sx={{ mb: 5, maxWidth: "75ch" }}>
-            <Typography variant="h5" component="h2" fontWeight={700} sx={{ mb: 2 }}>
+            <Typography
+              variant="h5"
+              component="h2"
+              sx={{
+                fontWeight: 700,
+                mb: 2
+              }}>
               Über CPV {code} – {cpvEntry.label}
             </Typography>
-            <Typography variant="body1" color="text.secondary" sx={{ lineHeight: 1.8 }}>
+            <Typography
+              variant="body1"
+              sx={{
+                color: "text.secondary",
+                lineHeight: 1.8
+              }}>
               {cpvEntry.description}
             </Typography>
           </Box>
 
           {cpvEntry.faq.length > 0 && (
             <Box sx={{ mb: 5, maxWidth: "75ch" }}>
-              <Typography variant="h5" component="h2" fontWeight={700} sx={{ mb: 3 }}>
+              <Typography
+                variant="h5"
+                component="h2"
+                sx={{
+                  fontWeight: 700,
+                  mb: 3
+                }}>
                 Häufige Fragen zu CPV {code}
               </Typography>
               {cpvEntry.faq.map((item, i) => (
@@ -360,10 +434,18 @@ export default async function CpvPage({ params, searchParams }: PageProps) {
           )}
 
           <Box sx={{ mb: 5 }}>
-            <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 2 }}>
+            <Typography
+              variant="h6"
+              component="h2"
+              sx={{
+                fontWeight: 700,
+                mb: 2
+              }}>
               Weitere CPV-Codes
             </Typography>
-            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+            <Stack direction="row" spacing={1} useFlexGap sx={{
+              flexWrap: "wrap"
+            }}>
               {ALL_CPV_CODES.filter((c) => c !== code).map((c) => (
                 <Link key={c} href={`/ausschreibungen/cpv/${c}`} style={{ textDecoration: "none" }}>
                   <Chip clickable label={`CPV ${c} ${CPV_CODES[c].label}`} variant="outlined" sx={{ fontWeight: 500 }} />
@@ -373,10 +455,21 @@ export default async function CpvPage({ params, searchParams }: PageProps) {
           </Box>
 
           <Box sx={{ p: { xs: 3, md: 4 }, textAlign: "center", bgcolor: "primary.light", borderRadius: 2 }}>
-            <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 1 }}>
+            <Typography
+              variant="h6"
+              component="h2"
+              sx={{
+                fontWeight: 700,
+                mb: 1
+              }}>
               Passende CPV-{cpvEntry.label}-Ausschreibungen für Ihr Unternehmen?
             </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                mb: 2
+              }}>
               Scannen Sie Ihre Website und finden Sie automatisch Ausschreibungen mit passenden CPV-Codes.
             </Typography>
             <Box component="a" href="/#app" sx={{ display: "inline-flex", alignItems: "center", gap: 1, bgcolor: "primary.main", color: "#fff", px: 3, py: 1.25, borderRadius: 2, fontWeight: 700, textDecoration: "none", "&:hover": { opacity: 0.88 } }}>

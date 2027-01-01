@@ -103,18 +103,44 @@ export default function RuegefristRechnerPage() {
 
           {/* Header */}
           <Box sx={{ mb: 4 }}>
-            <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 2 }}>
+            <Stack
+              direction="row"
+              spacing={1}
+              sx={{
+                alignItems: "center",
+                mb: 2
+              }}>
               <Gavel size={18} color="#e9644d" />
               <Link href="/tools" style={{ textDecoration: "none" }}>
-                <Typography fontSize="0.85rem" fontWeight={600} color="primary">
+                <Typography
+                  color="primary"
+                  sx={{
+                    fontSize: "0.85rem",
+                    fontWeight: 600
+                  }}>
                   Kostenlose Vergabe-Tools
                 </Typography>
               </Link>
             </Stack>
-            <Typography variant="h4" component="h1" fontWeight={800} sx={{ mb: 2, fontSize: { xs: "1.5rem", md: "2.25rem" }, letterSpacing: "-0.01em" }}>
+            <Typography
+              variant="h4"
+              component="h1"
+              sx={{
+                fontWeight: 800,
+                mb: 2,
+                fontSize: { xs: "1.5rem", md: "2.25rem" },
+                letterSpacing: "-0.01em"
+              }}>
               Rügefrist-Rechner
             </Typography>
-            <Typography variant="body1" color="text.secondary" sx={{ maxWidth: "75ch", lineHeight: 1.8, fontSize: "1.1rem" }}>
+            <Typography
+              variant="body1"
+              sx={{
+                color: "text.secondary",
+                maxWidth: "75ch",
+                lineHeight: 1.8,
+                fontSize: "1.1rem"
+              }}>
                Vergabeverstöße haben strenge Fristen: regelmäßig 10 Kalendertage für einen erkannten Verstoß und 15
                Kalendertage nach der Mitteilung, dass der Auftraggeber der Rüge nicht abhilft. Der Antrag wird bei der
                zuständigen Vergabekammer gestellt.
@@ -125,7 +151,13 @@ export default function RuegefristRechnerPage() {
 
           {/* Erläuterung */}
           <Paper elevation={0} sx={{ mt: 5, p: { xs: 3, md: 4 }, border: 1, borderColor: "divider" }}>
-            <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 2 }}>
+            <Typography
+              variant="h6"
+              component="h2"
+              sx={{
+                fontWeight: 700,
+                mb: 2
+              }}>
               Das Rügeprinzip im Vergaberecht (§ 160 GWB)
             </Typography>
             <Typography variant="body1" component="p" sx={{ mb: 2, lineHeight: 1.8, color: "text.secondary", maxWidth: "75ch" }}>

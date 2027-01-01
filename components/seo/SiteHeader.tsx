@@ -39,7 +39,12 @@ export function SiteHeader() {
           }}
         >
           <Link href="/" tabIndex={-1} style={{ textDecoration: "none", color: "inherit" }}>
-            <Typography variant="h6" fontWeight={800} sx={{ letterSpacing: "-0.02em" }}>
+            <Typography
+              variant="h6"
+              sx={{
+                fontWeight: 800,
+                letterSpacing: "-0.02em"
+              }}>
               Tenderhunter
             </Typography>
           </Link>

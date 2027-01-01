@@ -175,15 +175,29 @@ export default async function CityPage({ params, searchParams }: PageProps) {
             <Typography
               variant="h4"
               component="h1"
-              fontWeight={800}
-              sx={{ mb: 1, fontSize: { xs: "1.5rem", md: "2.25rem" }, letterSpacing: "-0.01em" }}
-            >
+              sx={{
+                fontWeight: 800,
+                mb: 1,
+                fontSize: { xs: "1.5rem", md: "2.25rem" },
+                letterSpacing: "-0.01em"
+              }}>
               Ausschreibungen in {city.label}{currentPage > 1 ? `, Seite ${currentPage}` : ""}
             </Typography>
-            <Typography variant="body1" color="text.secondary" sx={{ mb: 2 }}>
+            <Typography
+              variant="body1"
+              sx={{
+                color: "text.secondary",
+                mb: 2
+              }}>
               {totalCount} aktuelle öffentliche Ausschreibungen in {city.label}
             </Typography>
-            <Typography variant="body1" color="text.secondary" sx={{ maxWidth: "70ch", lineHeight: 1.7 }}>
+            <Typography
+              variant="body1"
+              sx={{
+                color: "text.secondary",
+                maxWidth: "70ch",
+                lineHeight: 1.7
+              }}>
               {city.intro}
             </Typography>
           </Box>
@@ -212,29 +226,46 @@ export default async function CityPage({ params, searchParams }: PageProps) {
                     <Typography
                       variant="subtitle1"
                       component="h3"
-                      fontWeight={600}
-                      sx={{ mb: 1, fontSize: { xs: "0.95rem", md: "1.05rem" }, "&:hover": { color: "primary.main" } }}
-                    >
+                      sx={{
+                        fontWeight: 600,
+                        mb: 1,
+                        fontSize: { xs: "0.95rem", md: "1.05rem" },
+                        "&:hover": { color: "primary.main" }
+                      }}>
                       {tender.title}
                     </Typography>
-                    <Stack direction="row" spacing={2} flexWrap="wrap" useFlexGap>
+                    <Stack direction="row" spacing={2} useFlexGap sx={{
+                      flexWrap: "wrap"
+                    }}>
                       <Chip label={tender.category} size="small" color="primary" variant="outlined" sx={{ height: 20 }} />
                       {tender.client && (
-                        <Stack direction="row" spacing={0.5} alignItems="center">
+                        <Stack direction="row" spacing={0.5} sx={{
+                          alignItems: "center"
+                        }}>
                           <Building2 size={14} color="#667288" />
-                          <Typography variant="caption" color="text.secondary">{tender.client}</Typography>
+                          <Typography variant="caption" sx={{
+                            color: "text.secondary"
+                          }}>{tender.client}</Typography>
                         </Stack>
                       )}
                       {tender.location && (
-                        <Stack direction="row" spacing={0.5} alignItems="center">
+                        <Stack direction="row" spacing={0.5} sx={{
+                          alignItems: "center"
+                        }}>
                           <MapPin size={14} color="#667288" />
-                          <Typography variant="caption" color="text.secondary">{tender.location}</Typography>
+                          <Typography variant="caption" sx={{
+                            color: "text.secondary"
+                          }}>{tender.location}</Typography>
                         </Stack>
                       )}
                       {tender.deadline && (
-                        <Stack direction="row" spacing={0.5} alignItems="center">
+                        <Stack direction="row" spacing={0.5} sx={{
+                          alignItems: "center"
+                        }}>
                           <Calendar size={14} color="#667288" />
-                          <Typography variant="caption" color="text.secondary">Frist: {tender.deadline}</Typography>
+                          <Typography variant="caption" sx={{
+                            color: "text.secondary"
+                          }}>Frist: {tender.deadline}</Typography>
                         </Stack>
                       )}
                     </Stack>
@@ -244,10 +275,17 @@ export default async function CityPage({ params, searchParams }: PageProps) {
             </Stack>
           ) : (
             <Paper elevation={0} sx={{ p: { xs: 3, md: 4 }, mb: 5, border: 1, borderColor: "divider", textAlign: "center" }}>
-              <Typography variant="body1" color="text.secondary" sx={{ mb: 1 }}>
+              <Typography
+                variant="body1"
+                sx={{
+                  color: "text.secondary",
+                  mb: 1
+                }}>
                 Aktuell gibt es keine offenen Ausschreibungen in {city.label}.
               </Typography>
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" sx={{
+                color: "text.secondary"
+              }}>
                 Abonnieren Sie unseren{" "}
                 <Link href="/feeds/tender.xml" style={{ color: "inherit", fontWeight: 600 }}>RSS-Feed</Link>
                 , um benachrichtigt zu werden.
@@ -260,12 +298,13 @@ export default async function CityPage({ params, searchParams }: PageProps) {
             <Stack
               direction="row"
               spacing={1}
-              justifyContent="center"
-              alignItems="center"
-              sx={{ mb: 5 }}
               component="nav"
               aria-label="Seitennavigation"
-            >
+              sx={{
+                justifyContent: "center",
+                alignItems: "center",
+                mb: 5
+              }}>
               {currentPage > 1 && (
                 <Link
                   href={getPaginationHref(`/ausschreibungen/stadt/${slug}`, currentPage - 1)}
@@ -309,10 +348,18 @@ export default async function CityPage({ params, searchParams }: PageProps) {
           {/* City×Category cross-links: only categories represented by current results */}
           {availableCategorySlugs.size > 0 && (
           <Box sx={{ mb: 5 }}>
-            <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 2 }}>
+            <Typography
+              variant="h6"
+              component="h2"
+              sx={{
+                fontWeight: 700,
+                mb: 2
+              }}>
               Kategorien in {city.label}
             </Typography>
-            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+            <Stack direction="row" spacing={1} useFlexGap sx={{
+              flexWrap: "wrap"
+            }}>
               {Object.entries(CATEGORY_SLUGS)
                 .filter(([, catSlug]) => availableCategorySlugs.has(catSlug))
                 .map(([key, catSlug]) => (
@@ -336,10 +383,18 @@ export default async function CityPage({ params, searchParams }: PageProps) {
           {/* SEO: Link to parent Bundesland page for city→region internal link equity */}
           {bundeslandSlug && (
             <Box sx={{ mb: 5 }}>
-              <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 2 }}>
+              <Typography
+                variant="h6"
+                component="h2"
+                sx={{
+                  fontWeight: 700,
+                  mb: 2
+                }}>
                 Ausschreibungen in {city.bundesland}
               </Typography>
-              <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+              <Stack direction="row" spacing={1} useFlexGap sx={{
+                flexWrap: "wrap"
+              }}>
                 <Link href={`/ausschreibungen/region/${bundeslandSlug}`} style={{ textDecoration: "none" }}>
                   <Chip clickable label={`Alle Ausschreibungen in ${city.bundesland}`} variant="outlined" color="primary" sx={{ fontWeight: 500 }} />
                 </Link>
@@ -349,7 +404,13 @@ export default async function CityPage({ params, searchParams }: PageProps) {
 
           {/* SEO: Visible FAQ section — mirrors FAQPage JSON-LD for user accessibility and snippet eligibility */}
           <Box sx={{ mb: 5, maxWidth: "75ch" }}>
-            <Typography variant="h5" component="h2" fontWeight={700} sx={{ mb: 3 }}>
+            <Typography
+              variant="h5"
+              component="h2"
+              sx={{
+                fontWeight: 700,
+                mb: 3
+              }}>
               Häufige Fragen zu Ausschreibungen in {city.label}
             </Typography>
             {cityFaq.map((item, i) => (
@@ -366,10 +427,21 @@ export default async function CityPage({ params, searchParams }: PageProps) {
 
           {/* CTA */}
           <Box sx={{ p: { xs: 3, md: 4 }, textAlign: "center", bgcolor: "primary.light", borderRadius: 2 }}>
-            <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 1 }}>
+            <Typography
+              variant="h6"
+              component="h2"
+              sx={{
+                fontWeight: 700,
+                mb: 1
+              }}>
               Passende Ausschreibungen in {city.label} für Ihr Unternehmen?
             </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: "text.secondary",
+                mb: 2
+              }}>
               Scannen Sie Ihre Website und finden Sie automatisch Ausschreibungen, die zu Ihren Leistungen passen.
             </Typography>
             <Box

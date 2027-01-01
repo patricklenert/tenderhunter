@@ -289,12 +289,14 @@ export function TenderDetailDrawer({
       anchor="right"
       open={open}
       onClose={handleDrawerClose}
-      SlideProps={{ onExited: handleExited }}
       sx={{
         "& .MuiDrawer-paper": {
           width: { xs: "100%", sm: 672 },
           maxWidth: "100%",
         },
+      }}
+      slotProps={{
+        transition: { onExited: handleExited }
       }}
     >
       <Stack sx={{ height: "100%", overflow: "hidden" }}>
@@ -544,7 +546,9 @@ export function TenderDetailDrawer({
                       )
                     }
                     fullWidth
-                    InputLabelProps={{ shrink: true }}
+                    slotProps={{
+                      inputLabel: { shrink: true }
+                    }}
                   />
                 </Box>
 
